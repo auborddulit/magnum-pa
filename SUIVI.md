@@ -1,15 +1,12 @@
 # Suivi
 
 ## Étapes
-- [ ] 1. Projet vide avec le kit, compilé et installé sur le téléphone
-- [ ] 2. Réglages Nextcloud, « Enregistrer et tester », affichage des tâches
-- [ ] 3. Boîte mail, liens d'une tâche, mails liés, sans IA
-- [ ] 4. PDF : pièces jointes, import, partage, rangement dans `Assistant-IA/`
-- [ ] 5. IA en mode test : point, questions, brouillons, lecture de devis
-- [ ] 6. Réponses aux questions et bloc dans la note de la tâche
-- [ ] 7. Dépôt des brouillons dans le dossier Brouillons
-- [ ] 8. Passage hebdomadaire et notification
-- [ ] 9. Recherche de contacts sur le Web
+- [ ] 1. Les tâches : projet avec le kit, réglages Nextcloud, affichage des tâches
+- [ ] 2. Les mails et les PDF : boîte mail, liens, contacts trouvés, import et
+  partage de PDF, rangement dans `Assistant-IA/`
+- [ ] 3. L'assistant : IA en mode test, questions et réponses, note de la tâche
+- [ ] 4. L'autonomie : dépôt des brouillons, passage du lundi, notification,
+  recherche sur le Web
 
 ## Décisions prises
 - Nom : Magnum P.A. (P.A. pour *personal assistant*). Icône : une bulle de
@@ -32,16 +29,16 @@
 - Brouillons : jamais déposés d'office. L'utilisateur les lit dans l'app, puis
   touche « Déposer dans Brouillons ».
 - Maquette de l'accueil : base validée, puis retravaillée pour des choix
-  rapides (`maquettes/01-accueil.png`, à valider), avec l'écran d'une tâche
-  (`02-tache.png`) et le partage d'un PDF (`03-partage.png`).
+  rapides (`maquettes/01-accueil.png`), avec l'écran d'une tâche
+  (`02-tache.png`) et le partage d'un PDF (`03-partage.png`). Les trois sont
+  validées.
+- Après une réponse, l'app refait le point de la tâche tout de suite.
+- Quatre étapes de codage au lieu de neuf, à la demande de l'utilisateur.
 - Une décision, un geste : les questions arrivent avec des réponses à toucher,
   les brouillons avec « Lire » et « Déposer », depuis l'accueil.
 - Vocabulaire : passage, point, « Faire le point », « À toi », « Déposer ».
 
 ## Questions en attente
-- Valider les trois maquettes retravaillées.
-- Après une réponse, l'app refait le point de la tâche tout de suite (un appel
-  à l'IA de plus). À confirmer, ou attendre le passage suivant.
 - Modèle par défaut : Sonnet proposé pour la rédaction et les devis. À
   confirmer après les premiers essais (qualité et coût).
 - Recherche sur le Web : faut-il pouvoir la relancer d'office à chaque

@@ -340,7 +340,7 @@ L'utilisateur n'a pas besoin d'ordinateur : tout passe par GitHub.
   dans le code, les tests, les tickets et les captures.
 
 ## Écrans
-Maquettes déjà montrées à l'utilisateur : `maquettes/01-accueil.png`,
+Maquettes validées par l'utilisateur : `maquettes/01-accueil.png`,
 `02-tache.png` et `03-partage.png`. Les autres écrans sont à dessiner et à
 faire valider avant d'être codés.
 
@@ -413,25 +413,30 @@ clé. Vérifie-la dans les réglages. » L'assistant parle à la première perso
   (2,8:1) ; il est décoratif, toute la ligne se touche.
 
 ## Étapes
-S'arrêter après chaque étape pour que l'utilisateur teste sur son téléphone.
+Quatre étapes. S'arrêter après chacune pour que l'utilisateur teste sur son
+téléphone. À l'intérieur d'une étape, avancer morceau par morceau et vérifier
+chaque morceau par des tests avant le suivant ; ne livrer qu'un seul APK à
+tester, à la fin de l'étape.
 
-1. Projet vide avec le kit, compilé par GitHub Actions et installé sur le
-   téléphone (voir « Compilation »)
-2. Réglages Nextcloud, stockage chiffré, « Enregistrer et tester », choix de
-   la liste ; affichage des tâches, en lecture seule
-3. Boîte mail (reprise de John McClean), liens d'une tâche, affichage des
-   mails liés et des contacts trouvés, sans IA
-4. PDF : pièces jointes, « Ajouter un PDF », partage Android, rangement dans
-   `Assistant-IA/`
-5. IA en mode test : point, questions, brouillons et lecture de devis
-   affichés dans l'app, avec tests unitaires sur des données fictives
-6. Réponses aux questions et bloc dans la note de la tâche
-7. Dépôt des brouillons dans le dossier Brouillons
-8. Passage hebdomadaire et notification
-9. Recherche de contacts sur le Web
+1. **Les tâches.** Projet avec le kit, compilé par GitHub Actions et installé
+   sur le téléphone (voir « Compilation »). Réglages Nextcloud, stockage
+   chiffré, « Enregistrer et tester », choix de la liste. Affichage des
+   tâches, en lecture seule.
+2. **Les mails et les PDF.** Boîte mail (reprise de John McClean), liens d'une
+   tâche, mails liés et contacts trouvés. PDF : pièces jointes, « Ajouter un
+   PDF », partage Android, rangement dans `Assistant-IA/`. Sans IA.
+3. **L'assistant.** IA en mode test : point, questions avec leurs réponses à
+   toucher, brouillons et lecture de devis affichés dans l'app, avec tests
+   unitaires sur des données fictives. Réponses de l'utilisateur, nouveau
+   point de la tâche, bloc dans la note de la tâche.
+4. **L'autonomie.** Dépôt des brouillons dans le dossier Brouillons. Passage
+   du lundi et notification. Recherche de contacts sur le Web.
+
+Les maquettes des écrans d'une étape se font valider au début de cette étape,
+toutes ensemble, avant d'écrire le code.
 
 Développer avec une boîte de test et une liste de tâches de test, pas avec les
-vraies, au moins jusqu'à la fin de l'étape 7.
+vraies, tant que l'étape 4 n'est pas validée.
 
 Le dessin de l'icône est dans `branding/arcticons/magnum_pa.svg`. Une fois
 l'app publiée, l'ajouter dans `sources.json` de Trait d'Union et dans la liste du kit.
