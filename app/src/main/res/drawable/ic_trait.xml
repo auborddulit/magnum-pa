@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône au trait de l'accueil, teintée par le code avec la couleur du texte. Dessin : branding/arcticons/magnum_pa.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+        <!-- Bulle -->
+        <path
+            android:pathData="M10.5 7.5H37.5A5 5 0 0 1 42.5 12.5V28.5A5 5 0 0 1 37.5 33.5H22.5L14.5 41.5V33.5H10.5A5 5 0 0 1 5.5 28.5V12.5A5 5 0 0 1 10.5 7.5Z"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="1.45"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <!-- Moustache -->
+        <path
+            android:pathData="M24 15.5C20.5 12.5 13 13 8.5 21.5C8 24.5 9.5 27 11.5 26.5C16 25.5 20.5 24 24 21.5C27.5 24 32 25.5 36.5 26.5C38.5 27 40 24.5 39.5 21.5C35 13 27.5 12.5 24 15.5Z"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="1.45"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+</vector>
