@@ -10,7 +10,8 @@
 
 ## Décisions prises
 - Nom : Magnum P.A. (P.A. pour *personal assistant*). Icône : une bulle de
-  dialogue moustachue, moustache droite et épaisse.
+  dialogue moustachue. La moustache est une caricature de moustache de flic :
+  un chevron énorme, qui remplit la bulle.
 - App Android, dans un dépôt à part. Elle reprend le socle de John McClean,
   dont la version Android sera abandonnée au profit du Raspberry Pi.
 - Point de départ : une liste dédiée dans Nextcloud Tâches. L'app ne lit

@@ -18,8 +18,8 @@ avant le guide ; signaler toute contradiction au lieu de trancher seul.
 - Tutoiement ; anglais dans `values/`, français dans `values-fr/`.
 - Aucun code couleur dans les écrans. Un bandeau, jamais de toast.
 - Aucun service Google : l'app doit marcher sur CalyxOS.
-- Icône : une bulle de dialogue qui porte une moustache, au trait. La
-  moustache est un dessin générique : ne pas reprendre le visage de l'acteur,
+- Icône : une bulle de dialogue qui porte une énorme moustache en chevron,
+  caricature de moustache de flic, au trait. C'est un dessin générique : ne pas reprendre le visage de l'acteur,
   le personnage, la voiture, le logo ni les images de la série Magnum.
 
 ## Reprendre John McClean
