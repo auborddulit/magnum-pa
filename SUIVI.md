@@ -2,6 +2,8 @@
 
 ## Étapes
 - [ ] 1. Les tâches : projet avec le kit, réglages Nextcloud, affichage des tâches
+  — **codée le 29/12/2026, en attente de l'essai sur le téléphone** (branche
+  `claude/gallant-ptolemy-uz1tfd`). À cocher après « Ça marche ».
 - [ ] 2. Les mails et les PDF : boîte mail, liens, contacts trouvés, import et
   partage de PDF, rangement dans `Assistant-IA/`
 - [ ] 3. L'assistant : IA en mode test, questions et réponses, note de la tâche
@@ -39,7 +41,77 @@
   les brouillons avec « Lire » et « Déposer », depuis l'accueil.
 - Vocabulaire : passage, point, « Faire le point », « À toi », « Déposer ».
 
+## Étape 1 : ce qui a été décidé
+
+Par l'utilisateur, sur les maquettes `maquettes/04-etape-1-*.png` :
+- Accueil sans le sélecteur « À toi · Toutes » tant qu'il n'y a ni question ni
+  brouillon (il arrivera à l'étape 3).
+- Le choix de la liste propose aussi les listes de tâches vides.
+
+Par Claude Code (choix techniques, à reprendre aux étapes suivantes) :
+- Outils : les mêmes versions que John McClean (Gradle 9.9.4, Android Gradle
+  Plugin 9.5.3, Kotlin 2.5.0, compileSdk 37.2, targetSdk 36, minSdk 29, JDK 21).
+- Nextcloud lu avec OkHttp 5.5.1 (Apache 2.0, compatible GPL), demandes CalDAV
+  écrites à la main (`nextcloud/Dav.kt`, `Nextcloud.kt`). Fiches de tâches et
+  réponses XML lues à la main (`ICalendrier.kt`, `Xml.kt`) : aucune
+  bibliothèque iCalendar. Le code de Task Norris n'est pas repris (AGPL).
+- Découverte des listes : `remote.php/dav/`, sinon `.well-known/caldav`, puis
+  le compte, ses agendas, et seulement ceux qui acceptent des tâches.
+- Liaison : https seulement, certificat vérifié par Android, aucune redirection
+  suivie d'office. Le mot de passe ne part que vers le serveur du compte, en
+  https ; un renvoi ailleurs arrête tout (`Panne.RENVOIE_AILLEURS`).
+- Repère de version de la liste : `getctag`, sinon `sync-token`. Si le repère
+  n'a pas changé, les tâches ne sont pas relues.
+- Tâches gardées : Room, base « magnum », version 1, table `tache(cle, contenu)`.
+  Le contenu est chiffré (AES-256-GCM) avec une clé à part, elle-même rangée
+  dans le coffre (`CoffreFort`, clé Android Keystore « magnum-pa »). La clé de
+  ligne est une empreinte de l'adresse de la tâche : elle ne dit rien d'elle.
+  À chaque nouvelle version de la base : écrire la migration et son essai.
+- Coffre : `compte`, `liste`, `repere`, `cle-des-contenus`. Sauvegardes
+  Android coupées (`allowBackup="false"`).
+- Règle 3 : une fois la liste choisie, un passage ne demande que cette liste.
+  Le nombre de tâches des autres listes n'est demandé (sans leur contenu) que
+  sur l'écran « Liste de tâches », quand l'utilisateur l'ouvre pour choisir.
+- Tâches affichées : non terminées (ni `COMPLETED`, ni `STATUS:COMPLETED` ou
+  `CANCELLED`), triées par échéance la plus proche, puis sans échéance, par titre.
+- « Faire le point » ne fait que relire la liste à cette étape, et le dit dans
+  le bandeau. L'app relit aussi la liste, sans rien annoncer, à chaque ouverture.
+- La ligne « Mode test » est déjà sur l'accueil : à cette étape, l'app ne sait
+  de toute façon rien écrire.
+- « Ajouter mon Nextcloud » plutôt que « Relier » : ce mot est réservé aux liens
+  d'une tâche.
+- Langue : Android la garde depuis Android 13 ; avant, l'app la garde dans ses
+  préférences (`Langue.kt`).
+- Icône de lanceur : bulle blanche, moustache sarcelle, fond gris foncé, comme
+  les autres apps.
+- Essais : 99 tests sur l'ordinateur, face à un faux Nextcloud en https
+  (`FauxNextcloud`), avec des données inventées. `ParcoursTest` rejoue les
+  gestes de l'étape, du premier lancement à l'ouverture d'une tâche.
+
+## Étape 1 : ce qui n'a pas pu être vérifié ici
+- Rien n'a été essayé sur un vrai téléphone ni face à un vrai Nextcloud.
+- Le coffre d'Android (Keystore) n'existe pas sur l'ordinateur des essais : le
+  chiffrement y est testé avec une clé d'essai.
+- Le changement de langue sous Android 13 et plus : l'essai vérifie seulement
+  que la langue est bien confiée à Android.
+- La fabrication par GitHub Actions : elle ne tournera qu'à l'ouverture de la
+  demande de fusion. Les mêmes commandes passent ici.
+
+## Écarts avec le kit, signalés à l'utilisateur
+- Le kit demande un ticket et une demande de fusion par changement ; le cahier
+  des charges, une demande de fusion par étape. Le cahier des charges passe avant.
+- Le kit demande un compte rendu en trois lignes ; le cahier des charges, un
+  compte rendu détaillé avec les gestes à tester. Idem.
+- `BRANCHER-LE-KIT.md` cite une étiquette `v0.1.0` qui n'existe pas : le kit
+  est fixé sur le commit 99a1211.
+- Avec le texte du téléphone agrandi au maximum, deux composants du kit coupent
+  leur texte : le nom de l'app dans l'en-tête de l'accueil (« Magnum P… ») et
+  la case « Système » des sélecteurs. C'est à corriger dans le kit, pas ici.
+
 ## Questions en attente
+- Clé de signature : à créer avant la première fusion dans `main` (secrets
+  `KEYSTORE_BASE64` et `KEYSTORE_PASSWORD`), et à garder en copie. Sans elle,
+  seul l'APK d'essai existe.
 - Modèle par défaut : Sonnet proposé pour la rédaction et les devis. À
   confirmer après les premiers essais (qualité et coût).
 - Recherche sur le Web : faut-il pouvoir la relancer d'office à chaque
