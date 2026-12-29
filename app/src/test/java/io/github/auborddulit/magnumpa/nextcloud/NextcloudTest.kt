@@ -142,6 +142,29 @@ class NextcloudTest {
     }
 
     @Test
+    fun `un certificat refuse est dit comme tel, meme si le serveur a une seconde adresse qui ne repond pas`() {
+        for (mueteDAbord in listOf(true, false)) {
+            // Certificat d'une autorité inconnue.
+            assertEquals(Panne.CERTIFICAT_REFUSE, Nextcloud(Dav(faux.deuxAdresses(Dav.clientSur(), mueteDAbord))).listes(faux.compte).panne())
+            // Certificat fait pour un autre nom.
+            FauxNextcloud(nomDuCertificat = "autre.exemple").use { imposteur ->
+                val client = imposteur.deuxAdresses(imposteur.client(), mueteDAbord)
+                assertEquals(Panne.CERTIFICAT_REFUSE, Nextcloud(Dav(client)).listes(imposteur.compte).panne())
+                assertEquals(0, imposteur.recues.size)
+            }
+        }
+        assertEquals(0, faux.recues.size)
+    }
+
+    @Test
+    fun `une seconde adresse qui ne repond pas n'empeche pas de lire le Nextcloud`() {
+        for (mueteDAbord in listOf(true, false)) {
+            val listes = Nextcloud(Dav(faux.deuxAdresses(faux.client(), mueteDAbord))).listes(faux.compte, compter = false).valeur()
+            assertEquals(3, listes.size)
+        }
+    }
+
+    @Test
     fun `face a un serveur sans chiffrement, ni la demande ni le mot de passe ne partent`() {
         // Un serveur qui écoute en clair et garde tout ce qu'il reçoit.
         val recu = java.io.ByteArrayOutputStream()

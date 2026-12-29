@@ -50,6 +50,18 @@ class FauxNextcloud(nomDuCertificat: String = "localhost") : AutoCloseable {
         return Dav.clientSur().newBuilder().sslSocketFactory(confiance.sslSocketFactory(), confiance.trustManager).build()
     }
 
+    /**
+     * Fait croire au client que le serveur a deux adresses, comme la plupart des vrais serveurs :
+     * la sienne, et une autre où personne ne répond. [mueteDAbord] : l'adresse muette est essayée en premier.
+     */
+    fun deuxAdresses(client: OkHttpClient, mueteDAbord: Boolean): OkHttpClient {
+        val bonne = java.net.InetAddress.getByName("127.0.0.1")
+        // 127.0.0.2 est aussi sur l'ordinateur des essais, mais rien n'y écoute : la liaison est refusée.
+        val muette = java.net.InetAddress.getByName("127.0.0.2")
+        val adresses = if (mueteDAbord) listOf(muette, bonne) else listOf(bonne, muette)
+        return client.newBuilder().dns(object : okhttp3.Dns { override fun lookup(hostname: String) = adresses }).build()
+    }
+
     fun nextcloud(): Nextcloud = Nextcloud(Dav(client()))
 
     override fun close() = serveur.close()

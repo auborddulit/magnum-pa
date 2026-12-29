@@ -60,6 +60,10 @@ Par Claude Code (choix techniques, à reprendre aux étapes suivantes) :
 - Liaison : https seulement, certificat vérifié par Android, aucune redirection
   suivie d'office. Le mot de passe ne part que vers le serveur du compte, en
   https ; un renvoi ailleurs arrête tout (`Panne.RENVOIE_AILLEURS`).
+- Un serveur a souvent deux adresses. Quand la liaison rate sur les deux, l'app
+  garde la raison la plus parlante : un certificat refusé passe avant une
+  adresse restée muette (`Dav.panne`). Trouvé par la fabrication GitHub, où le
+  faux serveur des essais a deux adresses.
 - Repère de version de la liste : `getctag`, sinon `sync-token`. Si le repère
   n'a pas changé, les tâches ne sont pas relues.
 - Tâches gardées : Room, base « magnum », version 1, table `tache(cle, contenu)`.
@@ -84,7 +88,7 @@ Par Claude Code (choix techniques, à reprendre aux étapes suivantes) :
   préférences (`Langue.kt`).
 - Icône de lanceur : bulle blanche, moustache sarcelle, fond gris foncé, comme
   les autres apps.
-- Essais : 99 tests sur l'ordinateur, face à un faux Nextcloud en https
+- Essais : 101 tests sur l'ordinateur, face à un faux Nextcloud en https
   (`FauxNextcloud`), avec des données inventées. `ParcoursTest` rejoue les
   gestes de l'étape, du premier lancement à l'ouverture d'une tâche.
 

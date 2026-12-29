@@ -101,7 +101,15 @@ class Dav(private val client: OkHttpClient = clientSur(), private val agent: Str
         return source.buffer.readUtf8()
     }
 
-    private fun panne(e: IOException): Panne = when (e) {
+    /**
+     * Un serveur a souvent deux adresses (ancienne et nouvelle génération). Quand les deux essais
+     * ratent, chacun a sa raison : on garde celle qui en dit le plus. Un certificat refusé par
+     * l'adresse qui répond compte plus qu'une autre adresse restée muette.
+     */
+    private fun panne(e: IOException): Panne =
+        (listOf<Throwable>(e) + e.suppressed).filterIsInstance<IOException>().map(::panneSeule).minBy { GRAVITE.indexOf(it) }
+
+    private fun panneSeule(e: IOException): Panne = when (e) {
         is UnknownHostException, is ConnectException, is NoRouteToHostException -> Panne.SERVEUR_INTROUVABLE
         is SSLPeerUnverifiedException -> Panne.CERTIFICAT_REFUSE
         is SSLHandshakeException -> if (generateSequence<Throwable>(e) { it.cause }.any { it is CertificateException }) Panne.CERTIFICAT_REFUSE else Panne.CHIFFREMENT_IMPOSSIBLE
@@ -115,6 +123,11 @@ class Dav(private val client: OkHttpClient = clientSur(), private val agent: Str
         private const val REDIRECTIONS = 5
         /** Une liste de tâches ne pèse jamais autant : au-delà, la réponse n'est pas lue. */
         private const val TAILLE_MAX = 16L * 1024 * 1024
+
+        /** Les pannes de liaison, de celle qui en dit le plus à celle qui en dit le moins. */
+        private val GRAVITE = listOf(
+            Panne.CERTIFICAT_REFUSE, Panne.CHIFFREMENT_IMPOSSIBLE, Panne.SERVEUR_MUET, Panne.SERVEUR_INTROUVABLE, Panne.SANS_RESEAU,
+        )
 
         /**
          * Le client de l'app : liaisons chiffrées seulement, certificats vérifiés par Android, et
