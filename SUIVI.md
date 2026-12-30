@@ -1,9 +1,11 @@
 # Suivi
 
 ## Étapes
-- [ ] 1. Les tâches : projet avec le kit, réglages Nextcloud, affichage des tâches
-  — **codée le 29/12/2026, en attente de l'essai sur le téléphone** (branche
-  `claude/gallant-ptolemy-uz1tfd`). À cocher après « Ça marche ».
+- [x] 1. Les tâches : projet avec le kit, connexion à Nextcloud, affichage des
+  tâches — codée le 29/12/2026, **validée sur le téléphone le 30/12/2026**
+  (« Ça marche », avec l'APK d'essai de la branche
+  `claude/gallant-ptolemy-uz1tfd`). Reste à faire avant la fusion dans
+  `main` : la clé de signature.
 - [ ] 2. Les mails et les PDF : boîte mail, liens, contacts trouvés, import et
   partage de PDF, rangement dans `Assistant-IA/`
 - [ ] 3. L'assistant : IA en mode test, questions et réponses, note de la tâche
@@ -129,6 +131,9 @@ Par Claude Code (choix techniques, à reprendre aux étapes suivantes) :
 - Rien n'a été essayé sur un vrai téléphone ni face à un vrai Nextcloud.
 - Le coffre d'Android (Keystore) n'existe pas sur l'ordinateur des essais : le
   chiffrement y est testé avec une clé d'essai.
+- (Levé le 30/12/2026 par l'essai de l'utilisateur sur son téléphone, face à
+  son Nextcloud : l'ensemble de l'étape « marche ». Les points ci-dessous
+  restent non vérifiés par des tests automatiques.)
 - La connexion par le navigateur avec un vrai navigateur : l'ouverture de
   l'onglet, le retour automatique dans l'app et la reprise après fermeture ne
   se vérifient que sur le téléphone. Les essais jouent le navigateur à la main.
