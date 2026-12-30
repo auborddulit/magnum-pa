@@ -26,7 +26,7 @@ android {
         // à la maison, par exemple) sans une autorisation de plus.
         targetSdk = 36
         versionCode = numeroFabrication
-        versionName = "0.3.$numeroFabrication"
+        versionName = "0.4.$numeroFabrication"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

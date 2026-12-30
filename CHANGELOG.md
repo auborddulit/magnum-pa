@@ -1,5 +1,23 @@
 # Journal des changements · Changelog
 
+## 0.4 — 2026-12-30 · étape 4, l'autonomie
+
+### Français
+- « Déposer » met un brouillon dans le dossier Brouillons de ta boîte, d'un geste, depuis l'accueil ou après l'avoir lu. L'app n'envoie toujours rien : tu relis et tu envoies depuis ton app de mail. Un brouillon déposé n'est jamais remplacé ni supprimé ; après une retouche, « Déposer » en ajoute un nouveau, et le dit.
+- La première fois, si ta boîte ne dit pas où vont les brouillons, l'app te montre ses dossiers et te laisse choisir. Le choix se change dans les réglages.
+- Je passe tout seul : le lundi vers 12 h au départ. Tu choisis chaque semaine, chaque jour ou seulement à la main, le jour et l'heure. Un passage automatique ne fait rien de plus que « Faire le point » : il ne dépose aucun brouillon et ne cherche rien sur le Web.
+- Si tu le veux, une notification te prévient quand une décision t'attend. Elle ne montre que des chiffres (« 2 questions · 1 brouillon »), jamais un nom ni un objet de mail. Un passage sans rien pour toi ne dit rien.
+- Recherche de contacts sur le Web, coupée au départ : sur une tâche, tu écris ce que tu cherches, l'app te montre exactement ce qui partira (ta demande, le titre de la tâche, ses mots-clés), puis Claude cherche des professionnels. Chaque résultat est « à vérifier », avec la page d'où il vient ; rien n'est rattaché sans toi. Cinq recherches par jour au plus, réglable.
+- Nouvelles permissions : les notifications (Android te demande ton accord), et de quoi reprendre les passages après un redémarrage du téléphone.
+
+### English
+- “File” puts a draft in your mailbox's Drafts folder, in one tap, from the home screen or after reading it. The app still sends nothing: you review and send from your mail app. A filed draft is never replaced or deleted; after an adjustment, “File” adds a new one, and says so.
+- The first time, if your mailbox does not say where drafts go, the app shows its folders and lets you choose. The choice can be changed in the settings.
+- I check in on my own: on Mondays around noon at first. You choose every week, every day or only by hand, the day and the time. An automatic check-in does nothing more than “Check in”: it files no draft and searches nothing on the Web.
+- If you want, a notification tells you when a decision is waiting. It shows numbers only (“2 questions · 1 draft”), never a name or an email subject. A check-in with nothing for you stays silent.
+- Web search for contacts, off at first: on a task, you write what you are looking for, the app shows exactly what will be sent (your request, the task's title, its keywords), then Claude looks for professionals. Every result is “to be checked”, with the page it comes from; nothing is attached without you. Five searches a day at most, adjustable.
+- New permissions: notifications (Android asks for your consent), and what is needed to resume check-ins after the phone restarts.
+
 ## 0.3 — 2026-12-30 · étape 3, l'assistant
 
 ### Français
