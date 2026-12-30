@@ -48,6 +48,15 @@ Par l'utilisateur, sur les maquettes `maquettes/04-etape-1-*.png` :
   brouillon (il arrivera à l'étape 3).
 - Le choix de la liste propose aussi les listes de tâches vides.
 
+- Connexion à Nextcloud **par le navigateur**, sur le principe de Harry Popote,
+  demandée pendant l'étape (maquettes `maquettes/05-connexion-*.png`, validées
+  le 30/12/2026). Le cahier des charges prévoyait trois champs (adresse,
+  identifiant, mot de passe d'application) : la saisie à la main reste, en
+  secours, sur un écran à part. Les écrans 3 et 4 de `04-etape-1-a-*.png` sont
+  remplacés par ceux de `05-connexion-*.png`.
+- « Oublier ce compte » efface tout du téléphone et ne retire rien dans
+  Nextcloud : l'écran dit où le faire soi-même.
+
 Par Claude Code (choix techniques, à reprendre aux étapes suivantes) :
 - Outils : les mêmes versions que John McClean (Gradle 9.9.4, Android Gradle
   Plugin 9.5.3, Kotlin 2.5.0, compileSdk 37.2, targetSdk 36, minSdk 29, JDK 21).
@@ -64,6 +73,30 @@ Par Claude Code (choix techniques, à reprendre aux étapes suivantes) :
   garde la raison la plus parlante : un certificat refusé passe avant une
   adresse restée muette (`Dav.panne`). Trouvé par la fabrication GitHub, où le
   faux serveur des essais a deux adresses.
+- Connexion par le navigateur (`nextcloud/ConnexionNavigateur.kt`, le « Login
+  Flow v2 » de Nextcloud) : l'app demande une page de connexion, l'ouvre dans
+  le navigateur du téléphone (onglet du navigateur par-dessus l'app, avec
+  `androidx.browser`, Apache 2.0, sans service Google), puis demande toutes les
+  3 secondes si l'accord est donné, et tout de suite au retour dans l'app.
+  Nextcloud remet alors un mot de passe d'application créé pour l'app, sous le
+  nom « Magnum P.A. ». Le compte est essayé, puis enregistré comme avant.
+- Sécurité de cette connexion : https seulement ; la page et le guichet
+  annoncés par le serveur doivent être chez lui (même nom, même port), sinon
+  tout s'arrête et rien n'y part ; l'adresse du compte reste celle écrite par
+  l'utilisateur, quoi que réponde le serveur. Un serveur mal réglé qui annonce
+  « http:// » est joint en https, chez lui.
+- La demande en cours (`connexion-en-cours`, 20 minutes au plus) est gardée
+  chiffrée dans le coffre : si Android ferme l'app pendant que l'utilisateur
+  est dans le navigateur, l'attente reprend à la réouverture. Elle est effacée
+  dès que la connexion aboutit, rate ou est abandonnée.
+- Après l'accord, l'app essaie de revenir devant le navigateur toute seule.
+  Android peut le refuser : l'utilisateur ferme alors le navigateur et trouve
+  l'app connectée.
+- Le code est écrit pour cette app ; rien n'est recopié de Harry Popote (MIT)
+  ni de Task Norris (AGPL).
+- Écran du compte connecté : plus de champ à retaper. Si l'accès est retiré
+  côté Nextcloud, « Tester la connexion » le dit ; il faut alors oublier le
+  compte et se reconnecter (la liste est à rechoisir).
 - Repère de version de la liste : `getctag`, sinon `sync-token`. Si le repère
   n'a pas changé, les tâches ne sont pas relues.
 - Tâches gardées : Room, base « magnum », version 1, table `tache(cle, contenu)`.
@@ -88,7 +121,7 @@ Par Claude Code (choix techniques, à reprendre aux étapes suivantes) :
   préférences (`Langue.kt`).
 - Icône de lanceur : bulle blanche, moustache sarcelle, fond gris foncé, comme
   les autres apps.
-- Essais : 101 tests sur l'ordinateur, face à un faux Nextcloud en https
+- Essais : 134 tests sur l'ordinateur, face à un faux Nextcloud en https
   (`FauxNextcloud`), avec des données inventées. `ParcoursTest` rejoue les
   gestes de l'étape, du premier lancement à l'ouverture d'une tâche.
 
@@ -96,6 +129,9 @@ Par Claude Code (choix techniques, à reprendre aux étapes suivantes) :
 - Rien n'a été essayé sur un vrai téléphone ni face à un vrai Nextcloud.
 - Le coffre d'Android (Keystore) n'existe pas sur l'ordinateur des essais : le
   chiffrement y est testé avec une clé d'essai.
+- La connexion par le navigateur avec un vrai navigateur : l'ouverture de
+  l'onglet, le retour automatique dans l'app et la reprise après fermeture ne
+  se vérifient que sur le téléphone. Les essais jouent le navigateur à la main.
 - Le changement de langue sous Android 13 et plus : l'essai vérifie seulement
   que la langue est bien confiée à Android.
 - La fabrication par GitHub Actions : elle ne tournera qu'à l'ouverture de la
