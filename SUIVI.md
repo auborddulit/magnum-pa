@@ -18,8 +18,9 @@
 - [ ] 4. L'autonomie : dépôt des brouillons, passage du lundi, notification,
   recherche sur le Web — codée le 30/12/2026 sur la branche
   `claude/jolly-cerf-gdasri`, repartie de `main`. **En attente de l'essai sur
-  le téléphone** (APK d'essai fabriqué par GitHub). Pas encore de demande de
-  fusion : à ouvrir quand l'utilisateur le demande.
+  le téléphone** : l'utilisateur a répondu « je testerai plus tard », puis a
+  demandé la fusion
+  ([auborddulit/magnum-pa#5](https://github.com/auborddulit/magnum-pa/pull/5)).
 
 ## Décisions prises
 - Nom : Magnum P.A. (P.A. pour *personal assistant*). Icône : une bulle de
