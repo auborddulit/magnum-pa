@@ -32,6 +32,19 @@ class FauxNextcloud(nomDuCertificat: String = "localhost") : AutoCloseable {
     /** Comme un vrai serveur, ne renvoie pas les tâches qui ont une date de fin. Faux : un serveur qui ignore ce tri. */
     var trie = true
 
+    /** La connexion par le navigateur. Faux : un Nextcloud qui ne la propose pas. */
+    var navigateur = true
+    /** Vrai dès que « camille » a touché « Autoriser l'accès » dans son navigateur. */
+    var accorde = false
+    /** Un serveur mal réglé annonce sa page et son guichet sous une autre adresse que la sienne. */
+    var origineAnnoncee: String? = null
+    /** L'adresse que le guichet annonce pour le compte, à la place de la sienne. */
+    var serveurAnnonce: String? = null
+    private var remis = false
+    /** Pour chaque demande de connexion par le navigateur : le nom donné par l'app, et ce qu'elle a joint comme identifiants (rien). */
+    val noms = mutableListOf<String?>()
+    val identifiantsJoints = mutableListOf<String?>()
+
     init {
         serveur.useHttps(HandshakeCertificates.Builder().heldCertificate(certificat).build().sslSocketFactory())
         serveur.dispatcher = object : Dispatcher() {
@@ -70,6 +83,7 @@ class FauxNextcloud(nomDuCertificat: String = "localhost") : AutoCloseable {
         val chemin = demande.url.encodedPath
         synchronized(recues) { recues += "${demande.method} $chemin" }
         autrement[chemin]?.let { return it }
+        if (chemin.startsWith(CONNEXION)) return connexion(demande, chemin)
         if (demande.headers["Authorization"] != Credentials.basic(IDENTIFIANT, MOT_DE_PASSE, Charsets.UTF_8)) return MockResponse(code = 401)
         val corps = demande.body?.utf8().orEmpty()
         return when {
@@ -101,6 +115,25 @@ class FauxNextcloud(nomDuCertificat: String = "localhost") : AutoCloseable {
         }
     }
 
+    /** La connexion par le navigateur de Nextcloud : une page à ouvrir, puis un guichet qui remet le compte une seule fois. */
+    private fun connexion(demande: RecordedRequest, chemin: String): MockResponse {
+        synchronized(noms) { noms += demande.headers["User-Agent"]; identifiantsJoints += demande.headers["Authorization"] }
+        val origine = origineAnnoncee ?: adresse
+        return when {
+            !navigateur || demande.method != "POST" -> MockResponse(code = 404)
+            chemin == CONNEXION -> json(
+                """{"poll":{"token":"$JETON","endpoint":"$origine$CONNEXION/poll"},"login":"$origine$CONNEXION/flow/page-inventee"}""",
+            )
+            chemin == "$CONNEXION/poll" && demande.body?.utf8() == "token=$JETON" && accorde && !remis -> {
+                remis = true
+                json("""{"server":"${serveurAnnonce ?: adresse}","loginName":"$IDENTIFIANT","appPassword":"$MOT_DE_PASSE"}""")
+            }
+            else -> MockResponse(code = 404)
+        }
+    }
+
+    private fun json(corps: String) = MockResponse.Builder().code(200).addHeader("Content-Type", "application/json").body(corps).build()
+
     private fun liste(dossier: String, nom: String, vararg composants: String) = element(
         "$LISTES/$dossier/",
         "<d:resourcetype><d:collection/><c:calendar/></d:resourcetype><d:displayname>$nom</d:displayname>" +
@@ -112,6 +145,8 @@ class FauxNextcloud(nomDuCertificat: String = "localhost") : AutoCloseable {
         const val MOT_DE_PASSE = "mot-de-passe-inventé"
         const val MOI = "/remote.php/dav/principals/users/camille/"
         const val LISTES = "/remote.php/dav/calendars/camille"
+        const val CONNEXION = "/index.php/login/v2"
+        const val JETON = "jeton-invente-0123456789"
         private const val ESPACES = """xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:cs="http://calendarserver.org/ns/""""
 
         fun element(chemin: String, proprietes: String) =

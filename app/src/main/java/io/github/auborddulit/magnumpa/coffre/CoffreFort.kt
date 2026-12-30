@@ -40,6 +40,8 @@ class CoffreFort(contexte: Context, private val cle: () -> SecretKey = ::cleDuTe
         const val LISTE = "liste"
         /** Le repère de version de la liste et la date de la dernière lecture. */
         const val REPERE = "repere"
+        /** Une connexion par le navigateur commencée, le temps que l'accord arrive. */
+        const val CONNEXION = "connexion-en-cours"
         /** La clé qui chiffre le contenu des tâches gardées (voir Stock). */
         const val CLE_DES_CONTENUS = "cle-des-contenus"
     }

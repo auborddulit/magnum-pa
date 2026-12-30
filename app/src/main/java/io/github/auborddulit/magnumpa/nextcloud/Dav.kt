@@ -34,6 +34,10 @@ enum class Panne {
     REPONSE_ILLISIBLE,
     /** Le téléphone n'a pas pu garder ce qui a été lu. */
     STOCKAGE,
+    /** Ce serveur ne propose pas la connexion par le navigateur. */
+    NAVIGATEUR_IMPOSSIBLE,
+    /** L'accord n'a pas été donné dans le navigateur avant la fin du délai. */
+    ACCORD_TROP_TARD,
     AUTRE,
 }
 
@@ -90,7 +94,7 @@ class Dav(private val client: OkHttpClient = clientSur(), private val agent: Str
             }
             throw EchecDav(Panne.PAS_UN_NEXTCLOUD) // trop de redirections
         } catch (e: IOException) {
-            throw EchecDav(panne(e))
+            throw EchecDav(panneDeLiaison(e))
         }
     }
 
@@ -101,33 +105,11 @@ class Dav(private val client: OkHttpClient = clientSur(), private val agent: Str
         return source.buffer.readUtf8()
     }
 
-    /**
-     * Un serveur a souvent deux adresses (ancienne et nouvelle génération). Quand les deux essais
-     * ratent, chacun a sa raison : on garde celle qui en dit le plus. Un certificat refusé par
-     * l'adresse qui répond compte plus qu'une autre adresse restée muette.
-     */
-    private fun panne(e: IOException): Panne =
-        (listOf<Throwable>(e) + e.suppressed).filterIsInstance<IOException>().map(::panneSeule).minBy { GRAVITE.indexOf(it) }
-
-    private fun panneSeule(e: IOException): Panne = when (e) {
-        is UnknownHostException, is ConnectException, is NoRouteToHostException -> Panne.SERVEUR_INTROUVABLE
-        is SSLPeerUnverifiedException -> Panne.CERTIFICAT_REFUSE
-        is SSLHandshakeException -> if (generateSequence<Throwable>(e) { it.cause }.any { it is CertificateException }) Panne.CERTIFICAT_REFUSE else Panne.CHIFFREMENT_IMPOSSIBLE
-        is SSLException -> Panne.CHIFFREMENT_IMPOSSIBLE
-        is InterruptedIOException -> Panne.SERVEUR_MUET // délai dépassé
-        else -> Panne.SANS_RESEAU
-    }
-
     companion object {
         private val XML = "application/xml; charset=utf-8".toMediaType()
         private const val REDIRECTIONS = 5
         /** Une liste de tâches ne pèse jamais autant : au-delà, la réponse n'est pas lue. */
         private const val TAILLE_MAX = 16L * 1024 * 1024
-
-        /** Les pannes de liaison, de celle qui en dit le plus à celle qui en dit le moins. */
-        private val GRAVITE = listOf(
-            Panne.CERTIFICAT_REFUSE, Panne.CHIFFREMENT_IMPOSSIBLE, Panne.SERVEUR_MUET, Panne.SERVEUR_INTROUVABLE, Panne.SANS_RESEAU,
-        )
 
         /**
          * Le client de l'app : liaisons chiffrées seulement, certificats vérifiés par Android, et
@@ -140,4 +122,26 @@ class Dav(private val client: OkHttpClient = clientSur(), private val agent: Str
             .callTimeout(90, TimeUnit.SECONDS)
             .build()
     }
+}
+
+/** Les pannes de liaison, de celle qui en dit le plus à celle qui en dit le moins. */
+private val GRAVITE = listOf(
+    Panne.CERTIFICAT_REFUSE, Panne.CHIFFREMENT_IMPOSSIBLE, Panne.SERVEUR_MUET, Panne.SERVEUR_INTROUVABLE, Panne.SANS_RESEAU,
+)
+
+/**
+ * Pourquoi la liaison a raté. Un serveur a souvent deux adresses (ancienne et nouvelle génération).
+ * Quand les deux essais ratent, chacun a sa raison : on garde celle qui en dit le plus. Un certificat
+ * refusé par l'adresse qui répond compte plus qu'une autre adresse restée muette.
+ */
+internal fun panneDeLiaison(e: IOException): Panne =
+    (listOf<Throwable>(e) + e.suppressed).filterIsInstance<IOException>().map(::panneSeule).minBy { GRAVITE.indexOf(it) }
+
+private fun panneSeule(e: IOException): Panne = when (e) {
+    is UnknownHostException, is ConnectException, is NoRouteToHostException -> Panne.SERVEUR_INTROUVABLE
+    is SSLPeerUnverifiedException -> Panne.CERTIFICAT_REFUSE
+    is SSLHandshakeException -> if (generateSequence<Throwable>(e) { it.cause }.any { it is CertificateException }) Panne.CERTIFICAT_REFUSE else Panne.CHIFFREMENT_IMPOSSIBLE
+    is SSLException -> Panne.CHIFFREMENT_IMPOSSIBLE
+    is InterruptedIOException -> Panne.SERVEUR_MUET // délai dépassé
+    else -> Panne.SANS_RESEAU
 }
