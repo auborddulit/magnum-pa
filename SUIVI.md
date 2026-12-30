@@ -258,6 +258,39 @@ Par Claude Code (choix techniques, à reprendre aux étapes suivantes) :
 - Les panneaux du bas avec le clavier ouvert, et le texte agrandi au maximum.
 - La durée d'un passage sur une grosse boîte.
 
+## Étape 3 : ce qui a été décidé (en cours)
+
+Par l'utilisateur, le 30/12/2026, avant le code :
+- Règle de conception, à tenir pour toute la suite : **un parcours qu'on ne
+  fait qu'une fois (la clé) peut être long et explicite ; un geste qui revient
+  tous les jours doit être court, avec des réponses à toucher.**
+- Les photos rangées dans une tâche partent vers Claude, comme les PDF.
+- Au plus 60 pages de PDF par tâche et par point (réglable). Un PDF laissé de
+  côté est nommé, avec la raison.
+- En attendant le dépôt de l'étape 4 : « Lire » et « Copier » sur un brouillon.
+- « Faire le point » annonce le nombre de tâches qui partent et attend un
+  accord la première fois seulement.
+- Retoucher un brouillon : « Plus court », « Plus ferme », « Plus aimable » et
+  « Autre… » sous le brouillon. Chaque retouche est un appel, compté dans la
+  limite du jour.
+- Maquettes `maquettes/07-etape-3-*.png` (seize écrans) validées.
+
+Conséquences de la règle, annoncées à l'utilisateur :
+- l'assistant doit presque toujours proposer des réponses à toucher, même pour
+  une date ; le champ libre reste derrière « Autre… » ;
+- ce qui manque dans un brouillon (`[À COMPLÉTER]`) arrive comme une question
+  dans « À toi ».
+
+Relevé dans la documentation de l'API (30/12/2026), à revérifier avant de coder
+l'appel : en-tête `anthropic-version: 2026-10-21` ; sortie JSON imposée par
+`output_config.format` (pas de longueur ni de nombre imposés dans le schéma :
+tout est revérifié dans l'app) ; arrêt `schema_enforcement_failed` ou `refusal`
+à traiter comme une réponse invalide ; PDF en base64 sans option particulière,
+600 pages et 128 Mo par demande, pas de PDF protégé par mot de passe, chaque
+page compte environ 3 000 à 4 500 unités ; images JPEG, PNG, GIF ou WebP,
+10 Mo et 8 000 points de côté au plus ; la clé se teste sans rien dépenser en
+demandant la liste des modèles.
+
 ## Écarts avec le kit, signalés à l'utilisateur
 - Le kit demande un ticket et une demande de fusion par changement ; le cahier
   des charges, une demande de fusion par étape. Le cahier des charges passe avant.
