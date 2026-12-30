@@ -1,6 +1,17 @@
 package io.github.auborddulit.magnumpa
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performSemanticsAction
+import org.robolectric.Shadows.shadowOf
+import java.time.DayOfWeek
+import io.github.auborddulit.magnumpa.passage.Verrou
+import io.github.auborddulit.magnumpa.passage.Ronde
+import io.github.auborddulit.magnumpa.passage.Fin
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.assertIsSelected
+import android.Manifest
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -55,6 +66,9 @@ class ParcoursEtape4Test {
     private val nextcloud = Nextcloud(Dav(nuage.client()))
     private val navigateur = ConnexionNavigateur(nuage.client())
     private val preferences = Preferences(Essais.app)
+    private val verrou = Verrou()
+    /** Le nombre de fois où l'app a demandé à Android de prévoir les passages autrement. */
+    private var planifie = 0
 
     @After fun arreter() { claude.close(); nuage.close(); boite.close(); base.close() }
 
@@ -74,8 +88,16 @@ class ParcoursEtape4Test {
         Tournee(coffre, stock, nextcloud).relire()
         suivis.changer(stock.taches().single().cle) { it.copy(liens = it.liens + Lien.Contact("contact@couverture.example")) }
         preferences.annonceFaite = true
+        // Dans les parcours du dépôt, « Me prévenir » a déjà été proposé.
+        preferences.prevenirPropose = true
         claude.file += FauxClaude.message(FauxClaude.point(brouillons = listOf(FauxClaude.brouillon("m2", "contact@couverture.example", "Re: Demande de devis toiture", "Bonjour,\n\nJ'accepte votre devis.\n\nCordialement,"))))
     }
+
+    private fun assistant() = Assistant(
+        coffre, suivis, preferences, { TextesDeLAssistant("Consignes d'origine.", "À qui dois-je écrire ?", "Relie le contact.") },
+        client = claude.claude(), imap = boite.connexion(), fichiers = Fichiers(Dav(nuage.client())), nextcloud = nextcloud,
+        pagesDe = { 2 }, alleger = { octets, type -> Image(octets, type) },
+    )
 
     private fun lancer() {
         val compte = CompteViewModel(
@@ -83,18 +105,14 @@ class ParcoursEtape4Test {
             navigateur::commencer, navigateur::demander, pause = { awaitCancellation() },
         )
         val enquete = Enquete(coffre, suivis, boite.connexion(), Fichiers(Dav(nuage.client())), { preferences.periode })
-        val assistant = Assistant(
-            coffre, suivis, preferences, { TextesDeLAssistant("Consignes d'origine.", "À qui dois-je écrire ?", "Relie le contact.") },
-            client = claude.claude(), imap = boite.connexion(), fichiers = Fichiers(Dav(nuage.client())), nextcloud = nextcloud,
-            pagesDe = { 2 }, alleger = { octets, type -> Image(octets, type) },
-        )
+        val assistant = assistant()
         val taches = TachesViewModel(
             Essais.app, { stock }, { Tournee(coffre, stock, nextcloud) }, Dispatchers.Unconfined, { suivis }, { enquete },
-            reflexion = {}, assistant = { assistant }, preferences = preferences, patience = {},
+            reflexion = {}, assistant = { assistant }, preferences = preferences, patience = {}, verrou = verrou,
         )
         val modeleBoite = BoiteViewModel(Essais.app, coffre, { suivis }, boite.connexion()::tester, Dispatchers.Unconfined)
         val ia = IaViewModel(Essais.app, coffre, claude.claude()::tester, Dispatchers.Unconfined)
-        regle.setContent { AppMagnumPA(preferences, compte, taches, ouvrir = { _, _ -> true }, boite = modeleBoite, ia = ia) }
+        regle.setContent { AppMagnumPA(preferences, compte, taches, ouvrir = { _, _ -> true }, boite = modeleBoite, ia = ia, planifier = { planifie++ }) }
     }
 
     private fun ecritures() = boite.commandes() intersect setOf("SELECT", "STORE", "UID STORE", "COPY", "UID COPY", "MOVE", "UID MOVE", "EXPUNGE", "UID EXPUNGE", "DELETE", "CREATE", "RENAME")
@@ -190,5 +208,126 @@ class ParcoursEtape4Test {
         regle.onNodeWithText("Brouillon pas déposé").assertDoesNotExist()
         regle.onNodeWithText("Déposé aujourd'hui à", substring = true).assertExists()
         assertEquals(1, boite.combien("Drafts"))
+    }
+
+    private fun h(heure: Int) = "$heure\u00A0h"
+
+    @Test
+    fun `après le premier point, je dis quand je repasse et je propose de prévenir, une seule fois`() {
+        brancher()
+        preferences.prevenirPropose = false
+        lancer()
+        regle.onNodeWithContentDescription("Faire le point").performClick()
+        regle.onNodeWithText("Je repasse le lundi vers ${h(12)}").assertIsDisplayed()
+        regle.onNodeWithText("Je referai le point des tâches qui ont bougé, sans que tu ouvres l'app.").assertIsDisplayed()
+        regle.onNodeWithText("jamais un nom, jamais un objet de mail", substring = true).assertIsDisplayed()
+        regle.onNodeWithText("Plus tard").performClick()
+        regle.onNodeWithText("Je repasse le lundi vers ${h(12)}").assertDoesNotExist()
+        assertTrue(preferences.prevenirPropose)
+        assertFalse(preferences.prevenir)
+
+        // Un autre point ne repose pas la question.
+        nuage.fiches["a.ics"] = fiche("UID:a", "SUMMARY:Devis toiture de l'atelier", "DESCRIPTION:Budget : 10 000 € au plus.")
+        nuage.repere = "repere-2"
+        claude.file += FauxClaude.message(FauxClaude.point("Le budget a changé."))
+        regle.onNodeWithContentDescription("Faire le point").performClick()
+        assertEquals(2, claude.demandes.size)
+        regle.onNodeWithText("Je repasse le lundi vers ${h(12)}").assertDoesNotExist()
+    }
+
+    @Test
+    fun `« Me prévenir » retient mon accord quand Android l'a donné`() {
+        shadowOf(Essais.app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        brancher()
+        preferences.prevenirPropose = false
+        lancer()
+        regle.onNodeWithContentDescription("Faire le point").performClick()
+        regle.onNodeWithText("Me prévenir").performClick()
+        assertTrue(preferences.prevenirPropose)
+        assertTrue(preferences.prevenir)
+        // Les réglages le montrent, et permettent de revenir en arrière.
+        regle.onNodeWithContentDescription("Réglages").performClick()
+        // Le bandeau du point recouvre encore le bas de l'écran : le geste est fait sur la ligne elle-même.
+        regle.onNodeWithText("Une notification par passage, avec des chiffres seulement.", substring = true).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        assertFalse(preferences.prevenir)
+    }
+
+    @Test
+    fun `les réglages disent quand je passe, et le rythme, le jour et l'heure se changent d'un geste`() {
+        brancher()
+        lancer()
+        regle.onNodeWithContentDescription("Réglages").performClick()
+        regle.onNodeWithText("Quand je passe").performScrollTo().assertIsDisplayed()
+        regle.onNodeWithText("Le lundi vers ${h(12)}").assertExists()
+        regle.onNodeWithText("Prochain passage", substring = true).assertExists()
+        regle.onNodeWithText("Quand je passe").performClick()
+        regle.onNodeWithText(fr("Quand dois-je passer ?")).assertIsDisplayed()
+        regle.onNodeWithText("L'heure est approximative : Android choisit le bon moment, avec du réseau.".let(::fr)).assertExists()
+
+        // Le jour : sept jetons, celui du lundi retenu.
+        regle.onNodeWithContentDescription("lundi").assertIsSelected()
+        regle.onNodeWithContentDescription("vendredi").performClick()
+        assertEquals(DayOfWeek.FRIDAY, preferences.jour)
+        regle.onNodeWithContentDescription(h(18)).performClick()
+        assertEquals(18, preferences.heure)
+        assertEquals(2, planifie)
+
+        // Chaque jour : plus de jour à choisir.
+        regle.onNodeWithText("Chaque jour").performClick()
+        assertEquals(Rythme.JOUR, preferences.rythme)
+        regle.onNodeWithContentDescription("vendredi").assertDoesNotExist()
+        // Une heure hors des six proposées.
+        regle.onNodeWithText("Autre…").performClick()
+        regle.onNodeWithText(h(6)).performScrollTo().performClick()
+        regle.onNodeWithContentDescription(h(6)).assertIsSelected()
+        assertEquals(6, preferences.heure)
+
+        // Seulement à la main : ni jour ni heure, et plus de passage prévu.
+        regle.onNodeWithText(fr("Seulement quand tu touches « Faire le point »")).performClick()
+        assertEquals(Rythme.MAIN, preferences.rythme)
+        regle.onNodeWithContentDescription(h(6)).assertDoesNotExist()
+        assertEquals(5, planifie)
+        regle.onNodeWithText("Seulement à la main").assertExists()
+        regle.onNodeWithText("Prochain passage", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `sans rien qui attende, l'accueil dit quand je repasse`() {
+        brancher()
+        claude.file.clear()
+        claude.file += FauxClaude.message(FauxClaude.point("Rien de neuf. J'attends la réponse du couvreur."))
+        lancer()
+        regle.onNodeWithContentDescription("Faire le point").performClick()
+        regle.onNodeWithText("Rien ne t'attend.").assertIsDisplayed()
+        regle.onNode(hasText("Prochain passage", substring = true) and hasText("vers ${h(12)}.", substring = true)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `pendant un passage automatique, « Faire le point » patiente, puis l'accueil montre ce qu'il a trouvé`() {
+        brancher()
+        lancer()
+        // Android a lancé un passage, app ouverte.
+        assertTrue(verrou.prendre())
+        regle.onNodeWithContentDescription("Faire le point").performClick()
+        regle.onNodeWithText("Je suis déjà en train de faire le point. Reviens dans un instant.").assertIsDisplayed()
+        assertEquals(0, claude.demandes.size)
+
+        val enquete = Enquete(coffre, suivis, boite.connexion(), Fichiers(Dav(nuage.client())), { preferences.periode })
+        assertEquals(Fin.Fait(questions = 0, brouillons = 1), Ronde(Tournee(coffre, stock, nextcloud), enquete, suivis, assistant(), preferences).passer())
+        verrou.rendre()
+        verrou.faits.value += 1
+        regle.waitUntil(5_000) { regle.onAllNodesWithText("Réponse prête").fetchSemanticsNodes().isNotEmpty() }
+        regle.onNodeWithText("Réponse prête").assertIsDisplayed()
+        assertEquals(1, claude.demandes.size)
+        // Le passage automatique n'a rien déposé : le brouillon attend mon geste.
+        assertEquals(0, boite.combien("Drafts"))
+    }
+
+    @Test
+    fun `ce qui a bloqué un passage sans écran est dit sur l'accueil`() {
+        brancher()
+        preferences.blocage = "CLE_REFUSEE"
+        lancer()
+        regle.onNodeWithText("Claude refuse ta clé").assertIsDisplayed()
     }
 }

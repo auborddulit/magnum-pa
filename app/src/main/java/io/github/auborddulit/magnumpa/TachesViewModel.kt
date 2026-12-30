@@ -22,6 +22,7 @@ import io.github.auborddulit.magnumpa.mail.Piece
 import io.github.auborddulit.magnumpa.mail.Releve
 import io.github.auborddulit.magnumpa.nextcloud.Fichier
 import io.github.auborddulit.magnumpa.nextcloud.Panne
+import io.github.auborddulit.magnumpa.passage.Verrou
 import io.github.auborddulit.magnumpa.nextcloud.Resultat
 import io.github.auborddulit.magnumpa.taches.Bilan
 import io.github.auborddulit.magnumpa.taches.Enquete
@@ -37,6 +38,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -74,6 +76,8 @@ sealed interface Annonce {
     data class Echec(val raison: Raison) : Annonce
     data class EchecNextcloud(val panne: Panne) : Annonce
     data class EchecBoite(val panne: PanneMail) : Annonce
+    /** Un passage automatique est en train de se faire : « Faire le point » attendra qu'il ait fini. */
+    data object Occupe : Annonce
 }
 
 /** Ce que le premier « Faire le point » annonce avant d'envoyer quoi que ce soit : les tâches qui partent, et celles qui restent. */
@@ -98,6 +102,8 @@ class TachesViewModel(
     private val preferences: Preferences = Preferences(application),
     /** Le temps laissé à « Annuler », dans le bandeau, avant de rappeler l'IA ou d'écrire dans la note. */
     private val patience: suspend () -> Unit = { delay(11_000) },
+    /** Un seul passage à la fois, y compris avec ceux qu'Android lance tout seul. */
+    private val verrou: Verrou = Verrou(),
 ) : AndroidViewModel(application) {
 
     /** Celui qu'Android utilise ; l'autre sert aux essais. */
@@ -108,7 +114,13 @@ class TachesViewModel(
         Dispatchers.IO,
         { Suivis.duTelephone(application) },
         { Enquete(CoffreFort(application), Suivis.duTelephone(application), periode = { Preferences(application).periode }) },
+        verrou = Verrou.commun,
     )
+
+    init {
+        // Un passage vient de se faire sans écran, app ouverte : on montre ce qu'il a trouvé.
+        viewModelScope.launch { verrou.faits.drop(1).collect { passer(annoncer = false) } }
+    }
 
     /** Null tant que la liste n'a jamais été lue. */
     var taches: List<Tache>? by mutableStateOf(null)
@@ -230,11 +242,14 @@ class TachesViewModel(
         cleIa = cle
         appels = faits
         if (!cle) { panneIa = null; rates = emptyMap() }
+        // Ce qui a bloqué le dernier passage fait sans écran : l'accueil dit quoi faire.
+        else if (panneIa == null) panneIa = preferences.blocage?.let { nom -> PanneIa.entries.firstOrNull { it.name == nom } }
     }
 
     /** La clé vient d'être changée : la panne affichée n'a plus cours. */
     fun cleChangee() {
         panneIa = null
+        preferences.blocage = null
         rafraichirIa()
     }
 
@@ -254,8 +269,24 @@ class TachesViewModel(
 
     private fun passer(annoncer: Boolean) {
         if (enCours) return
+        if (!verrou.prendre()) {
+            if (annoncer) annonce = Annonce.Occupe
+            return
+        }
         enCours = true
         viewModelScope.launch {
+            try {
+                passage(annoncer)
+            } finally {
+                verrou.rendre()
+                avancement = null
+                enCours = false
+            }
+        }
+    }
+
+    private suspend fun passage(annoncer: Boolean) {
+        run {
             if (!charge) {
                 // D'abord ce qui est déjà sur le téléphone : l'accueil ne reste pas vide sans réseau.
                 val (gardees, quand) = withContext(fond) { tournee().let { t -> (if (t.liste() != null) stock().taches() else null) to t.derniereLecture() } }
@@ -277,8 +308,6 @@ class TachesViewModel(
                 }
                 is Bilan.Rate -> panne = bilan.panne
             }
-            avancement = null
-            enCours = false
         }
     }
 
@@ -328,14 +357,19 @@ class TachesViewModel(
         val prevu = depart ?: return
         depart = null
         if (enCours) return
+        if (!verrou.prendre()) { annonce = Annonce.Occupe; return }
         preferences.annonceFaite = true
         enCours = true
         viewModelScope.launch {
-            val faits = pointer(prevu.partantes)
-            synchroniser(taches.orEmpty() - prevu.partantes.toSet())
-            annonce = Annonce.Points(faits)
-            avancement = null
-            enCours = false
+            try {
+                val faits = pointer(prevu.partantes)
+                synchroniser(taches.orEmpty() - prevu.partantes.toSet())
+                annonce = Annonce.Points(faits)
+            } finally {
+                verrou.rendre()
+                avancement = null
+                enCours = false
+            }
         }
     }
 
@@ -345,7 +379,7 @@ class TachesViewModel(
     /** Fait le point des tâches données, l'une après l'autre. Une panne qui les touche toutes arrête la série. */
     private suspend fun pointer(aFaire: List<Tache>): Int {
         var faits = 0
-        if (aFaire.isNotEmpty()) panneIa = null
+        if (aFaire.isNotEmpty()) { panneIa = null; preferences.blocage = null }
         for ((i, tache) in aFaire.withIndex()) {
             if (aFaire.size > 1) avancement = i + 1 to aFaire.size
             enPoint = enPoint + tache.cle

@@ -1,6 +1,20 @@
 package io.github.auborddulit.magnumpa
 
 import android.content.Context
+import java.time.LocalTime
+import io.github.auborddulit.magnumpa.passage.Rappel
+import io.github.auborddulit.magnumpa.passage.Passages
+import io.github.auborddulit.kit.Kit
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.os.Build
+import android.Manifest
 import android.content.Intent
 import android.os.Bundle
 import android.content.pm.PackageManager
@@ -53,7 +67,10 @@ class MainActivity : ComponentActivity() {
         compte.surAccord = ::revenirDevant
         // Après une rotation, le partage déjà traité ne doit pas revenir.
         if (savedInstanceState == null) accueillir(intent)
-        setContent { AppMagnumPA(preferences, compte, partage = partage, source = source, onPartageFini = { partage = null }) }
+        // Les passages automatiques sont confiés à Android : on s'assure qu'ils sont prévus, sans rien changer s'ils le sont déjà.
+        val passages = Passages(this, preferences)
+        passages.assurer()
+        setContent { AppMagnumPA(preferences, compte, partage = partage, source = source, onPartageFini = { partage = null }, planifier = passages::relancer) }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -117,6 +134,8 @@ internal fun AppMagnumPA(
     montrer: (Context, Ouvrable) -> Boolean = Importer::ouvrir,
     apercu: (Context, Uri) -> Apercu? = Importer::apercu,
     ia: IaViewModel = viewModel(),
+    /** Le rythme, le jour ou l'heure des passages a changé : Android doit les prévoir autrement. */
+    planifier: () -> Unit = {},
 ) {
     val activite = LocalActivity.current
     val contexte = LocalContext.current
@@ -142,6 +161,14 @@ internal fun AppMagnumPA(
     var modele by remember { mutableStateOf(preferences.modele) }
     var appelsParJour by remember { mutableStateOf(preferences.appelsParJour) }
     var pagesParTache by remember { mutableStateOf(preferences.pagesParTache) }
+    var rythme by remember { mutableStateOf(preferences.rythme) }
+    var jour by remember { mutableStateOf(preferences.jour) }
+    var heure by remember { mutableStateOf(preferences.heure) }
+    val rappel = remember { Rappel(contexte, preferences) }
+    // Android a pu retirer l'autorisation depuis : l'interrupteur dit ce qui se passera vraiment.
+    var prevenir by remember { mutableStateOf(preferences.prevenir && rappel.permis()) }
+    // Après le premier point, une fois : proposer de prévenir.
+    var proposerDePrevenir by rememberSaveable { mutableStateOf(false) }
     fun aller(ecran: Ecran) { pile = pile + ecran }
     fun retour() {
         // Pendant l'attente du navigateur, revenir en arrière abandonne la connexion commencée.
@@ -226,6 +253,22 @@ internal fun AppMagnumPA(
         if (!rate && pile.last() == Ecran.CONSIGNES) retour()
         dire(textes.getString(if (rate) R.string.pb_stockage_texte else R.string.consignes_enregistrees))
     }
+    fun noterPrevenir(oui: Boolean) { prevenir = oui; preferences.prevenir = oui }
+    val autorisation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { accordee ->
+        noterPrevenir(accordee && rappel.permis())
+        if (!prevenir) dire(textes.getString(R.string.notifs_bloquees))
+    }
+    /** « Me prévenir » : Android demande son accord à l'utilisateur la première fois. */
+    fun vouloirPrevenir(oui: Boolean) {
+        when {
+            !oui -> noterPrevenir(false)
+            rappel.permis() -> noterPrevenir(true)
+            Build.VERSION.SDK_INT >= 33 && contexte.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED ->
+                autorisation.launch(Manifest.permission.POST_NOTIFICATIONS)
+            // Les notifications sont coupées dans les réglages du téléphone : l'app ne peut pas les rouvrir.
+            else -> dire(textes.getString(R.string.notifs_bloquees))
+        }
+    }
     // Ce que le modèle des tâches a à dire, une fois : un geste fait, avec « Annuler », ou ce qui l'a empêché.
     LaunchedEffect(taches.annonce) {
         val annonce = taches.annonce ?: return@LaunchedEffect
@@ -268,7 +311,12 @@ internal fun AppMagnumPA(
                     },
                 ),
             )
-            is Annonce.Points -> dire(if (annonce.faits == 0) textes.getString(R.string.points_aucun) else textes.getQuantityString(R.plurals.points_faits, annonce.faits, annonce.faits))
+            Annonce.Occupe -> dire(textes.getString(R.string.dit_occupe))
+            is Annonce.Points -> {
+                // Le premier point est fait : c'est le moment de dire que je repasserai, et de proposer de prévenir.
+                if (annonce.faits > 0 && !preferences.prevenirPropose && !prevenir && rythme != Rythme.MAIN) proposerDePrevenir = true
+                dire(if (annonce.faits == 0) textes.getString(R.string.points_aucun) else textes.getQuantityString(R.plurals.points_faits, annonce.faits, annonce.faits))
+            }
             is Annonce.Repondu -> dire(textes.getString(R.string.dit_reponse, annonce.reponse.let { if (it.length > 30) it.take(29) + "…" else it }), annuler) { taches.annuler(annonce) }
             is Annonce.Accepte -> dire(textes.getString(R.string.dit_accepte), annuler) { taches.annuler(annonce) }
             is Annonce.Copie -> dire(textes.getString(R.string.dit_copie), annuler) { taches.annuler(annonce) }
@@ -318,6 +366,7 @@ internal fun AppMagnumPA(
                 onReglages = { aller(Ecran.REGLAGES) }, onCompte = ::versCompte, onListe = { aller(Ecran.LISTE) }, onBoite = ::versBoite,
                 onTache = { ouverte = it.cle; aller(Ecran.TACHE) }, onCle = ::versCle,
                 onBrouillon = { tache, b -> ouverte = tache.cle; brouillon = b.id; aller(Ecran.BROUILLON) },
+                prochain = prochainPassage(contexte, rythme, jour, heure),
             )
             Ecran.REGLAGES -> EcranReglages(
                 serveur = compte.serveur, liste = compte.liste?.nom, bandeau = bandeau,
@@ -328,6 +377,13 @@ internal fun AppMagnumPA(
                 accent = accent, onAccent = { accent = it; preferences.accent = it },
                 langue = langue, onLangue = { code -> langue = code; activite?.let { Langue.choisir(it, code) } },
                 onAPropos = { aller(Ecran.A_PROPOS) }, onRetour = ::retour,
+                passages = ReglagesPassages(
+                    rythme, jour, heure, prevenir,
+                    onRythme = { if (it != rythme) { rythme = it; preferences.rythme = it; planifier() } },
+                    onJour = { if (it != jour) { jour = it; preferences.jour = it; planifier() } },
+                    onHeure = { if (it != heure) { heure = it; preferences.heure = it; planifier() } },
+                    onPrevenir = ::vouloirPrevenir,
+                ),
                 ia = ReglagesIa(
                     cle = ia.enregistree, modele = modele, consignesPerso = ia.consignes != null,
                     modeTest = taches.modeTest, appelsParJour = appelsParJour, pagesParTache = pagesParTache, appels = taches.appels,
@@ -385,6 +441,27 @@ internal fun AppMagnumPA(
                 )
             }
             Ecran.A_PROPOS -> EcranAPropos(compte.serveur, boite.adresse, onRetour = ::retour, cle = ia.enregistree)
+        }
+
+        // Après le premier point : je repasserai tout seul, et je peux prévenir. Proposé une seule fois.
+        // Maquette : maquettes/08-etape-4-b-*.png, écran 5.
+        if (proposerDePrevenir) {
+            val c = Kit.couleurs
+            val vers = heureCourte(contexte, LocalTime.of(heure, 0))
+            fun repondu(oui: Boolean) { proposerDePrevenir = false; preferences.prevenirPropose = true; if (oui) vouloirPrevenir(true) }
+            AlertDialog(
+                onDismissRequest = { repondu(false) },
+                title = { Text(if (rythme == Rythme.JOUR) stringResource(R.string.je_repasse_jour, vers) else stringResource(R.string.je_repasse_semaine, nomDuJour(contexte, jour), vers)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.je_repasse_texte))
+                        Text(stringResource(R.string.je_repasse_chiffres))
+                    }
+                },
+                confirmButton = { TextButton(onClick = { repondu(true) }) { Text(stringResource(R.string.me_prevenir), color = c.accent) } },
+                dismissButton = { TextButton(onClick = { repondu(false) }) { Text(stringResource(R.string.plus_tard), color = c.texte) } },
+                containerColor = c.fondFenetre, titleContentColor = c.texte, textContentColor = c.texte,
+            )
         }
 
         // Premier dépôt d'un brouillon, quand la boîte ne dit pas où ils vont : on le demande une fois, là où l'on est.

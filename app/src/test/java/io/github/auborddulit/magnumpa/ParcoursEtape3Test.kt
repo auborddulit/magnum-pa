@@ -314,7 +314,8 @@ class ParcoursEtape3Test {
 
         regle.onNodeWithText("30 au plus").performScrollTo().performClick()
         regle.onNodeWithText("10 appels").performClick()
-        regle.onNodeWithText(fr("Aujourd'hui : 0 appel sur 10.")).assertExists()
+        // Depuis l'étape 4, la même ligne dit aussi quand je repasse.
+        regle.onNodeWithText(fr("Aujourd'hui : 0 appel sur 10."), substring = true).assertExists()
         assertEquals(10, preferences.appelsParJour)
 
         // Le mode test ne se quitte pas d'un seul geste.

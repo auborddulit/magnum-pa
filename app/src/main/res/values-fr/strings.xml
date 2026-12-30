@@ -636,9 +636,46 @@
     <string name="boite_brouillons_aide">Je dépose dans le dossier des brouillons ceux que tu acceptes, un par un. Je n\'envoie rien.</string>
     <string name="boite_brouillons_manque">Ta boîte ne dit pas quel dossier sert aux brouillons. Touche la ligne pour me le montrer, ou je te le demanderai au premier dépôt.</string>
     <string name="brouillon_depose_pour">Déposé · pour %1$s</string>
+    <string name="dit_occupe">Je suis déjà en train de faire le point. Reviens dans un instant.</string>
+    <string name="quand_je_passe">Quand je passe</string>
+    <string name="passe_semaine">Le %1$s vers %2$s</string>
+    <string name="passe_jour">Chaque jour vers %1$s</string>
+    <string name="passe_main">Seulement à la main</string>
+    <string name="jour_demain">demain</string>
+    <string name="prochain_passage">Prochain passage %1$s vers %2$s.</string>
+    <string name="quand_passer">Quand dois-je passer\u00A0?</string>
+    <string name="chaque_semaine">Chaque semaine</string>
+    <string name="chaque_jour">Chaque jour</string>
+    <string name="seulement_main">Seulement quand tu touches «\u00A0Faire le point\u00A0»</string>
+    <string name="le_jour">Le jour</string>
+    <string name="vers_quelle_heure">Vers quelle heure</string>
+    <string name="heure_approx">L\'heure est approximative\u00A0: Android choisit le bon moment, avec du réseau.</string>
+    <string name="me_prevenir">Me prévenir</string>
+    <string name="me_prevenir_texte">Une notification par passage, avec des chiffres seulement.</string>
+    <string name="je_repasse_semaine">Je repasse le %1$s vers %2$s</string>
+    <string name="je_repasse_jour">Je repasse chaque jour vers %1$s</string>
+    <string name="je_repasse_texte">Je referai le point des tâches qui ont bougé, sans que tu ouvres l\'app.</string>
+    <string name="je_repasse_chiffres">Je te préviens seulement quand une décision t\'attend. La notification ne montre que des chiffres\u00A0: jamais un nom, jamais un objet de mail.</string>
+    <string name="plus_tard">Plus tard</string>
+    <string name="notifs_bloquees">Android bloque les notifications de Magnum P.A. Autorise-les dans les réglages du téléphone.</string>
+    <string name="notif_touche">Touche pour répondre.</string>
+    <string name="notif_bloque">Je n\'ai pas pu faire le point</string>
+    <string name="notif_bloque_texte">Ouvre l\'app\u00A0: je te dis quoi faire.</string>
+    <string name="notif_canal">Passages</string>
+    <string name="notif_canal_texte">Ce qui t\'attend après un passage, en chiffres seulement.</string>
     <plurals name="messages">
         <item quantity="one">%1$d message</item>
         <item quantity="many">%1$d messages</item>
         <item quantity="other">%1$d messages</item>
+    </plurals>
+    <plurals name="notif_questions">
+        <item quantity="one">%1$d question</item>
+        <item quantity="many">%1$d questions</item>
+        <item quantity="other">%1$d questions</item>
+    </plurals>
+    <plurals name="notif_brouillons">
+        <item quantity="one">%1$d brouillon</item>
+        <item quantity="many">%1$d brouillons</item>
+        <item quantity="other">%1$d brouillons</item>
     </plurals>
 </resources>

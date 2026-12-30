@@ -1,6 +1,7 @@
 package io.github.auborddulit.magnumpa
 
 import android.content.Context
+import java.time.DayOfWeek
 import io.github.auborddulit.kit.Accent
 import io.github.auborddulit.kit.ModeTheme
 
@@ -12,6 +13,9 @@ enum class Modele(val id: String) {
         fun depuisId(id: String?): Modele = entries.firstOrNull { it.id == id } ?: SONNET
     }
 }
+
+/** Le rythme des passages faits sans que l'utilisateur ouvre l'app. */
+enum class Rythme { SEMAINE, JOUR, MAIN }
 
 /**
  * Les choix d'apparence, enregistrés sur le téléphone. Une valeur absente ou inconnue donne « Système ».
@@ -60,6 +64,36 @@ class Preferences(contexte: Context) {
         get() = fichier.getBoolean("annonce-faite", false)
         set(valeur) { fichier.edit().putBoolean("annonce-faite", valeur).commit() }
 
+    /** Quand je passe tout seul : chaque semaine, chaque jour, ou seulement quand l'utilisateur touche « Faire le point ». */
+    var rythme: Rythme
+        get() = Rythme.entries.firstOrNull { it.name == fichier.getString("rythme", null) } ?: Rythme.SEMAINE
+        set(valeur) { fichier.edit().putString("rythme", valeur.name).commit() }
+
+    /** Le jour du passage de la semaine. Lundi au départ. */
+    var jour: DayOfWeek
+        get() = fichier.getInt("jour", 1).takeIf { it in 1..7 }?.let(DayOfWeek::of) ?: DayOfWeek.MONDAY
+        set(valeur) { fichier.edit().putInt("jour", valeur.value).commit() }
+
+    /** Vers quelle heure je passe. Midi au départ ; l'heure reste approximative, c'est Android qui choisit le moment. */
+    var heure: Int
+        get() = fichier.getInt("heure", HEURE).takeIf { it in 0..23 } ?: HEURE
+        set(valeur) { fichier.edit().putInt("heure", valeur).commit() }
+
+    /** L'utilisateur veut une notification quand une décision l'attend après un passage. Non tant qu'il ne l'a pas dit. */
+    var prevenir: Boolean
+        get() = fichier.getBoolean("prevenir", false)
+        set(valeur) { fichier.edit().putBoolean("prevenir", valeur).commit() }
+
+    /** Vrai une fois que l'app a proposé de prévenir, après le premier point : elle ne le redemande pas. */
+    var prevenirPropose: Boolean
+        get() = fichier.getBoolean("prevenir-propose", false)
+        set(valeur) { fichier.edit().putBoolean("prevenir-propose", valeur).commit() }
+
+    /** Ce qui a bloqué l'assistant au dernier passage fait sans écran, pour que l'accueil le dise. Null si rien. */
+    var blocage: String?
+        get() = fichier.getString("blocage", null)
+        set(valeur) { fichier.edit().apply { if (valeur == null) remove("blocage") else putString("blocage", valeur) }.commit() }
+
     /** Le nombre d'appels à l'IA déjà faits le [jour] donné (« 2027-01-04 »). */
     fun appels(jour: String): Int = fichier.getString("appels", null)?.split('|')?.takeIf { it.size == 2 && it[0] == jour }?.get(1)?.toIntOrNull() ?: 0
 
@@ -76,6 +110,9 @@ class Preferences(contexte: Context) {
         set(valeur) { fichier.edit().putString("langue", valeur).commit() }
 
     companion object {
+        const val HEURE = 12
+        /** Les heures proposées d'un geste ; les autres se choisissent avec « Autre… ». */
+        val HEURES = listOf(7, 9, 12, 14, 18, 20)
         const val PERIODE = 90
         /** Les périodes proposées, en jours. */
         val PERIODES = listOf(30, 90, 180, 365)

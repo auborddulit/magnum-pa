@@ -103,6 +103,8 @@ dependencies {
     runtimeOnly("org.eclipse.angus:angus-activation:2.0.3")
 
     // Les tâches gardées sur le téléphone, au contenu chiffré.
+    // Les passages automatiques, confiés à Android (Apache 2.0). Aucun service Google.
+    implementation("androidx.work:work-runtime:2.12.0")
     implementation("androidx.room:room-runtime:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")
 
@@ -113,6 +115,7 @@ dependencies {
     testImplementation("com.squareup.okhttp3:okhttp-tls:5.5.1") // faux certificats
     testImplementation("com.squareup.okhttp3:mockwebserver3:5.5.1") // faux Nextcloud
     testImplementation("com.icegreen:greenmail:2.1.18") // faux serveur de mail
+    testImplementation("androidx.work:work-testing:2.12.0") // faux planificateur des passages
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 

@@ -22,6 +22,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -59,12 +60,16 @@ fun EcranReglages(
     onLangue: (String) -> Unit,
     onAPropos: () -> Unit,
     onRetour: () -> Unit,
+    /** Quand je passe tout seul, et si je préviens. */
+    passages: ReglagesPassages = ReglagesPassages(),
     /** L'assistant : sa clé, son modèle, ses consignes, et ce qui borne ses passages. */
     ia: ReglagesIa = ReglagesIa(),
 ) {
     var choisirPeriode by rememberSaveable { mutableStateOf(false) }
     var choisirModele by rememberSaveable { mutableStateOf(false) }
     var choisirAppels by rememberSaveable { mutableStateOf(false) }
+    var choisirRythme by rememberSaveable { mutableStateOf(false) }
+    val contexte = LocalContext.current
     var choisirPages by rememberSaveable { mutableStateOf(false) }
     var quitterLeModeTest by rememberSaveable { mutableStateOf(false) }
     Scaffold(snackbarHost = { Bandeau(bandeau) }) { marges ->
@@ -111,11 +116,20 @@ fun EcranReglages(
                         sousTitre = stringResource(if (ia.modeTest) R.string.mode_test_oui else R.string.mode_test_non),
                     )
                     Separateur()
+                    LigneValeur(stringResource(R.string.quand_je_passe), quandJePasse(contexte, passages.rythme, passages.jour, passages.heure), onClick = { choisirRythme = true })
+                    Separateur()
+                    LigneInterrupteur(stringResource(R.string.me_prevenir), passages.prevenir, passages.onPrevenir, sousTitre = stringResource(R.string.me_prevenir_texte))
+                    Separateur()
                     LigneValeur(stringResource(R.string.appels_par_jour), stringResource(R.string.au_plus, ia.appelsParJour), onClick = { choisirAppels = true })
                     Separateur()
                     LigneValeur(stringResource(R.string.pages_par_tache), stringResource(R.string.au_plus, ia.pagesParTache), onClick = { choisirPages = true })
                 }
-                if (ia.cle) Aide(pluralStringResource(R.plurals.appels_aujourdhui, ia.appels, ia.appels, ia.appelsParJour), Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp))
+                // Maquette : maquettes/08-etape-4-b-*.png, écran 7.
+                val pied = listOfNotNull(
+                    prochainPassage(contexte, passages.rythme, passages.jour, passages.heure),
+                    if (ia.cle) pluralStringResource(R.plurals.appels_aujourdhui, ia.appels, ia.appels, ia.appelsParJour) else null,
+                )
+                if (pied.isNotEmpty()) Aide(pied.joinToString(" "), Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp))
                 SectionApparence(theme, onTheme, accent, onAccent)
                 TitreSection(stringResource(KitR.string.kit_section_langue))
                 Carte {
@@ -137,6 +151,7 @@ fun EcranReglages(
         }
     }
 
+    if (choisirRythme) PanneauRythme(passages) { choisirRythme = false }
     if (choisirModele) {
         Panneau(
             stringResource(R.string.modele), null,

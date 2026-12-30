@@ -22,13 +22,23 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import androidx.test.core.app.ApplicationProvider
+import androidx.work.NetworkType
+import androidx.work.WorkManager
+import androidx.work.testing.WorkManagerTestInitHelper
+import java.util.concurrent.TimeUnit
+import org.junit.rules.ExternalResource
 import org.robolectric.annotation.Config
 
 /** Les gestes de base sur le téléphone, avec la vraie app, rejoués à chaque fabrication. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "fr-w412dp-h915dp-xxhdpi")
 class PremierLancementTest {
-    @get:Rule val regle = createAndroidComposeRule<MainActivity>()
+    /** Sur le téléphone, Android prépare le planificateur des passages avant l'app ; ici, c'est à l'essai de le faire. */
+    @get:Rule(order = 0) val planificateur = object : ExternalResource() {
+        override fun before() = WorkManagerTestInitHelper.initializeTestWorkManager(ApplicationProvider.getApplicationContext())
+    }
+    @get:Rule(order = 1) val regle = createAndroidComposeRule<MainActivity>()
 
     @Test
     fun `l'accueil vide s'affiche en francais`() {
@@ -179,12 +189,31 @@ class PremierLancementTest {
     }
 
     @Test
-    fun `l'app ne demande que l'acces a Internet`() {
+    fun `l'app ne demande que le reseau, la notification et de quoi reprendre ses passages`() {
         val paquet = regle.activity.packageName
         val permissions = regle.activity.packageManager
             .getPackageInfo(paquet, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty()
             .filterNot { it.startsWith(paquet) }
-        assertEquals(setOf(Manifest.permission.INTERNET), permissions.toSet())
+        assertEquals(
+            setOf(
+                Manifest.permission.INTERNET,
+                // La notification d'un passage : Android demande l'accord de l'utilisateur.
+                Manifest.permission.POST_NOTIFICATIONS,
+                // Les passages confiés à Android : savoir s'il y a du réseau, tenir le temps d'un passage, reprendre après un redémarrage.
+                Manifest.permission.ACCESS_NETWORK_STATE, Manifest.permission.WAKE_LOCK, Manifest.permission.RECEIVE_BOOT_COMPLETED,
+            ),
+            permissions.toSet(),
+        )
+        // Pas de service permanent : la permission amenée par la bibliothèque est retirée.
+        assertFalse(Manifest.permission.FOREGROUND_SERVICE in permissions)
+    }
+
+    @Test
+    fun `au premier lancement, un passage par semaine est confie a Android`() {
+        val prevus = WorkManager.getInstance(regle.activity).getWorkInfosForUniqueWork("passage").get()
+        assertEquals(1, prevus.size)
+        assertEquals(TimeUnit.DAYS.toMillis(7), prevus.single().periodicityInfo?.repeatIntervalMillis)
+        assertEquals(NetworkType.CONNECTED, prevus.single().constraints.requiredNetworkType)
     }
 
     @Test

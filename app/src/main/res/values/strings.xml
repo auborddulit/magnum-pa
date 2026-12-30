@@ -637,8 +637,43 @@
     <string name="boite_brouillons_aide">I save to the drafts folder the ones you accept, one at a time. I send nothing.</string>
     <string name="boite_brouillons_manque">Your mailbox doesn\'t say which folder holds drafts. Tap the row to show me, or I\'ll ask at the first save.</string>
     <string name="brouillon_depose_pour">Saved · for %1$s</string>
+    <string name="dit_occupe">I\'m already checking in. Come back in a moment.</string>
+    <string name="quand_je_passe">When I check in</string>
+    <string name="passe_semaine">%1$s around %2$s</string>
+    <string name="passe_jour">Every day around %1$s</string>
+    <string name="passe_main">Only by hand</string>
+    <string name="jour_demain">tomorrow</string>
+    <string name="prochain_passage">Next check-in %1$s around %2$s.</string>
+    <string name="quand_passer">When should I check in?</string>
+    <string name="chaque_semaine">Every week</string>
+    <string name="chaque_jour">Every day</string>
+    <string name="seulement_main">Only when you tap “Check in”</string>
+    <string name="le_jour">Day</string>
+    <string name="vers_quelle_heure">Around what time</string>
+    <string name="heure_approx">The time is approximate: Android picks the right moment, with a connection.</string>
+    <string name="me_prevenir">Notify me</string>
+    <string name="me_prevenir_texte">One notification per check-in, with numbers only.</string>
+    <string name="je_repasse_semaine">I\'ll be back on %1$s around %2$s</string>
+    <string name="je_repasse_jour">I\'ll be back every day around %1$s</string>
+    <string name="je_repasse_texte">I\'ll check in on the tasks that have moved, without you opening the app.</string>
+    <string name="je_repasse_chiffres">I only notify you when a decision is waiting. The notification shows numbers only: never a name, never an email subject.</string>
+    <string name="plus_tard">Later</string>
+    <string name="notifs_bloquees">Android is blocking Magnum P.A. notifications. Allow them in the phone\'s settings.</string>
+    <string name="notif_touche">Tap to answer.</string>
+    <string name="notif_bloque">I couldn\'t check in</string>
+    <string name="notif_bloque_texte">Open the app: I\'ll tell you what to do.</string>
+    <string name="notif_canal">Check-ins</string>
+    <string name="notif_canal_texte">What is waiting for you after a check-in, in numbers only.</string>
     <plurals name="messages">
         <item quantity="one">%1$d message</item>
         <item quantity="other">%1$d messages</item>
+    </plurals>
+    <plurals name="notif_questions">
+        <item quantity="one">%1$d question</item>
+        <item quantity="other">%1$d questions</item>
+    </plurals>
+    <plurals name="notif_brouillons">
+        <item quantity="one">%1$d draft</item>
+        <item quantity="other">%1$d drafts</item>
     </plurals>
 </resources>
