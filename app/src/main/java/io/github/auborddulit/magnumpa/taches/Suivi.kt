@@ -3,6 +3,8 @@ package io.github.auborddulit.magnumpa.taches
 import android.content.Context
 import io.github.auborddulit.magnumpa.coffre.Chiffre
 import io.github.auborddulit.magnumpa.coffre.CoffreFort
+import io.github.auborddulit.magnumpa.ia.Avis
+import io.github.auborddulit.magnumpa.ia.Question
 import io.github.auborddulit.magnumpa.liens.Liens
 import io.github.auborddulit.magnumpa.mail.Correspondant
 import io.github.auborddulit.magnumpa.mail.Mail
@@ -40,12 +42,31 @@ data class Suivi(
     val cherche: Long = 0,
     /** La date du mail lié le plus récent, ou 0. */
     val dernierMail: Long = 0,
+    /** Le dernier point de l'assistant, ou null s'il n'y en a pas encore. */
+    val avis: Avis? = null,
+    /** L'empreinte de ce qui est parti vers l'IA pour ce point : tant qu'elle ne change pas, aucun nouvel appel. */
+    val empreinte: String = "",
+    /** Les questions des points d'avant et leurs réponses, les plus récentes d'abord. */
+    val anciennes: List<Question> = emptyList(),
+    /** Pour une tâche reliée par des mots seuls : l'utilisateur a vu les mails trouvés et dit « Oui, lis-les ». */
+    val lisTout: Boolean = false,
+    /** Vrai dès que l'utilisateur a touché aux liens sur ce téléphone : ceux de la note ne sont alors plus repris. */
+    val touche: Boolean = false,
 ) {
     /** Jamais le contenu d'un suivi dans un message technique ou un journal. */
     override fun toString() = "Suivi(…)"
 
     /** Quand il s'est passé quelque chose pour cette tâche : son dernier mail, ou son dernier fichier. */
     val activite: Long get() = maxOf(dernierMail, fichiers.maxOfOrNull { it.modifie } ?: 0)
+
+    /**
+     * Vrai si la tâche peut partir vers l'IA : elle a un lien, et, s'il n'y a que des mots, soit
+     * aucun mail trouvé, soit l'accord de l'utilisateur après les avoir vus.
+     */
+    val prete: Boolean get() = !liens.vide && (liens.aQuelquUn || lisTout || mails.isEmpty())
+
+    /** Vrai si des mails ramenés par des mots seuls attendent d'être vus avant de partir vers l'IA. */
+    val aConfirmer: Boolean get() = !liens.vide && !prete
 
     /** Vrai tant qu'aucun lien n'est posé : la tâche est « à relier ». */
     val aRelier: Boolean get() = liens.vide
@@ -60,6 +81,8 @@ data class Suivi(
         .put("mots", JSONArray(mots.map { JSONObject().put("mot", it.mot).put("mails", it.mails) }))
         .put("fichiers", JSONArray(fichiers.map { JSONObject().put("nom", it.nom).put("taille", it.taille).put("modifie", it.modifie).put("type", it.type) }))
         .put("cherche", cherche).put("dernierMail", dernierMail)
+        .putOpt("avis", avis?.versJson()).put("empreinte", empreinte).put("anciennes", JSONArray(anciennes.map { it.versJson() }))
+        .put("lisTout", lisTout).put("touche", touche)
 
     internal companion object {
         fun depuisJson(cle: String, o: JSONObject): Suivi? = try {
@@ -73,6 +96,8 @@ data class Suivi(
                 mots = objets("mots").map { MotCompte(it.getString("mot"), it.getInt("mails")) },
                 fichiers = objets("fichiers").map { Fichier(it.getString("nom"), it.getLong("taille"), it.getLong("modifie"), it.getString("type")) },
                 cherche = o.optLong("cherche"), dernierMail = o.optLong("dernierMail"),
+                avis = Avis.depuisJson(o.optJSONObject("avis")), empreinte = o.optString("empreinte"),
+                anciennes = objets("anciennes").map(Question::depuisJson), lisTout = o.optBoolean("lisTout"), touche = o.optBoolean("touche"),
             )
         } catch (_: JSONException) {
             null

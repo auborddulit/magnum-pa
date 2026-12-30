@@ -48,6 +48,10 @@ class CoffreFort(contexte: Context, private val cle: () -> SecretKey = ::cleDuTe
         const val ENVOYES = "envoyes"
         /** Quand le dernier passage complet (fichiers et mails) a réussi. */
         const val PASSAGE = "passage"
+        /** La clé de l'API Claude. */
+        const val CLE_IA = "cle-ia"
+        /** Les consignes de l'utilisateur pour l'assistant, une fois personnalisées. */
+        const val CONSIGNES = "consignes"
         /** La clé qui chiffre le contenu des tâches gardées (voir Stock). */
         const val CLE_DES_CONTENUS = "cle-des-contenus"
     }
