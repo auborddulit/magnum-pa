@@ -104,6 +104,40 @@ class Preferences(contexte: Context) {
         fichier.edit().putString("appels", "$jour|${faits + 1}").commit()
     }
 
+    /**
+     * La recherche de contacts sur le Web. Coupée au départ ; elle ne s'allume qu'après que
+     * l'utilisateur a lu ce qui sort du téléphone et dit « J'ai compris, continuer ».
+     */
+    var rechercheWeb: Boolean
+        get() = fichier.getBoolean("recherche-web", false)
+        set(valeur) { fichier.edit().putBoolean("recherche-web", valeur).commit() }
+
+    /** Combien de recherches sur le Web par jour, au plus. */
+    var recherchesParJour: Int
+        get() = fichier.getInt("recherches-par-jour", RECHERCHES).takeIf { it in RECHERCHES_CHOIX } ?: RECHERCHES
+        set(valeur) = fichier.edit().putInt("recherches-par-jour", valeur).apply()
+
+    /** Combien de fois Claude peut interroger le moteur pour une seule recherche, au plus. */
+    var requetesParRecherche: Int
+        get() = fichier.getInt("requetes-par-recherche", REQUETES).takeIf { it in REQUETES_CHOIX } ?: REQUETES
+        set(valeur) = fichier.edit().putInt("requetes-par-recherche", valeur).apply()
+
+    /** Le nombre de recherches sur le Web déjà faites le [jour] donné. */
+    fun recherches(jour: String): Int = fichier.getString("recherches", null)?.split('|')?.takeIf { it.size == 2 && it[0] == jour }?.get(1)?.toIntOrNull() ?: 0
+
+    /** Compte une recherche de plus pour le [jour]. Faux, et rien n'est compté, si la limite du jour est atteinte. */
+    fun compterUneRecherche(jour: String): Boolean = synchronized(VERROU) {
+        val faites = recherches(jour)
+        if (faites >= recherchesParJour) return false
+        fichier.edit().putString("recherches", "$jour|${faites + 1}").commit()
+    }
+
+    /** Une recherche comptée n'a pas eu lieu (pas de réseau, clé refusée…) : elle est rendue. */
+    fun rendreUneRecherche(jour: String): Unit = synchronized(VERROU) {
+        val faites = recherches(jour)
+        if (faites > 0) fichier.edit().putString("recherches", "$jour|${faites - 1}").commit()
+    }
+
     /** Avant Android 13 seulement (voir Langue) : « », « fr » ou « en ». */
     var langue: String
         get() = fichier.getString("langue", null).orEmpty()
@@ -117,6 +151,10 @@ class Preferences(contexte: Context) {
         /** Les périodes proposées, en jours. */
         val PERIODES = listOf(30, 90, 180, 365)
         const val APPELS = 30
+        const val RECHERCHES = 5
+        val RECHERCHES_CHOIX = listOf(3, 5, 10)
+        const val REQUETES = 5
+        val REQUETES_CHOIX = listOf(2, 3, 5)
         val APPELS_CHOIX = listOf(10, 30, 60)
         const val PAGES = 60
         val PAGES_CHOIX = listOf(20, 60, 120)

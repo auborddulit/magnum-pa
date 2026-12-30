@@ -41,6 +41,15 @@ sealed interface Depot {
     data object Refuse : Depot
 }
 
+/** Ce qu'une recherche sur le Web a donné. */
+sealed interface Cherche {
+    /** La recherche a eu lieu ; [trouvaille] peut ne contenir aucun contact. */
+    data class Fait(val trouvaille: Trouvaille) : Cherche
+    data class Rate(val panne: PanneIa) : Cherche
+    /** La recherche sur le Web n'est pas allumée, ou la demande est vide : rien n'est parti. */
+    data object Refuse : Cherche
+}
+
 sealed interface Issue {
     /** Un nouveau point est gardé. */
     data object Fait : Issue
@@ -322,6 +331,37 @@ class Assistant(
         }
         suivis.changer(tache) { s -> s.copy(avis = s.avis?.avecBrouillon(actuel.copy(objet = objet.ifBlank { actuel.objet }, texte = texte, regle = false, depose = 0))) } ?: return Issue.Rate(PanneIa.STOCKAGE)
         Issue.Fait
+    }
+
+    /** Le nombre de recherches sur le Web déjà faites aujourd'hui. */
+    fun recherchesDuJour(): Int = preferences.recherches(jour())
+
+    /**
+     * « Chercher » : une recherche de contacts professionnels sur le Web, pour une tâche, à la demande
+     * de l'utilisateur et jamais d'office. Appel à part de l'analyse : il ne reçoit que la [demande],
+     * le titre de la tâche et ses mots-clés ([Recherche.envoi]). Les consignes de l'utilisateur n'y
+     * entrent pas non plus. Rien n'est rattaché : c'est à l'utilisateur de le faire.
+     */
+    fun chercher(tache: Tache, demande: String): Cherche = synchronized(verrou) {
+        if (!preferences.rechercheWeb) return Cherche.Refuse
+        val envoi = Recherche.envoi(demande, tache.titre, suivis.lire(tache.cle).liens.mots)
+        if (envoi.demande.isEmpty()) return Cherche.Refuse
+        val cle = cle() ?: return Cherche.Rate(PanneIa.CLE_REFUSEE)
+        val jour = jour()
+        if (!preferences.compterUneRecherche(jour)) return Cherche.Rate(PanneIa.LIMITE_DES_RECHERCHES)
+        val reponse = client.chercher(cle, preferences.modele.id, Recherche.SOCLE, Recherche.message(envoi), Recherche.SCHEMA, preferences.requetesParRecherche)
+        val (contacts, limites) = when (reponse) {
+            is ReponseWeb.Echec -> {
+                // Claude n'a rien fait : la recherche n'est pas comptée.
+                if (!reponse.repondu) preferences.rendreUneRecherche(jour)
+                return Cherche.Rate(reponse.panne)
+            }
+            is ReponseWeb.Trouve -> Recherche.lire(reponse.json, reponse.pages) ?: return Cherche.Rate(PanneIa.REPONSE_INVALIDE)
+        }
+        val trouvaille = Trouvaille(envoi.demande, horloge(), contacts, limites)
+        // Une recherche sans résultat ne remplace pas ce qu'une recherche d'avant avait trouvé.
+        if (contacts.isNotEmpty()) suivis.changer(tache.cle) { it.copy(recherche = trouvaille) } ?: return Cherche.Rate(PanneIa.STOCKAGE)
+        Cherche.Fait(trouvaille)
     }
 
     /** Le dossier des brouillons : choisi à la main, ou trouvé par son rôle au dernier dépôt. */

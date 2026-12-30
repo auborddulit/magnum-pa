@@ -75,6 +75,8 @@ fun EcranTache(
     modele: TachesViewModel, tache: Tache, boite: Boolean, periode: Int, bandeau: SnackbarHostState,
     onRetour: () -> Unit, onBoite: () -> Unit, onConversation: (Conversation) -> Unit,
     onBrouillon: (Brouillon) -> Unit = {}, onDevis: (Int) -> Unit = {}, pages: Int = Preferences.PAGES,
+    /** « Chercher sur le Web », et la page d'où vient un contact trouvé, à ouvrir dans le navigateur. */
+    onChercher: () -> Unit = {}, onSource: (String) -> Unit = {},
 ) {
     val c = Kit.couleurs
     val contexte = LocalContext.current
@@ -296,6 +298,11 @@ fun EcranTache(
                             }
                         }
                         if (!suivi.liens.aQuelquUn) Aide(stringResource(R.string.rattacher_aide), Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp))
+                    }
+
+                    // La recherche de contacts demande une clé Claude ; ce qu'elle a déjà trouvé reste affiché.
+                    if (modele.cleIa || suivi.recherche != null) {
+                        SectionWeb(suivi.recherche, suivi.liens, onChercher, onRattacher = { modele.rattacher(tache.cle, it) }, onSource = onSource)
                     }
 
                     TitreSection(stringResource(R.string.pdf_et_photos))

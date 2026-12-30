@@ -166,4 +166,6 @@ fun textes(panne: PanneIa): Pair<Int, Int> = when (panne) {
     PanneIa.LIMITE_DU_JOUR -> R.string.ia_limite to R.string.ia_limite_texte
     PanneIa.REPONSE_INVALIDE -> R.string.ia_invalide to R.string.ia_invalide_texte
     PanneIa.STOCKAGE -> R.string.pb_stockage to R.string.pb_stockage_texte
+    PanneIa.LIMITE_DES_RECHERCHES -> R.string.ia_limite_web to R.string.ia_limite_web_texte
+    PanneIa.RECHERCHE_COUPEE -> R.string.ia_web_coupee to R.string.ia_web_coupee_texte
 }

@@ -116,7 +116,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Ecran { ACCUEIL, REGLAGES, COMPTE, MANUEL, LISTE, BOITE, TACHE, CONVERSATION, A_PROPOS, ACCORD, CLE, CONSIGNES, BROUILLON, DEVIS }
+private enum class Ecran { ACCUEIL, REGLAGES, COMPTE, MANUEL, LISTE, BOITE, TACHE, CONVERSATION, A_PROPOS, ACCORD, CLE, CONSIGNES, BROUILLON, DEVIS, ACCORD_WEB, RECHERCHE }
 
 @Composable
 internal fun AppMagnumPA(
@@ -161,6 +161,9 @@ internal fun AppMagnumPA(
     var modele by remember { mutableStateOf(preferences.modele) }
     var appelsParJour by remember { mutableStateOf(preferences.appelsParJour) }
     var pagesParTache by remember { mutableStateOf(preferences.pagesParTache) }
+    var rechercheWeb by remember { mutableStateOf(preferences.rechercheWeb) }
+    var recherchesParJour by remember { mutableStateOf(preferences.recherchesParJour) }
+    var requetesParRecherche by remember { mutableStateOf(preferences.requetesParRecherche) }
     var rythme by remember { mutableStateOf(preferences.rythme) }
     var jour by remember { mutableStateOf(preferences.jour) }
     var heure by remember { mutableStateOf(preferences.heure) }
@@ -177,6 +180,8 @@ internal fun AppMagnumPA(
     fun versCompte() { compte.ouvrir(); aller(Ecran.COMPTE) }
     fun versBoite() { boite.ouvrir(); aller(Ecran.BOITE) }
     // Sans clé encore, on dit d'abord ce qui sortira du téléphone ; avec une clé, on va droit à son écran.
+    /** « Chercher sur le Web » : la première fois, et tant que la recherche est coupée, l'accord d'abord. */
+    fun versRecherche() { aller(if (rechercheWeb) Ecran.RECHERCHE else Ecran.ACCORD_WEB) }
     fun versCle() { ia.ouvrir(); aller(if (ia.enregistree) Ecran.CLE else Ecran.ACCORD) }
 
     // Un seul bandeau pour toute l'app : il reste lisible quand l'écran change sous lui.
@@ -287,7 +292,7 @@ internal fun AppMagnumPA(
                 )
             }
             is Annonce.Relie -> dire(
-                textes.getString(
+                if (annonce.web) textes.getString(R.string.dit_rattache_web, annonce.lien.texte) else textes.getString(
                     when (annonce.lien) {
                         is Lien.Contact -> R.string.dit_contact
                         is Lien.Domaine -> R.string.dit_domaine
@@ -296,6 +301,11 @@ internal fun AppMagnumPA(
                 ),
                 annuler,
             ) { taches.annuler(annonce) }
+            is Annonce.Trouves -> {
+                // Les contacts trouvés sont sur l'écran de la tâche : on y revient.
+                if (pile.last() == Ecran.RECHERCHE) retour()
+                dire(textes.getQuantityString(R.plurals.dit_trouves, annonce.contacts, annonce.contacts))
+            }
             is Annonce.Delie -> dire(textes.getString(R.string.dit_retire), annuler) { taches.annuler(annonce) }
             is Annonce.Ecartee -> dire(textes.getString(R.string.dit_ecartee), annuler) { taches.annuler(annonce) }
             is Annonce.Range -> dire(textes.getString(R.string.dit_range, Fichiers.DOSSIER, annonce.dossier))
@@ -377,6 +387,13 @@ internal fun AppMagnumPA(
                 accent = accent, onAccent = { accent = it; preferences.accent = it },
                 langue = langue, onLangue = { code -> langue = code; activite?.let { Langue.choisir(it, code) } },
                 onAPropos = { aller(Ecran.A_PROPOS) }, onRetour = ::retour,
+                web = ReglagesWeb(
+                    rechercheWeb, recherchesParJour, requetesParRecherche, taches.recherches,
+                    // L'allumer demande d'abord de lire ce qui sortira du téléphone ; la couper est immédiat.
+                    onActif = { if (it) aller(Ecran.ACCORD_WEB) else { rechercheWeb = false; preferences.rechercheWeb = false } },
+                    onParJour = { recherchesParJour = it; preferences.recherchesParJour = it },
+                    onRequetes = { requetesParRecherche = it; preferences.requetesParRecherche = it },
+                ),
                 passages = ReglagesPassages(
                     rythme, jour, heure, prevenir,
                     onRythme = { if (it != rythme) { rythme = it; preferences.rythme = it; planifier() } },
@@ -404,9 +421,26 @@ internal fun AppMagnumPA(
                     taches, tache, boite = boite.adresse != null, periode = periode, bandeau = bandeau,
                     onRetour = ::retour, onBoite = ::versBoite, onConversation = { conversation = it.cle; aller(Ecran.CONVERSATION) },
                     onBrouillon = { brouillon = it.id; aller(Ecran.BROUILLON) }, onDevis = { devis = it; aller(Ecran.DEVIS) }, pages = pagesParTache,
+                    onChercher = ::versRecherche,
+                    // L'app n'ouvre aucune page elle-même : c'est le navigateur du téléphone qui la montre, au toucher.
+                    onSource = { page -> if (!ouvrir(activite ?: contexte, page)) dire(textes.getString(R.string.pb_sans_navigateur)) },
                 )
             }
             Ecran.ACCORD -> EcranAccord(appelsParJour, onContinuer = { pile = pile.dropLast(1) + Ecran.CLE }, onRetour = ::retour)
+            Ecran.ACCORD_WEB -> EcranAccordWeb(
+                recherchesParJour,
+                onContinuer = {
+                    rechercheWeb = true
+                    preferences.rechercheWeb = true
+                    // Depuis une tâche, on enchaîne sur la demande ; depuis les réglages, on y revient.
+                    pile = pile.dropLast(1).let { if (it.last() == Ecran.TACHE) it + Ecran.RECHERCHE else it }
+                },
+                onRetour = ::retour,
+            )
+            Ecran.RECHERCHE -> {
+                val tache = taches.taches?.firstOrNull { it.cle == ouverte }
+                if (tache == null || !rechercheWeb) LaunchedEffect(Unit) { retour() } else EcranRecherche(taches, tache, recherchesParJour, bandeau, onRetour = ::retour)
+            }
             Ecran.CLE -> EcranCle(ia, bandeau, onRetour = ::retour)
             Ecran.CONSIGNES -> EcranConsignes(ia, bandeau, onRetour = ::retour)
             Ecran.BROUILLON -> {
@@ -440,7 +474,7 @@ internal fun AppMagnumPA(
                     onEcarter = { ouverte?.let { taches.ecarter(it, montree) }; retour() },
                 )
             }
-            Ecran.A_PROPOS -> EcranAPropos(compte.serveur, boite.adresse, onRetour = ::retour, cle = ia.enregistree)
+            Ecran.A_PROPOS -> EcranAPropos(compte.serveur, boite.adresse, onRetour = ::retour, cle = ia.enregistree, web = rechercheWeb)
         }
 
         // Après le premier point : je repasserai tout seul, et je peux prévenir. Proposé une seule fois.

@@ -88,6 +88,31 @@ class FauxClaude : AutoCloseable {
             .put("total_ht", "7 016,67 €").put("tva", "20 %").put("total_ttc", ttc).put("conditions", "Acompte de 30 %.")
             .put("points_a_verifier", JSONArray(listOf("La dépose n'apparaît pas.")))
 
+        /** Un professionnel trouvé sur le Web, tel que l'IA doit le rendre. Tout est inventé. */
+        fun contact(nom: String, source: String, mail: String = "", site: String = "", telephone: String = "", activite: String = "Couverture, zinguerie", lieu: String = "Vannes", pourquoi: String = "Annonce des travaux en zinc."): JSONObject =
+            JSONObject().put("nom", nom).put("activite", activite).put("lieu", lieu).put("site", site).put("mail", mail).put("telephone", telephone).put("source", source).put("pourquoi", pourquoi)
+
+        fun trouvaille(vararg contacts: JSONObject, limites: String = "Je n'ai pas pu vérifier leurs assurances ni leurs délais."): String =
+            JSONObject().put("contacts", JSONArray(contacts.toList())).put("limites", limites).toString()
+
+        /**
+         * La réponse de l'API à une recherche sur le Web : ce que Claude a demandé au moteur, les [pages]
+         * que le moteur a rendues, puis le texte. [fin] vaut « pause_turn » quand Claude s'arrête en route.
+         */
+        fun recherche(texte: String?, pages: List<String>, fin: String = "end_turn", requetes: Int = 1): MockResponse {
+            val blocs = JSONArray()
+                .put(JSONObject().put("type", "server_tool_use").put("id", "srvtoolu_essai").put("name", "web_search").put("input", JSONObject().put("query", "couvreur zinc")))
+                .put(
+                    JSONObject().put("type", "web_search_tool_result").put("tool_use_id", "srvtoolu_essai")
+                        .put("content", JSONArray(pages.map { JSONObject().put("type", "web_search_result").put("url", it).put("title", "Page d'essai").put("encrypted_content", "…") })),
+                )
+            if (texte != null) blocs.put(JSONObject().put("type", "text").put("text", texte))
+            return MockResponse.Builder().code(200).body(
+                JSONObject().put("type", "message").put("role", "assistant").put("stop_reason", fin).put("content", blocs)
+                    .put("usage", JSONObject().put("server_tool_use", JSONObject().put("web_search_requests", requetes))).toString(),
+            ).build()
+        }
+
         /** Le JSON d'un point, tel que l'IA doit le rendre. */
         fun point(
             point: String = "Deux devis reçus. Il te reste à choisir.", prochaine: String = "Choisir une offre.", terminee: Boolean = false,

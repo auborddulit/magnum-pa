@@ -12,6 +12,8 @@ import io.github.auborddulit.magnumpa.ia.Assistant
 import io.github.auborddulit.magnumpa.ia.Brouillon
 import io.github.auborddulit.magnumpa.ia.Issue
 import io.github.auborddulit.magnumpa.ia.Depot
+import io.github.auborddulit.magnumpa.ia.ContactWeb
+import io.github.auborddulit.magnumpa.ia.Cherche
 import io.github.auborddulit.magnumpa.ia.PanneIa
 import io.github.auborddulit.magnumpa.liens.Conversation
 import io.github.auborddulit.magnumpa.liens.Lien
@@ -68,7 +70,10 @@ sealed interface Annonce {
     /** Un brouillon vient d'être déposé dans la boîte. Ce geste ne s'annule pas : l'app ne supprime rien. */
     data class Depose(val dossier: String, val boite: String, val encore: Boolean) : Annonce
     data class EchecDepot(val panne: PanneMail?) : Annonce
-    data class Relie(val tache: String, val lien: Lien) : Annonce
+    /** [web] : le lien vient d'un contact trouvé sur le Web, que l'utilisateur vient de rattacher. */
+    data class Relie(val tache: String, val lien: Lien, val web: Boolean = false) : Annonce
+    /** Une recherche sur le Web a trouvé des contacts : ils sont sur l'écran de la tâche, à vérifier. */
+    data class Trouves(val contacts: Int) : Annonce
     data class Delie(val tache: String, val lien: Lien) : Annonce
     /** Une conversation écartée ; [avant] permet de revenir en arrière. */
     data class Ecartee(val tache: String, val avant: Suivi) : Annonce
@@ -190,6 +195,17 @@ class TachesViewModel(
     /** Les appels à l'IA déjà faits aujourd'hui. */
     var appels by mutableStateOf(0)
         private set
+    /** Les recherches sur le Web déjà faites aujourd'hui. */
+    var recherches by mutableStateOf(0)
+        private set
+    /** La tâche pour laquelle une recherche sur le Web est en cours. */
+    var enRechercheWeb: String? by mutableStateOf(null)
+        private set
+    /** La dernière recherche n'a rien trouvé de sûr, ou n'a pas pu se faire. */
+    var rienTrouve by mutableStateOf(false)
+        private set
+    var panneRecherche: PanneIa? by mutableStateOf(null)
+        private set
     /** Le brouillon en cours de réécriture. */
     var enRetouche: String? by mutableStateOf(null)
         private set
@@ -238,9 +254,10 @@ class TachesViewModel(
 
     private suspend fun lireLesReglages() {
         modeTest = preferences.modeTest
-        val (cle, faits) = withContext(fond) { assistant().let { (it.cle() != null) to it.appelsDuJour() } }
+        val (cle, faits, cherchees) = withContext(fond) { assistant().let { Triple(it.cle() != null, it.appelsDuJour(), it.recherchesDuJour()) } }
         cleIa = cle
         appels = faits
+        recherches = cherchees
         if (!cle) { panneIa = null; rates = emptyMap() }
         // Ce qui a bloqué le dernier passage fait sans écran : l'accueil dit quoi faire.
         else if (panneIa == null) panneIa = preferences.blocage?.let { nom -> PanneIa.entries.firstOrNull { it.name == nom } }
@@ -486,6 +503,40 @@ class TachesViewModel(
             }
             enDepot = null
         }
+    }
+
+    /**
+     * « Chercher » : une recherche de contacts sur le Web pour cette tâche. Toujours à la demande de
+     * l'utilisateur, après son accord, jamais pendant un passage. Rien n'est rattaché d'office.
+     */
+    fun chercherSurLeWeb(cle: String, demande: String) {
+        val tache = taches?.firstOrNull { it.cle == cle } ?: return
+        if (enRechercheWeb != null) return
+        enRechercheWeb = cle
+        rienTrouve = false
+        panneRecherche = null
+        viewModelScope.launch {
+            val issue = withContext(fond) { assistant().chercher(tache, demande) }
+            recherches = withContext(fond) { assistant().recherchesDuJour() }
+            when (issue) {
+                is Cherche.Fait -> if (issue.trouvaille.contacts.isEmpty()) rienTrouve = true else {
+                    suivi = suivi + (cle to withContext(fond) { suivis().lire(cle) })
+                    annonce = Annonce.Trouves(issue.trouvaille.contacts.size)
+                }
+                is Cherche.Rate -> panneRecherche = issue.panne
+                Cherche.Refuse -> Unit
+            }
+            enRechercheWeb = null
+        }
+    }
+
+    /** L'écran de la recherche est quitté, ou la demande change : ce que la dernière a dit ne s'affiche plus. */
+    fun oublierLaRecherche() { rienTrouve = false; panneRecherche = null }
+
+    /** « Rattacher » un contact trouvé sur le Web : son adresse, sinon son site, rejoint les liens de la tâche. */
+    fun rattacher(cle: String, contact: ContactWeb) {
+        val lien = contact.lien ?: return
+        changerLiens(cle, Annonce.Relie(cle, lien, web = true)) { it.copy(liens = it.liens + lien) }
     }
 
     /** Réécrit un brouillon : « Plus court », « Plus ferme »… Compte comme un appel à l'IA. */

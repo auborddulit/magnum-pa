@@ -664,6 +664,59 @@
     <string name="notif_bloque_texte">Open the app: I\'ll tell you what to do.</string>
     <string name="notif_canal">Check-ins</string>
     <string name="notif_canal_texte">What is waiting for you after a check-in, in numbers only.</string>
+    <string name="web_titre">Search the Web</string>
+    <string name="web_manque">Missing a contact?</string>
+    <string name="web_manque_texte">I look for professionals for this task: tradespeople, suppliers, public bodies. Never private individuals.</string>
+    <string name="web_accord_titre">Before searching the Web</string>
+    <string name="web_sort">What will leave the phone</string>
+    <string name="web_sort_texte">For each search, I send Claude and the search engine it uses:</string>
+    <string name="web_sort_1">what you write in your request;</string>
+    <string name="web_sort_2">the title of the task;</string>
+    <string name="web_sort_3">its keywords.</string>
+    <string name="web_reste">What stays on the phone</string>
+    <string name="web_reste_1">The task\'s note, your emails, your PDFs and your photos.</string>
+    <string name="web_reste_2">Your contacts\' addresses.</string>
+    <string name="web_cout">What it costs</string>
+    <string name="web_cout_texte">About 10 to 20 cents per search, paid from your Anthropic account. Never more than %1$d a day.</string>
+    <string name="web_verifier">What I find still needs checking</string>
+    <string name="web_verifier_texte">I show you the page each contact comes from. Nothing is attached without you.</string>
+    <string name="web_continuer">I understand, continue</string>
+    <string name="web_que">What are you looking for?</string>
+    <string name="web_exemple">zinc roofer, within 30 km of …</string>
+    <string name="web_aide">Give the trade and the area. No person\'s name, no file number.</string>
+    <string name="web_partira">Here is exactly what will be sent</string>
+    <string name="web_demande">Request</string>
+    <string name="web_tache">Task</string>
+    <string name="web_mots">Keywords</string>
+    <string name="web_aucun_mot">none</string>
+    <string name="web_a_ecrire">to be written above</string>
+    <string name="web_chercher">Search</string>
+    <string name="web_en_cours">Searching…</string>
+    <string name="web_limite">You have used your %1$d searches for today. Come back tomorrow, or change the limit in the settings.</string>
+    <string name="web_trouve">Found on the Web, to be checked</string>
+    <string name="web_aucun_lien">I never open a link myself: tap the source to see it in your browser.</string>
+    <string name="web_autre">Search for something else</string>
+    <string name="web_rattache">Attached</string>
+    <string name="web_source_dit">See the page where I found %1$s, in the browser</string>
+    <string name="web_rien">I found nothing reliable</string>
+    <string name="web_rien_texte">No result with a page I can show you. Try other words, or a wider area. This search counted: %1$d of %2$d today.</string>
+    <string name="dit_rattache_web">Attached · %1$s</string>
+    <string name="ia_limite_web">No searches left today</string>
+    <string name="ia_limite_web_texte">You have used all your searches for today. Come back tomorrow, or change the limit in the settings.</string>
+    <string name="ia_web_coupee">Search turned off at Anthropic</string>
+    <string name="ia_web_coupee_texte">Web search is not enabled on your Anthropic account. Enable it in the Anthropic console, then try again.</string>
+    <string name="reglages_web">Web search</string>
+    <string name="web_interrupteur">Look for contacts</string>
+    <string name="web_interrupteur_texte">Only when you ask, one task at a time.</string>
+    <string name="web_par_jour">Searches per day</string>
+    <string name="web_par_jour_question">How many searches a day, at most?</string>
+    <string name="web_par_jour_note">Each search costs about 10 to 20 cents, paid from your Anthropic account.</string>
+    <string name="web_requetes">Engine queries per search</string>
+    <string name="web_requetes_question">How many engine queries for one search?</string>
+    <string name="web_requetes_note">For one search, Claude queries the engine several times. Fewer queries: cheaper, but fewer results.</string>
+    <string name="a_propos_web">Web search</string>
+    <string name="a_propos_web_avec">Only when you tap “Search” on a task: your request, the task\'s title and its keywords go to Claude and the search engine it uses. Never the note, an email or a file.</string>
+    <string name="a_propos_web_sans">Off. If you turn it on, for each search you start: your request, the task\'s title and its keywords will go to Claude and the search engine it uses.</string>
     <plurals name="messages">
         <item quantity="one">%1$d message</item>
         <item quantity="other">%1$d messages</item>
@@ -675,5 +728,17 @@
     <plurals name="notif_brouillons">
         <item quantity="one">%1$d draft</item>
         <item quantity="other">%1$d drafts</item>
+    </plurals>
+    <plurals name="web_compte">
+        <item quantity="one">%1$d search of %2$d today.</item>
+        <item quantity="other">%1$d searches of %2$d today.</item>
+    </plurals>
+    <plurals name="web_n_recherches">
+        <item quantity="one">%1$d search</item>
+        <item quantity="other">%1$d searches</item>
+    </plurals>
+    <plurals name="dit_trouves">
+        <item quantity="one">%1$d contact found, to be checked.</item>
+        <item quantity="other">%1$d contacts found, to be checked.</item>
     </plurals>
 </resources>

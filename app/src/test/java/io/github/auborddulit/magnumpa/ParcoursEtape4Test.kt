@@ -2,6 +2,10 @@ package io.github.auborddulit.magnumpa
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.filterToOne
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performSemanticsAction
 import org.robolectric.Shadows.shadowOf
 import java.time.DayOfWeek
@@ -69,6 +73,8 @@ class ParcoursEtape4Test {
     private val verrou = Verrou()
     /** Le nombre de fois où l'app a demandé à Android de prévoir les passages autrement. */
     private var planifie = 0
+    /** Les pages que l'utilisateur a demandé à voir dans son navigateur. */
+    private val ouvertes = mutableListOf<String>()
 
     @After fun arreter() { claude.close(); nuage.close(); boite.close(); base.close() }
 
@@ -112,7 +118,7 @@ class ParcoursEtape4Test {
         )
         val modeleBoite = BoiteViewModel(Essais.app, coffre, { suivis }, boite.connexion()::tester, Dispatchers.Unconfined)
         val ia = IaViewModel(Essais.app, coffre, claude.claude()::tester, Dispatchers.Unconfined)
-        regle.setContent { AppMagnumPA(preferences, compte, taches, ouvrir = { _, _ -> true }, boite = modeleBoite, ia = ia, planifier = { planifie++ }) }
+        regle.setContent { AppMagnumPA(preferences, compte, taches, ouvrir = { _, page -> ouvertes += page; true }, boite = modeleBoite, ia = ia, planifier = { planifie++ }) }
     }
 
     private fun ecritures() = boite.commandes() intersect setOf("SELECT", "STORE", "UID STORE", "COPY", "UID COPY", "MOVE", "UID MOVE", "EXPUNGE", "UID EXPUNGE", "DELETE", "CREATE", "RENAME")
@@ -329,5 +335,187 @@ class ParcoursEtape4Test {
         preferences.blocage = "CLE_REFUSEE"
         lancer()
         regle.onNodeWithText("Claude refuse ta clé").assertIsDisplayed()
+    }
+
+    private val pageOuest = "https://www.toitures-ouest.example/contact"
+    private val pageAnnuaire = "https://annuaire-artisans.example/zinc-ardoise"
+    private fun deuxCouvreurs() = FauxClaude.recherche(
+        FauxClaude.trouvaille(
+            FauxClaude.contact("Toitures de l'Ouest", pageOuest, mail = "contact@toitures-ouest.example", site = "toitures-ouest.example", telephone = "02 99 00 00 01"),
+            FauxClaude.contact("Atelier Zinc et Ardoise", pageAnnuaire, site = "zinc-ardoise.example", telephone = "02 99 00 00 02", activite = "Couvreur zingueur", lieu = "Auray", pourquoi = "Pas d'adresse mail affichée, seulement un formulaire."),
+        ),
+        listOf(pageOuest, pageAnnuaire),
+    )
+
+    /** La tâche du devis, ouverte, avec le mot-clé « toiture » en plus de son couvreur. Aucun point n'a été fait. */
+    private fun ouvrirLaTache() {
+        brancher()
+        claude.file.clear()
+        suivis.changer(stock.taches().single().cle) { it.copy(liens = it.liens + Lien.Mot("toiture")) }
+        lancer()
+        regle.onNodeWithText("Toutes", substring = true).performClick()
+        regle.onNodeWithText("Devis toiture de l'atelier").performClick()
+    }
+
+    @Test
+    fun `chercher un contact sur le Web, la première fois, de l'accord jusqu'au contact rattaché`() {
+        ouvrirLaTache()
+        assertFalse(preferences.rechercheWeb)
+        regle.onNodeWithText(fr("Il te manque un contact ?")).performScrollTo().assertIsDisplayed()
+        regle.onNodeWithText("Je cherche des professionnels pour cette tâche : artisans, fournisseurs, organismes. Jamais de particuliers.".let(::fr)).assertExists()
+        regle.onAllNodesWithText("Chercher sur le Web").filterToOne(hasClickAction()).performScrollTo().performClick()
+
+        // La première fois : ce qui sortira du téléphone, ce qui n'en sort pas, ce que ça coûte.
+        regle.onNodeWithText("Avant de chercher sur le Web").assertIsDisplayed()
+        regle.onNodeWithText("Ce qui sortira du téléphone").assertExists()
+        regle.onNodeWithText("le titre de la tâche", substring = true).assertExists()
+        regle.onNodeWithText("La note de la tâche, tes mails, tes PDF et tes photos.", substring = true).assertExists()
+        regle.onNodeWithText("Environ 10 à 20 centimes par recherche, payés sur ton compte Anthropic. Jamais plus de 5 par jour.").assertExists()
+        regle.onNodeWithText("Je te montre la page d'où vient chaque contact. Rien n'est rattaché sans toi.").assertExists()
+        assertEquals(0, claude.demandes.size)
+        regle.onNodeWithText("J'ai compris, continuer").performScrollTo().performClick()
+        assertTrue(preferences.rechercheWeb)
+
+        // La demande, et ce qui partira exactement. Sans demande, rien à chercher.
+        regle.onNodeWithText("Dis le métier et le secteur. Pas de nom de personne, pas de numéro de dossier.").assertExists()
+        regle.onNodeWithText("Chercher").assertIsNotEnabled()
+        regle.onNodeWithContentDescription(fr("Que cherches-tu ?")).performTextInput("Couvreur zinc, 30 km autour de Vannes")
+        regle.onNodeWithText("Voici exactement ce qui partira").assertExists()
+        regle.onNodeWithText("Devis toiture de l'atelier").assertExists()
+        regle.onNodeWithText("toiture").assertExists()
+        regle.onNodeWithText("0 recherche sur 5 aujourd'hui.").assertExists()
+        assertEquals(0, claude.demandes.size)
+
+        claude.file += deuxCouvreurs()
+        regle.onNodeWithText("Chercher").performClick()
+        // Ce qui est parti : la demande, le titre, le mot-clé. Ni la note, ni le contact, ni un mail.
+        val parti = claude.demandes.single().toString()
+        assertTrue("Couvreur zinc, 30 km autour de Vannes" in parti)
+        for (interdit in listOf("Budget", "9 000", "contact@couverture.example", "Voici le devis", FauxServeurMail.ADRESSE)) assertFalse(interdit in parti)
+
+        // Retour sur la tâche : les résultats, à vérifier, avec leur source. Rien n'est rattaché.
+        regle.onNodeWithText("2 contacts trouvés, à vérifier.").assertIsDisplayed()
+        regle.onNodeWithText("Trouvé sur le Web, à vérifier").performScrollTo().assertIsDisplayed()
+        regle.onNodeWithText("Toitures de l'Ouest").assertExists()
+        regle.onNodeWithText("Couverture, zinguerie · Vannes").assertExists()
+        regle.onNodeWithText("02 99 00 00 01").assertExists()
+        regle.onNodeWithText("contact@toitures-ouest.example").assertExists()
+        regle.onNodeWithText("zinc-ardoise.example").assertExists()
+        regle.onNodeWithText("Pas d'adresse mail affichée, seulement un formulaire.").assertExists()
+        regle.onNodeWithText("Je n'ouvre aucun lien moi-même", substring = true).assertExists()
+        val cle = stock.taches().single().cle
+        assertEquals(setOf("contact@couverture.example"), suivis.lire(cle).liens.contacts)
+        // L'app n'a ouvert aucune page : la source s'ouvre au toucher, dans le navigateur du téléphone.
+        assertEquals(emptyList<String>(), ouvertes)
+        regle.onNodeWithText("toitures-ouest.example/contact").performScrollTo().performClick()
+        assertEquals(listOf(pageOuest), ouvertes)
+
+        // « Rattacher » : l'adresse rejoint les liens, le bandeau le dit, « Annuler » revient en arrière.
+        regle.onNodeWithContentDescription("Rattacher Toitures de l'Ouest").performScrollTo().performClick()
+        regle.onNodeWithText("Rattaché · contact@toitures-ouest.example").assertIsDisplayed()
+        regle.onNodeWithText("Rattaché").assertExists()
+        assertTrue("contact@toitures-ouest.example" in suivis.lire(cle).liens.contacts)
+        regle.onNodeWithText("Annuler").performClick()
+        assertFalse("contact@toitures-ouest.example" in suivis.lire(cle).liens.contacts)
+        regle.onNodeWithContentDescription("Rattacher Toitures de l'Ouest").assertExists()
+
+        // Sans adresse mail affichée : c'est le site qui est rattaché.
+        regle.onNodeWithContentDescription("Rattacher Atelier Zinc et Ardoise").performScrollTo().performClick()
+        regle.onNodeWithText("Rattaché · zinc-ardoise.example").assertIsDisplayed()
+        assertEquals(setOf("zinc-ardoise.example"), suivis.lire(cle).liens.domaines)
+        // Une recherche n'écrit rien dans la boîte, et aucun point n'est parti.
+        assertEquals(1, claude.demandes.size)
+        assertEquals(emptySet<String>(), ecritures() + (boite.commandes() intersect setOf("APPEND")))
+    }
+
+    @Test
+    fun `une recherche sans résultat sûr le dit, compte, et laisse chercher autre chose`() {
+        preferences.rechercheWeb = true
+        preferences.recherchesParJour = 3
+        ouvrirLaTache()
+        regle.onAllNodesWithText("Chercher sur le Web").filterToOne(hasClickAction()).performScrollTo().performClick()
+        // L'accord est déjà donné : on arrive droit sur la demande.
+        regle.onNodeWithText("Avant de chercher sur le Web").assertDoesNotExist()
+        regle.onNodeWithContentDescription(fr("Que cherches-tu ?")).performTextInput("Ardoisier")
+        claude.file += FauxClaude.recherche(FauxClaude.trouvaille(FauxClaude.contact("Sans Page", "")), listOf(pageOuest))
+        regle.onNodeWithText("Chercher").performClick()
+        regle.onNodeWithText("Je n'ai rien trouvé de sûr").assertIsDisplayed()
+        regle.onNodeWithText(fr("Aucun résultat avec une page que je peux te montrer. Essaie d'autres mots, ou un secteur plus large. Cette recherche a compté : 1 sur 3 aujourd'hui.")).assertExists()
+        regle.onNodeWithText("Sans Page").assertDoesNotExist()
+
+        // Une panne : dite sur place, sans rien compter.
+        regle.onNodeWithContentDescription(fr("Que cherches-tu ?")).performTextInput(" zinc")
+        regle.onNodeWithText("Je n'ai rien trouvé de sûr").assertDoesNotExist()
+        claude.file += FauxClaude.erreur(400, "invalid_request_error", "Web search is not enabled for this organization.")
+        regle.onNodeWithText("Chercher").performClick()
+        regle.onNodeWithText("Recherche coupée chez Anthropic").assertIsDisplayed()
+        regle.onNodeWithText("La recherche sur le Web n'est pas activée sur ton compte Anthropic. Active-la dans la console Anthropic, puis réessaie.").assertExists()
+        regle.onNodeWithText("1 recherche sur 3 aujourd'hui.").assertExists()
+
+        // La limite du jour, atteinte entre-temps : rien ne part, le bouton s'éteint, et l'écran dit pourquoi.
+        claude.habituelle = deuxCouvreurs()
+        val cle = stock.taches().single().cle
+        val assistant = assistant()
+        repeat(2) { assistant.chercher(stock.taches().single(), "Couvreur") }
+        regle.onNodeWithContentDescription(fr("Que cherches-tu ?")).performTextInput(" !")
+        val parties = claude.demandes.size
+        regle.onNodeWithText("Chercher").performClick()
+        regle.onNodeWithText("Recherches du jour terminées").assertIsDisplayed()
+        regle.onNodeWithText("Tu as fait tes 3 recherches d'aujourd'hui. Reviens demain, ou change la limite dans les réglages.").assertExists()
+        regle.onNodeWithText("Chercher").assertIsNotEnabled()
+        assertEquals(parties, claude.demandes.size)
+        assertEquals(3, assistant.recherchesDuJour())
+        assertEquals("Couvreur", suivis.lire(cle).recherche?.demande)
+    }
+
+    @Test
+    fun `dans les réglages, la recherche sur le Web est coupée au départ, et l'allumer demande l'accord`() {
+        brancher()
+        lancer()
+        regle.onNodeWithContentDescription("Réglages").performClick()
+        regle.onNodeWithText("Recherche sur le Web").performScrollTo().assertIsDisplayed()
+        regle.onNodeWithText("Seulement quand tu le demandes, tâche par tâche.", substring = true).assertExists()
+        regle.onNodeWithText("Recherches par jour").assertDoesNotExist()
+        regle.onNodeWithText("Chercher des contacts", substring = true).performScrollTo().performClick()
+        // Rien n'est allumé tant que l'accord n'est pas donné ; revenir en arrière laisse tout coupé.
+        regle.onNodeWithText("Avant de chercher sur le Web").assertIsDisplayed()
+        assertFalse(preferences.rechercheWeb)
+        regle.onNodeWithContentDescription("Retour").performClick()
+        assertFalse(preferences.rechercheWeb)
+
+        regle.onNodeWithText("Chercher des contacts", substring = true).performScrollTo().performClick()
+        regle.onNodeWithText("J'ai compris, continuer").performScrollTo().performClick()
+        assertTrue(preferences.rechercheWeb)
+        // De retour dans les réglages, avec les deux limites.
+        regle.onNodeWithText("Recherches par jour").performScrollTo().performClick()
+        regle.onNodeWithText(fr("Combien de recherches par jour, au plus ?")).assertIsDisplayed()
+        regle.onNodeWithText("3 recherches").performClick()
+        regle.onNodeWithText("0 recherche sur 3 aujourd'hui.").assertExists()
+        assertEquals(3, preferences.recherchesParJour)
+        regle.onNodeWithText("Questions au moteur, par recherche").performScrollTo().performClick()
+        regle.onNodeWithText("2 questions").performClick()
+        regle.onNodeWithText("2 au plus").assertExists()
+        assertEquals(2, preferences.requetesParRecherche)
+
+        // La couper est immédiat.
+        regle.onNodeWithText("Chercher des contacts", substring = true).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        assertFalse(preferences.rechercheWeb)
+        regle.onNodeWithText("Recherches par jour").assertDoesNotExist()
+        assertEquals(0, claude.demandes.size)
+    }
+
+    @Test
+    fun `sans clé Claude, la recherche sur le Web n'est proposée nulle part`() {
+        brancher()
+        claude.file.clear()
+        coffre.effacer(CoffreFort.CLE_IA)
+        lancer()
+        // Sans clé, l'accueil est une seule liste.
+        regle.onNodeWithText("Devis toiture de l'atelier").performClick()
+        regle.onNodeWithText("PDF et photos").assertExists()
+        regle.onNodeWithText(fr("Il te manque un contact ?")).assertDoesNotExist()
+        regle.onNodeWithContentDescription("Retour").performClick()
+        regle.onNodeWithContentDescription("Réglages").performClick()
+        regle.onNodeWithText("Recherche sur le Web").assertDoesNotExist()
     }
 }
