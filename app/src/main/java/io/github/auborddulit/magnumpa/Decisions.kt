@@ -83,15 +83,21 @@ fun CarteQuestion(tache: String?, question: Question, onOuvrir: (() -> Unit)?, o
     }
 }
 
-/** Un brouillon prêt : « Lire » l'ouvre en entier, « Copier » met son texte dans le presse-papiers. */
+/**
+ * Un brouillon prêt : « Lire » l'ouvre en entier, « Déposer » le met dans les brouillons de la boîte.
+ * Sans boîte mail ([onDeposer] null), « Copier » met son texte dans le presse-papiers.
+ * Maquette : maquettes/08-etape-4-a-*.png, écran 1.
+ */
 @Composable
-fun CarteBrouillon(tache: String?, brouillon: Brouillon, onOuvrir: (() -> Unit)?, onLire: () -> Unit, onCopier: () -> Unit) {
+fun CarteBrouillon(tache: String?, brouillon: Brouillon, onOuvrir: (() -> Unit)?, onLire: () -> Unit, onCopier: () -> Unit, onDeposer: (() -> Unit)? = null, occupe: Boolean = false) {
     CarteDecision(tache, titreDe(brouillon), brouillon.texte.lineSequence().filter { it.isNotBlank() }.take(2).joinToString(" "), onOuvrir) {
         val titre = titreDe(brouillon)
         val lire = stringResource(R.string.lire_dit, titre)
         val copier = stringResource(R.string.copier_dit, titre)
         PetitBouton(stringResource(R.string.lire), onLire, Modifier.semantics { contentDescription = lire })
-        PetitBoutonPlein(stringResource(R.string.copier), onCopier, Modifier.semantics { contentDescription = copier })
+        val deposer = stringResource(R.string.deposer_dit, titre)
+        if (onDeposer != null) PetitBoutonPlein(stringResource(R.string.deposer), { if (!occupe) onDeposer() }, Modifier.semantics { contentDescription = deposer })
+        else PetitBoutonPlein(stringResource(R.string.copier), onCopier, Modifier.semantics { contentDescription = copier })
     }
 }
 

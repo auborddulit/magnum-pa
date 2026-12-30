@@ -160,6 +160,7 @@ fun EcranTache(
                                 CarteBrouillon(
                                     null, brouillon, null, onLire = { onBrouillon(brouillon) },
                                     onCopier = { if (copier(contexte, brouillon)) modele.copie(tache.cle, brouillon.id) else modele.dire(Raison.TELEPHONE) },
+                                    onDeposer = if (boite) { { modele.deposer(tache.cle, brouillon.id) } } else null, occupe = modele.enDepot != null,
                                 )
                             }
                         }
@@ -188,7 +189,14 @@ fun EcranTache(
                                 if (i > 0) Separateur()
                                 LigneReglage(
                                     brouillon.objet.ifBlank { titreDe(brouillon) },
-                                    sousTitre = stringResource(if (brouillon.regle) R.string.brouillon_copie_pour else R.string.brouillon_pour, brouillon.destinataire),
+                                    sousTitre = stringResource(
+                                        when {
+                                            brouillon.depose > 0 -> R.string.brouillon_depose_pour
+                                            brouillon.regle -> R.string.brouillon_copie_pour
+                                            else -> R.string.brouillon_pour
+                                        },
+                                        brouillon.destinataire,
+                                    ),
                                     onClick = { onBrouillon(brouillon) },
                                 )
                             }

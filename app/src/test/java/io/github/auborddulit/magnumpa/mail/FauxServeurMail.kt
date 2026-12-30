@@ -93,6 +93,10 @@ class FauxServeurMail(nom: String = "localhost", private val nomEnvoyes: String 
         boiteOuNull(nom)?.messages.orEmpty().any { it.flags.systemFlags.any { marque -> marque != Flags.Flag.RECENT } }
     }
 
+    /** Ce qu'un dossier contient : chaque message, et s'il porte la marque « brouillon ». */
+    fun contenu(dossier: String): List<Pair<MimeMessage, Boolean>> =
+        boiteOuNull(dossier)?.messages.orEmpty().map { it.mimeMessage to it.flags.contains(Flags.Flag.DRAFT) }
+
     fun combien(dossier: String = "INBOX"): Int = boiteOuNull(dossier)?.messageCount ?: 0
 
     private fun boiteOuNull(nom: String): MailFolder? = try { mail.managers.imapHostManager.getFolder(camille, nom) } catch (_: Exception) { null }
@@ -164,7 +168,8 @@ class FauxServeurMail(nom: String = "localhost", private val nomEnvoyes: String 
         const val ADRESSE = "camille@exemple.fr"
         const val MOT_DE_PASSE = "mot-de-passe-inventé"
         const val JOUR = 24 * 3600 * 1000L
-        private val COMMANDE = Regex("""[A-Z]\d+""")
+        /** L'étiquette d'une commande : « A3 », puis « AB3 » à la connexion suivante. */
+        private val COMMANDE = Regex("""[A-Z]+\d+""")
 
         /** Ce que fait la vérification d'Android : le nom demandé doit être dans le certificat. */
         val NOM_DU_CERTIFICAT = javax.net.ssl.HostnameVerifier { nom, session ->

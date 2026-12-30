@@ -64,6 +64,9 @@ class BoiteViewModel(
 
     var envoyes by mutableStateOf(Envoyes.depuisTexte(coffre.lire(CoffreFort.ENVOYES)))
         private set
+    /** Le dossier où déposer les brouillons : trouvé par son rôle, ou montré par l'utilisateur. */
+    var brouillons by mutableStateOf(Envoyes.depuisTexte(coffre.lire(CoffreFort.BROUILLONS)))
+        private set
     /** Les dossiers de la boîte parmi lesquels choisir celui des envoyés, ou null tant qu'ils n'ont pas été lus. */
     var dossiers: List<String>? by mutableStateOf(null)
         private set
@@ -108,7 +111,10 @@ class BoiteViewModel(
 
     /** Un passage vient de finir : il a pu trouver le dossier des envoyés, que les réglages affichent. */
     fun rafraichir() {
-        if (enregistre != null && !enCours) envoyes = Envoyes.depuisTexte(coffre.lire(CoffreFort.ENVOYES))
+        if (enregistre != null && !enCours) {
+            envoyes = Envoyes.depuisTexte(coffre.lire(CoffreFort.ENVOYES))
+            brouillons = Envoyes.depuisTexte(coffre.lire(CoffreFort.BROUILLONS))
+        }
     }
 
     fun reussiteDite() { reussite = false }
@@ -125,14 +131,17 @@ class BoiteViewModel(
                 is Releve.Rate -> souci = SouciBoite.Serveur(resultat.panne)
                 is Releve.Reussi -> {
                     val trouves = Envoyes(trouve = resultat.valeur.envoyes)
+                    val pourBrouillons = Envoyes(trouve = resultat.valeur.brouillons)
                     val garde = withContext(fond) {
                         // Rien d'une boîte précédente ne doit se mêler à celle-ci.
                         suivis().oublierLaBoite()
-                        coffre.ecrire(CoffreFort.ENVOYES, trouves.versTexte()) && coffre.ecrire(CoffreFort.BOITE, compte.versTexte())
+                        coffre.ecrire(CoffreFort.ENVOYES, trouves.versTexte()) && coffre.ecrire(CoffreFort.BROUILLONS, pourBrouillons.versTexte()) &&
+                            coffre.ecrire(CoffreFort.BOITE, compte.versTexte())
                     }
                     if (garde) {
                         enregistre = compte
                         envoyes = trouves
+                        brouillons = pourBrouillons
                         dossiers = resultat.valeur.autres
                         formulaire = FormulaireBoite()
                         reussite = true
@@ -165,6 +174,7 @@ class BoiteViewModel(
                 is Releve.Reussi -> {
                     dossiers = resultat.valeur.autres
                     noter(envoyes.copy(trouve = resultat.valeur.envoyes))
+                    noterBrouillons(brouillons.copy(trouve = resultat.valeur.brouillons, choisi = brouillons.choisi?.takeIf { it in resultat.valeur.autres }))
                     testReussi = dire
                 }
             }
@@ -181,6 +191,17 @@ class BoiteViewModel(
         }
     }
 
+    /** Montre à la main le dossier où déposer les brouillons. Les mails liés n'en dépendent pas. */
+    fun choisirBrouillons(nom: String) {
+        if (enCours || nom == brouillons.nom) return
+        viewModelScope.launch { noterBrouillons(brouillons.copy(choisi = nom)) }
+    }
+
+    private suspend fun noterBrouillons(nouveaux: Envoyes) {
+        if (nouveaux == brouillons) return
+        if (withContext(fond) { coffre.ecrire(CoffreFort.BROUILLONS, nouveaux.versTexte()) }) brouillons = nouveaux
+    }
+
     private suspend fun noter(nouveaux: Envoyes) {
         if (nouveaux == envoyes) return
         if (withContext(fond) { coffre.ecrire(CoffreFort.ENVOYES, nouveaux.versTexte()) }) envoyes = nouveaux
@@ -194,10 +215,12 @@ class BoiteViewModel(
             withContext(fond) {
                 coffre.effacer(CoffreFort.BOITE)
                 coffre.effacer(CoffreFort.ENVOYES)
+                coffre.effacer(CoffreFort.BROUILLONS)
                 suivis().oublierLaBoite()
             }
             enregistre = null
             envoyes = Envoyes()
+            brouillons = Envoyes()
             dossiers = null
             formulaire = FormulaireBoite()
             souci = null

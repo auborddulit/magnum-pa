@@ -44,7 +44,7 @@ fun EcranReglages(
     liste: String?,
     /** L'adresse de la boîte mail, et son dossier des envoyés. */
     boite: String?,
-    envoyes: String?,
+    brouillons: String?,
     periode: Int,
     onPeriode: (Int) -> Unit,
     bandeau: SnackbarHostState,
@@ -88,7 +88,7 @@ fun EcranReglages(
                     LigneValeur(stringResource(R.string.compte), boite ?: stringResource(R.string.a_ajouter), onClick = onBoite)
                     if (boite != null) {
                         Separateur()
-                        LigneValeur(stringResource(R.string.boite_envoyes), envoyes ?: stringResource(R.string.a_choisir), onClick = onBoite)
+                        LigneValeur(stringResource(R.string.boite_brouillons), brouillons ?: stringResource(R.string.a_choisir), onClick = onBoite)
                     }
                     Separateur()
                     LigneValeur(stringResource(R.string.periode), nomDeLaPeriode(periode), onClick = { choisirPeriode = true })

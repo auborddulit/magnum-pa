@@ -470,7 +470,7 @@
     <string name="que_changer_champ">Ce qu\'il faut changer</string>
     <string name="reecrire">Réécrire</string>
     <string name="copier_le_texte">Copier le texte</string>
-    <string name="brouillon_rien_envoye">Je n\'envoie rien\u00A0: colle-le dans ton app de mail. Le dépôt dans tes Brouillons arrive à la prochaine étape.</string>
+    <string name="brouillon_rien_envoye">Je n\'envoie rien. Tu le retrouves dans les brouillons de ta boîte\u00A0: tu relis, et tu envoies toi-même.</string>
     <string name="devis_date">Date du devis</string>
     <string name="devis_validite">Valable jusqu\'au</string>
     <string name="devis_ht">Total HT</string>
@@ -612,5 +612,33 @@
         <item quantity="one">Il reste %1$d repère %2$s à remplir avant d\'envoyer.</item>
         <item quantity="many">Il reste %1$d repères %2$s à remplir avant d\'envoyer.</item>
         <item quantity="other">Il reste %1$d repères %2$s à remplir avant d\'envoyer.</item>
+    </plurals>
+
+    <!-- Étape 4 : l'autonomie -->
+    <string name="deposer">Déposer</string>
+    <string name="deposer_dit">Déposer dans tes brouillons\u00A0: %1$s</string>
+    <string name="deposer_dans">Déposer dans Brouillons</string>
+    <string name="depot_en_cours">Je dépose le brouillon…</string>
+    <string name="brouillon_a_coller">Je n\'envoie rien\u00A0: colle-le dans ton app de mail.</string>
+    <string name="depose_le">Déposé %1$s dans «\u00A0%2$s\u00A0». Ouvre ton app de mail pour le relire et l\'envoyer.</string>
+    <string name="depose_aujourdhui">aujourd\'hui %1$s</string>
+    <string name="depose_retouche">Si tu le retouches, j\'en dépose un nouveau. L\'ancien reste dans ta boîte\u00A0: je ne supprime rien.</string>
+    <string name="dit_depose">Déposé dans «\u00A0%1$s\u00A0» · %2$s</string>
+    <string name="dit_depose_encore">Nouveau brouillon déposé dans «\u00A0%1$s\u00A0» · %2$s. L\'ancien y est toujours.</string>
+    <string name="depot_rate">Brouillon pas déposé</string>
+    <string name="depot_rien_ecrit">Rien n\'a été écrit.</string>
+    <string name="depot_refuse">Je ne peux pas déposer ce brouillon\u00A0: son destinataire n\'est plus relié à la tâche.</string>
+    <string name="ou_ranger">Où ranger tes brouillons\u00A0?</string>
+    <string name="ou_ranger_texte">Je n\'ai pas reconnu le dossier des brouillons de ta boîte. Choisis-le une fois.</string>
+    <string name="ou_ranger_note">Je ne fais qu\'y déposer. Je n\'y supprime et n\'y remplace rien.</string>
+    <string name="boite_brouillons">Dossier des brouillons</string>
+    <string name="boite_brouillons_question">Celui où ta messagerie range les mails pas encore envoyés.</string>
+    <string name="boite_brouillons_aide">Je dépose dans le dossier des brouillons ceux que tu acceptes, un par un. Je n\'envoie rien.</string>
+    <string name="boite_brouillons_manque">Ta boîte ne dit pas quel dossier sert aux brouillons. Touche la ligne pour me le montrer, ou je te le demanderai au premier dépôt.</string>
+    <string name="brouillon_depose_pour">Déposé · pour %1$s</string>
+    <plurals name="messages">
+        <item quantity="one">%1$d message</item>
+        <item quantity="many">%1$d messages</item>
+        <item quantity="other">%1$d messages</item>
     </plurals>
 </resources>

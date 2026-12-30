@@ -479,7 +479,7 @@
     <string name="que_changer_champ">What to change</string>
     <string name="reecrire">Rewrite</string>
     <string name="copier_le_texte">Copy the text</string>
-    <string name="brouillon_rien_envoye">I send nothing: paste it into your mail app. Filing it in your Drafts folder comes with the next step.</string>
+    <string name="brouillon_rien_envoye">I send nothing. You\'ll find it in your mailbox\'s drafts: you reread it, and you send it yourself.</string>
     <string name="devis_date">Quote date</string>
     <string name="devis_validite">Valid until</string>
     <string name="devis_ht">Total excl. tax</string>
@@ -613,5 +613,32 @@
     <plurals name="brouillon_manques">
         <item quantity="one">%1$d %2$s marker left to fill in before sending.</item>
         <item quantity="other">%1$d %2$s markers left to fill in before sending.</item>
+    </plurals>
+
+    <!-- Step 4: autonomy -->
+    <string name="deposer">To Drafts</string>
+    <string name="deposer_dit">Save to your drafts: %1$s</string>
+    <string name="deposer_dans">Save to Drafts</string>
+    <string name="depot_en_cours">Saving the draft…</string>
+    <string name="brouillon_a_coller">I send nothing: paste it into your mail app.</string>
+    <string name="depose_le">Saved %1$s in “%2$s”. Open your mail app to reread it and send it.</string>
+    <string name="depose_aujourdhui">today %1$s</string>
+    <string name="depose_retouche">If you rework it, I save a new one. The old one stays in your mailbox: I delete nothing.</string>
+    <string name="dit_depose">Saved in “%1$s” · %2$s</string>
+    <string name="dit_depose_encore">New draft saved in “%1$s” · %2$s. The old one is still there.</string>
+    <string name="depot_rate">Draft not saved</string>
+    <string name="depot_rien_ecrit">Nothing was written.</string>
+    <string name="depot_refuse">I can\'t save this draft: its recipient is no longer linked to the task.</string>
+    <string name="ou_ranger">Where should your drafts go?</string>
+    <string name="ou_ranger_texte">I couldn\'t recognise your mailbox\'s drafts folder. Pick it once.</string>
+    <string name="ou_ranger_note">I only add to it. I delete and replace nothing there.</string>
+    <string name="boite_brouillons">Drafts folder</string>
+    <string name="boite_brouillons_question">The one where your mail app keeps emails not sent yet.</string>
+    <string name="boite_brouillons_aide">I save to the drafts folder the ones you accept, one at a time. I send nothing.</string>
+    <string name="boite_brouillons_manque">Your mailbox doesn\'t say which folder holds drafts. Tap the row to show me, or I\'ll ask at the first save.</string>
+    <string name="brouillon_depose_pour">Saved · for %1$s</string>
+    <plurals name="messages">
+        <item quantity="one">%1$d message</item>
+        <item quantity="other">%1$d messages</item>
     </plurals>
 </resources>

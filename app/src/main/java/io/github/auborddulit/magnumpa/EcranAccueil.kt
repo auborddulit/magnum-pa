@@ -200,6 +200,7 @@ fun EcranAccueil(
                                     is Decision.Lire -> CarteBrouillon(
                                         titre, decision.brouillon, { onTache(tache) }, onLire = { onBrouillon(tache, decision.brouillon) },
                                         onCopier = { if (copier(contexte, decision.brouillon)) modele.copie(tache.cle, decision.brouillon.id) else modele.dire(Raison.TELEPHONE) },
+                                        onDeposer = if (boite) { { modele.deposer(tache.cle, decision.brouillon.id) } } else null, occupe = modele.enDepot != null,
                                     )
                                     is Decision.Confirmer -> CarteAConfirmer(titre, decision.suivi, { onTache(tache) }) { modele.lireTout(tache.cle) }
                                     is Decision.Relier -> CarteARelier(

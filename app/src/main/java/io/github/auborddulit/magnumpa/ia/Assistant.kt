@@ -8,6 +8,10 @@ import io.github.auborddulit.magnumpa.liens.Regles
 import io.github.auborddulit.magnumpa.mail.CompteMail
 import io.github.auborddulit.magnumpa.mail.ConnexionImap
 import io.github.auborddulit.magnumpa.mail.Mail
+import io.github.auborddulit.magnumpa.mail.PanneMail
+import io.github.auborddulit.magnumpa.mail.Lettre
+import io.github.auborddulit.magnumpa.mail.Depose
+import io.github.auborddulit.magnumpa.mail.DossierVu
 import io.github.auborddulit.magnumpa.mail.Releve
 import io.github.auborddulit.magnumpa.nextcloud.Compte
 import io.github.auborddulit.magnumpa.nextcloud.Fichiers
@@ -26,6 +30,17 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Ce qu'une demande de point a donné pour une tâche. */
+/** Ce qu'a donné le dépôt d'un brouillon dans la boîte. */
+sealed interface Depot {
+    /** Il est dans [dossier], de la boîte [boite]. */
+    data class Fait(val dossier: String, val boite: String, val encore: Boolean = false) : Depot
+    /** Le serveur ne dit pas quel dossier sert aux brouillons : à l'utilisateur de le montrer, une fois. */
+    data class AChoisir(val dossiers: List<DossierVu>) : Depot
+    data class Rate(val panne: PanneMail) : Depot
+    /** Pas de boîte, brouillon disparu, ou destinataire qui n'est plus permis : rien n'est déposé. */
+    data object Refuse : Depot
+}
+
 sealed interface Issue {
     /** Un nouveau point est gardé. */
     data object Fait : Issue
@@ -280,11 +295,14 @@ class Assistant(
      * ou l'expéditeur d'un mail reçu dans la conversation à laquelle le brouillon répond. Jamais une
      * adresse que l'IA aurait trouvée ailleurs.
      */
-    internal fun permis(brouillon: BrouillonPropose, identifiants: Map<String, Mail>, mails: List<Mail>, liens: Liens): Boolean {
-        val adresse = brouillon.destinataire
+    internal fun permis(brouillon: BrouillonPropose, identifiants: Map<String, Mail>, mails: List<Mail>, liens: Liens): Boolean =
+        permis(brouillon.destinataire, identifiants[brouillon.enReponseA], mails, liens)
+
+    /** La même règle, pour une adresse et le mail auquel le brouillon répond (ou null). */
+    internal fun permis(adresse: String, cible: Mail?, mails: List<Mail>, liens: Liens): Boolean {
         if (!ADRESSE.matches(adresse)) return false
         if (adresse in liens.contacts) return true
-        val cible = identifiants[brouillon.enReponseA] ?: return false
+        if (cible == null) return false
         val conversation = Regles.conversations(mails).firstOrNull { c -> c.mails.any { it.cle == cible.cle } } ?: return false
         return conversation.mails.any { !it.envoye && it.de.adresse.equals(adresse, ignoreCase = true) }
     }
@@ -302,8 +320,44 @@ class Assistant(
             is ReponseIa.Echec -> return Issue.Rate(r.panne)
             is ReponseIa.Texte -> Analyse.lireRetouche(r.json) ?: return Issue.Rate(PanneIa.REPONSE_INVALIDE)
         }
-        suivis.changer(tache) { s -> s.copy(avis = s.avis?.avecBrouillon(actuel.copy(objet = objet.ifBlank { actuel.objet }, texte = texte))) } ?: return Issue.Rate(PanneIa.STOCKAGE)
+        suivis.changer(tache) { s -> s.copy(avis = s.avis?.avecBrouillon(actuel.copy(objet = objet.ifBlank { actuel.objet }, texte = texte, regle = false, depose = 0))) } ?: return Issue.Rate(PanneIa.STOCKAGE)
         Issue.Fait
+    }
+
+    /** Le dossier des brouillons : choisi à la main, ou trouvé par son rôle au dernier dépôt. */
+    fun brouillons(): Envoyes = Envoyes.depuisTexte(coffre.lire(CoffreFort.BROUILLONS))
+
+    /**
+     * Dépose un brouillon dans le dossier des brouillons de la boîte, parce que l'utilisateur vient de
+     * le demander. C'est permis en mode test. Rien n'est envoyé, et aucun brouillon déjà déposé n'est
+     * remplacé ni supprimé (règles 1 et 2). Le destinataire est revérifié juste avant (règle 6).
+     * [dossier] : celui que l'utilisateur vient de choisir, s'il a fallu le lui demander.
+     */
+    fun deposer(tache: String, brouillon: String, dossier: String? = null): Depot = synchronized(verrou) {
+        val compte = coffre.lire(CoffreFort.BOITE)?.let(CompteMail::depuisTexte) ?: return Depot.Refuse
+        val suivi = suivis.lire(tache)
+        val actuel = suivi.avis?.brouillons?.firstOrNull { it.id == brouillon } ?: return Depot.Refuse
+        val mails = suivis.mails(suivi.mails)
+        val cible = mails.firstOrNull { it.cle == actuel.mail }
+        if (!permis(actuel.destinataire, cible, mails, suivi.liens)) return Depot.Refuse
+        val connus = brouillons()
+        val lettre = Lettre(
+            compte.adresse, actuel.destinataire, actuel.objet, actuel.texte,
+            reponseA = cible?.identifiant.orEmpty(), references = cible?.cites.orEmpty(), quand = horloge(),
+        )
+        val fait = when (val r = imap.ouvrir(compte, null) { it.deposer(lettre, dossier ?: connus.choisi) }) {
+            is Releve.Rate -> return Depot.Rate(r.panne)
+            is Releve.Reussi -> when (val d = r.valeur) {
+                is Depose.AChoisir -> return Depot.AChoisir(d.dossiers)
+                is Depose.Fait -> d.dossier
+            }
+        }
+        // Le brouillon est dans la boîte : la suite ne peut plus le faire échouer, seulement mal le noter.
+        if (dossier != null && dossier == fait) coffre.ecrire(CoffreFort.BROUILLONS, connus.copy(choisi = fait).versTexte())
+        else if (connus.choisi == null && connus.trouve != fait) coffre.ecrire(CoffreFort.BROUILLONS, connus.copy(trouve = fait).versTexte())
+        suivis.changer(tache) { s -> s.copy(avis = s.avis?.avecBrouillon(actuel.copy(regle = true, depose = horloge(), dossier = fait))) }
+        // [encore] : une version d'avant sa retouche est déjà dans la boîte, et y reste.
+        Depot.Fait(fait, compte.adresse, encore = actuel.dossier.isNotEmpty())
     }
 
     /** Ce que l'app écrit, ou écrirait, dans son bloc à la fin de la note de la tâche. Vide s'il n'y a rien à y mettre. */

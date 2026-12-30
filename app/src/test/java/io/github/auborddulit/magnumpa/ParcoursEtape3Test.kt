@@ -182,7 +182,7 @@ class ParcoursEtape3Test {
         assertEquals(2, claude.demandes.size)
         assertTrue("réponse de l'utilisateur : Oui" in claude.donnees())
 
-        // Le brouillon arrive à son tour, avec « Lire » et « Copier ».
+        // Le brouillon arrive à son tour : « Lire » l'ouvre, et son texte se copie.
         regle.onNodeWithText("Réponse prête").assertIsDisplayed()
         regle.onNodeWithText("Lire").performClick()
         regle.onNodeWithText("contact@couverture.example").assertIsDisplayed()

@@ -19,6 +19,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -271,6 +273,15 @@ internal fun AppMagnumPA(
             is Annonce.Accepte -> dire(textes.getString(R.string.dit_accepte), annuler) { taches.annuler(annonce) }
             is Annonce.Copie -> dire(textes.getString(R.string.dit_copie), annuler) { taches.annuler(annonce) }
             is Annonce.Retouche -> dire(textes.getString(R.string.dit_retouche, annonce.libelle), annuler) { taches.annuler(annonce) }
+            is Annonce.Depose -> {
+                // Le dépôt a pu retenir le dossier des brouillons, que les réglages affichent.
+                boite.rafraichir()
+                dire(textes.getString(if (annonce.encore) R.string.dit_depose_encore else R.string.dit_depose, annonce.dossier, annonce.boite))
+            }
+            // Sur l'écran du brouillon, l'encadré le dit déjà, avec « Réessayer ».
+            is Annonce.EchecDepot -> if (annonce.panne == null) dire(textes.getString(R.string.depot_refuse)) else if (pile.last() != Ecran.BROUILLON) {
+                dire(textes.getString(R.string.depot_rate) + ". " + textes.getString(textes(annonce.panne).second) + " " + textes.getString(R.string.depot_rien_ecrit))
+            }
             is Annonce.EchecIa -> dire(textes.getString(textes(annonce.panne).first) + ". " + textes.getString(textes(annonce.panne).second))
             is Annonce.EchecNextcloud -> dire(textes.getString(textes(annonce.panne).second, compte.liste?.nom.orEmpty()))
             is Annonce.EchecBoite -> dire(textes.getString(textes(annonce.panne).second))
@@ -310,7 +321,7 @@ internal fun AppMagnumPA(
             )
             Ecran.REGLAGES -> EcranReglages(
                 serveur = compte.serveur, liste = compte.liste?.nom, bandeau = bandeau,
-                boite = boite.adresse, envoyes = boite.envoyes.nom,
+                boite = boite.adresse, brouillons = boite.brouillons.nom,
                 periode = periode, onPeriode = { if (it != periode) { periode = it; preferences.periode = it; taches.relancer() } },
                 onCompte = ::versCompte, onListe = { aller(Ecran.LISTE) }, onBoite = ::versBoite,
                 theme = theme, onTheme = { theme = it; preferences.theme = it },
@@ -346,7 +357,7 @@ internal fun AppMagnumPA(
                 val cle = ouverte
                 val montre = taches.suivi[cle]?.avis?.brouillons?.firstOrNull { it.id == brouillon }
                 // Le brouillon n'existe plus (un nouveau point l'a remplacé) : retour à l'écran d'avant.
-                if (cle == null || montre == null) LaunchedEffect(Unit) { retour() } else EcranBrouillon(taches, cle, montre, bandeau, onRetour = ::retour)
+                if (cle == null || montre == null) LaunchedEffect(Unit) { retour() } else EcranBrouillon(taches, cle, montre, boite.adresse != null, bandeau, onRetour = ::retour)
             }
             Ecran.DEVIS -> {
                 val tache = taches.taches?.firstOrNull { it.cle == ouverte }
@@ -374,6 +385,19 @@ internal fun AppMagnumPA(
                 )
             }
             Ecran.A_PROPOS -> EcranAPropos(compte.serveur, boite.adresse, onRetour = ::retour, cle = ia.enregistree)
+        }
+
+        // Premier dépôt d'un brouillon, quand la boîte ne dit pas où ils vont : on le demande une fois, là où l'on est.
+        // Maquette : maquettes/08-etape-4-a-*.png, écran 4.
+        taches.dossierAChoisir?.let { attente ->
+            Panneau(
+                stringResource(R.string.ou_ranger), stringResource(R.string.ou_ranger_texte),
+                attente.dossiers.map { dossier ->
+                    Choix(dossier.nom, dossier.messages?.let { pluralStringResource(R.plurals.messages, it, it) }, choisi = false) { taches.deposer(attente.tache, attente.brouillon, dossier.nom) }
+                },
+                note = stringResource(if (attente.dossiers.isEmpty()) R.string.boite_envoyes_aucun else R.string.ou_ranger_note),
+                onFermer = taches::laisserLeDossier,
+            )
         }
     }
 }

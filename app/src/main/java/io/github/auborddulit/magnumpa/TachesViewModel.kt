@@ -11,10 +11,12 @@ import io.github.auborddulit.magnumpa.coffre.CoffreFort
 import io.github.auborddulit.magnumpa.ia.Assistant
 import io.github.auborddulit.magnumpa.ia.Brouillon
 import io.github.auborddulit.magnumpa.ia.Issue
+import io.github.auborddulit.magnumpa.ia.Depot
 import io.github.auborddulit.magnumpa.ia.PanneIa
 import io.github.auborddulit.magnumpa.liens.Conversation
 import io.github.auborddulit.magnumpa.liens.Lien
 import io.github.auborddulit.magnumpa.mail.Mail
+import io.github.auborddulit.magnumpa.mail.DossierVu
 import io.github.auborddulit.magnumpa.mail.PanneMail
 import io.github.auborddulit.magnumpa.mail.Piece
 import io.github.auborddulit.magnumpa.mail.Releve
@@ -61,6 +63,9 @@ sealed interface Annonce {
     /** Un brouillon réécrit ; [avant] permet de revenir en arrière. */
     data class Retouche(val tache: String, val avant: Brouillon, val libelle: String) : Annonce
     data class EchecIa(val panne: PanneIa) : Annonce
+    /** Un brouillon vient d'être déposé dans la boîte. Ce geste ne s'annule pas : l'app ne supprime rien. */
+    data class Depose(val dossier: String, val boite: String, val encore: Boolean) : Annonce
+    data class EchecDepot(val panne: PanneMail?) : Annonce
     data class Relie(val tache: String, val lien: Lien) : Annonce
     data class Delie(val tache: String, val lien: Lien) : Annonce
     /** Une conversation écartée ; [avant] permet de revenir en arrière. */
@@ -72,6 +77,9 @@ sealed interface Annonce {
 }
 
 /** Ce que le premier « Faire le point » annonce avant d'envoyer quoi que ce soit : les tâches qui partent, et celles qui restent. */
+/** Un dépôt qui attend que l'utilisateur montre le dossier des brouillons. */
+class DossierAChoisir(val tache: String, val brouillon: String, val dossiers: List<DossierVu>)
+
 class Depart(val partantes: List<Tache>, val sansLien: List<String>)
 
 /** Les tâches de la liste suivie, ce que l'app sait de chacune, et les gestes de l'utilisateur sur elles. */
@@ -410,6 +418,39 @@ class TachesViewModel(
             if (noter(cle) { s -> s.copy(avis = s.avis?.let { a -> a.copy(brouillons = a.brouillons.map { if (it.id == brouillon) it.copy(regle = true) else it }) }) }) {
                 annonce = Annonce.Copie(cle, brouillon)
             }
+        }
+    }
+
+    /** Le brouillon en train d'être déposé. */
+    var enDepot by mutableStateOf<String?>(null)
+        private set
+    /** Le serveur ne dit pas où vont les brouillons : l'utilisateur montre le dossier, une fois. */
+    var dossierAChoisir by mutableStateOf<DossierAChoisir?>(null)
+        private set
+    /** Le dernier dépôt raté, par brouillon : l'écran dit pourquoi et propose de réessayer. */
+    var depotsRates by mutableStateOf<Map<String, PanneMail>>(emptyMap())
+        private set
+
+    fun laisserLeDossier() { dossierAChoisir = null }
+
+    /**
+     * « Déposer » : met le brouillon dans le dossier des brouillons de la boîte, et rien d'autre.
+     * Toujours à la demande de l'utilisateur, jamais d'office ; permis en mode test.
+     */
+    fun deposer(cle: String, brouillon: String, dossier: String? = null) {
+        if (enDepot != null) return
+        enDepot = brouillon
+        dossierAChoisir = null
+        viewModelScope.launch {
+            val issue = withContext(fond) { assistant().deposer(cle, brouillon, dossier) }
+            suivi = suivi + (cle to withContext(fond) { suivis().lire(cle) })
+            when (issue) {
+                is Depot.Fait -> { depotsRates = depotsRates - brouillon; annonce = Annonce.Depose(issue.dossier, issue.boite, issue.encore) }
+                is Depot.AChoisir -> dossierAChoisir = DossierAChoisir(cle, brouillon, issue.dossiers)
+                is Depot.Rate -> { depotsRates = depotsRates + (brouillon to issue.panne); annonce = Annonce.EchecDepot(issue.panne) }
+                Depot.Refuse -> annonce = Annonce.EchecDepot(null)
+            }
+            enDepot = null
         }
     }
 
