@@ -2,11 +2,15 @@ package io.github.auborddulit.magnumpa
 
 import io.github.auborddulit.magnumpa.Essais.tache
 import io.github.auborddulit.magnumpa.coffre.CoffreFort
+import io.github.auborddulit.magnumpa.nextcloud.Accord
+import io.github.auborddulit.magnumpa.nextcloud.Attente
 import io.github.auborddulit.magnumpa.nextcloud.Compte
 import io.github.auborddulit.magnumpa.nextcloud.ListeDistante
 import io.github.auborddulit.magnumpa.nextcloud.Panne
 import io.github.auborddulit.magnumpa.nextcloud.Resultat
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.Channel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,8 +33,28 @@ class CompteViewModelTest {
     private val idees = ListeDistante("https://cloud.exemple.fr/remote.php/dav/calendars/camille/idees/", "Idées", 0)
     private var reponse: Resultat<List<ListeDistante>> = Resultat.Reussi(listOf(idees, paperasse))
     private var changements = 0
-    private fun modele() = CompteViewModel(Essais.app, coffre, { stock }, { compte, compter -> essayes += compte to compter; reponse }, Dispatchers.Unconfined)
-        .also { it.surChangement = { changements++ } }
+    // La connexion par le navigateur : ce que répond le Nextcloud, l'heure qu'il est, et ce qui lui a été demandé.
+    private var heure = 1_000_000L
+    private val attendue = Attente(
+        "https://cloud.exemple.fr", "https://cloud.exemple.fr/index.php/login/v2/flow/page-inventee",
+        "https://cloud.exemple.fr/index.php/login/v2/poll", "jeton-inventé", heure + 20 * 60 * 1000,
+    )
+    private val accordee = Compte("https://cloud.exemple.fr", "camille", "mot-de-passe-créé-par-nextcloud")
+    private var page: Resultat<Attente> = Resultat.Reussi(attendue)
+    private var accord: Accord = Accord.EnAttente
+    private val pagesDemandees = mutableListOf<String>()
+    private val guichet = mutableListOf<Attente>()
+    private var retours = 0
+    /** Sans rien y envoyer, l'attente ne redemande jamais toute seule : c'est l'essai qui dit quand regarder. */
+    private val reveil = Channel<Unit>(Channel.UNLIMITED)
+    private fun modele(seule: Boolean = false) = CompteViewModel(
+        Essais.app, coffre, { stock }, { compte, compter -> essayes += compte to compter; reponse }, Dispatchers.Unconfined,
+        commencer = { pagesDemandees += it; page }, demander = { guichet += it; accord },
+        maintenant = { heure }, pause = { if (seule) reveil.receive() else awaitCancellation() },
+    ).also { it.surChangement = { changements++ }; it.surAccord = { retours++ } }
+
+    private fun CompteViewModel.ecrireAdresse(adresse: String = "cloud.exemple.fr") = modifier(formulaire.copy(adresse = adresse))
+    private fun enAttente() = coffre.lire(CoffreFort.CONNEXION)?.let(Attente::depuisTexte)
 
     @After fun fermer() = base.close()
 
@@ -185,11 +209,220 @@ class CompteViewModelTest {
     fun `si le telephone ne peut pas garder le compte, c'est dit et rien ne change`() {
         val enPanne = CompteViewModel(
             Essais.app, Essais.coffre { throw java.security.KeyStoreException("coffre en panne") }, { stock },
-            { _, _ -> reponse }, Dispatchers.Unconfined,
+            { _, _ -> reponse }, Dispatchers.Unconfined, { page }, { accord },
         )
         enPanne.remplir(); enPanne.enregistrerEtTester()
         assertEquals(Souci.Saisie(Champs.ENREGISTREMENT), enPanne.souci)
         assertNull(enPanne.serveur)
         assertFalse(enPanne.reussite)
+        // Pareil pour la connexion par le navigateur : sans pouvoir garder la demande, le navigateur ne s'ouvre pas.
+        enPanne.connecter()
+        assertEquals(Souci.Saisie(Champs.ENREGISTREMENT), enPanne.souci)
+        assertNull(enPanne.attente)
+        assertNull(enPanne.aOuvrir)
+    }
+
+    @Test
+    fun `Se connecter demande une page, la garde chiffree et la fait ouvrir dans le navigateur`() {
+        val m = modele().apply { ecrireAdresse(" https://cloud.exemple.fr/index.php/login "); connecter() }
+        assertEquals(listOf("https://cloud.exemple.fr"), pagesDemandees)
+        assertEquals(attendue, m.attente)
+        assertEquals(attendue.page, m.aOuvrir)
+        assertEquals(attendue, enAttente())
+        assertFalse("jeton" in coffre.empreinte(CoffreFort.CONNEXION)!!)
+        m.navigateurOuvert()
+        assertNull(m.aOuvrir)
+        m.rouvrir()
+        assertEquals(attendue.page, m.aOuvrir)
+        // Rien n'est encore enregistré, et aucun compte n'a été essayé.
+        assertNull(range())
+        assertTrue(essayes.isEmpty())
+        assertNull(m.souci)
+        // Pendant l'attente, une seconde demande ne part pas.
+        m.connecter()
+        assertEquals(1, pagesDemandees.size)
+    }
+
+    @Test
+    fun `l'accord donne, le compte est essaye, enregistre, et la demande est oubliee`() {
+        val m = modele().apply { ecrireAdresse(); connecter() }
+        m.regarder()
+        assertNull(range())
+        accord = Accord.Donne(accordee)
+        m.regarder()
+        assertTrue(m.reussite)
+        assertEquals(accordee, range())
+        assertEquals("cloud.exemple.fr", m.serveur)
+        assertEquals("camille", m.identifiant)
+        assertEquals(listOf(idees, paperasse), m.listes)
+        assertNull(m.attente)
+        assertNull(coffre.empreinte(CoffreFort.CONNEXION))
+        assertEquals(1, retours)
+        assertEquals(1, changements)
+        assertEquals(listOf(attendue, attendue), guichet)
+        // Le mot de passe créé par Nextcloud ne revient jamais à l'écran.
+        assertEquals("", m.formulaire.motDePasse)
+        // Une fois connectée, l'app ne redemande plus rien au guichet.
+        m.regarder()
+        assertEquals(2, guichet.size)
+    }
+
+    @Test
+    fun `l'attente redemande toute seule, sans que l'utilisateur revienne dans l'app`() {
+        val m = modele(seule = true).apply { ecrireAdresse(); connecter() }
+        assertTrue(guichet.isEmpty())
+        reveil.trySend(Unit)
+        assertEquals(1, guichet.size)
+        assertEquals(attendue, m.attente)
+        accord = Accord.Donne(accordee)
+        reveil.trySend(Unit)
+        assertTrue(m.reussite)
+        assertEquals(accordee, range())
+        // Connectée : même réveillée, l'attente ne demande plus rien.
+        reveil.trySend(Unit)
+        assertEquals(2, guichet.size)
+    }
+
+    @Test
+    fun `une coupure passagere n'arrete pas l'attente, une vraie panne l'arrete et le dit`() {
+        val m = modele().apply { ecrireAdresse(); connecter() }
+        for (panne in listOf(Panne.SANS_RESEAU, Panne.SERVEUR_MUET, Panne.SERVEUR_INTROUVABLE, Panne.SERVEUR_OCCUPE)) {
+            accord = Accord.Rate(panne)
+            m.regarder()
+            assertEquals(attendue, m.attente)
+            assertNull(m.souci)
+        }
+        accord = Accord.Rate(Panne.CERTIFICAT_REFUSE)
+        m.regarder()
+        assertNull(m.attente)
+        assertEquals(Souci.Serveur(Panne.CERTIFICAT_REFUSE), m.souci)
+        assertNull(coffre.empreinte(CoffreFort.CONNEXION))
+        assertNull(range())
+    }
+
+    @Test
+    fun `apres vingt minutes, l'attente s'arrete, le dit, et plus rien ne part`() {
+        val m = modele().apply { ecrireAdresse(); connecter() }
+        heure = attendue.fin
+        accord = Accord.Donne(accordee)
+        m.regarder()
+        assertEquals(Souci.Serveur(Panne.ACCORD_TROP_TARD), m.souci)
+        assertNull(m.attente)
+        assertTrue(guichet.isEmpty())
+        assertNull(range())
+        assertNull(coffre.empreinte(CoffreFort.CONNEXION))
+    }
+
+    @Test
+    fun `revenir en arriere abandonne, et un accord tardif n'enregistre rien`() {
+        val m = modele().apply { ecrireAdresse(); connecter() }
+        m.abandonner()
+        assertNull(m.attente)
+        assertNull(m.aOuvrir)
+        assertNull(m.souci)
+        assertNull(coffre.empreinte(CoffreFort.CONNEXION))
+        assertEquals("cloud.exemple.fr", m.formulaire.adresse)
+        accord = Accord.Donne(accordee)
+        m.regarder()
+        assertNull(range())
+        assertTrue(guichet.isEmpty())
+        assertEquals(0, retours)
+    }
+
+    @Test
+    fun `si Android ferme l'app pendant l'attente, elle reprend au lancement suivant`() {
+        modele().apply { ecrireAdresse(); connecter() }
+        val relance = modele()
+        assertEquals(attendue, relance.attente)
+        assertEquals("cloud.exemple.fr", relance.formulaire.adresse)
+        // Le navigateur n'est pas rouvert d'office.
+        assertNull(relance.aOuvrir)
+        accord = Accord.Donne(accordee)
+        relance.regarder()
+        assertTrue(relance.reussite)
+        assertEquals(accordee, range())
+        assertNull(coffre.empreinte(CoffreFort.CONNEXION))
+    }
+
+    @Test
+    fun `une attente trop vieille n'est pas reprise et s'efface`() {
+        modele().apply { ecrireAdresse(); connecter() }
+        heure = attendue.fin
+        val relance = modele()
+        assertNull(relance.attente)
+        assertNull(coffre.empreinte(CoffreFort.CONNEXION))
+    }
+
+    @Test
+    fun `sans navigateur sur le telephone, c'est dit et rien n'est garde`() {
+        val m = modele().apply { ecrireAdresse(); connecter() }
+        m.sansNavigateur()
+        assertEquals(Souci.Saisie(Champs.SANS_NAVIGATEUR), m.souci)
+        assertNull(m.attente)
+        assertNull(m.aOuvrir)
+        assertNull(coffre.empreinte(CoffreFort.CONNEXION))
+    }
+
+    @Test
+    fun `un Nextcloud qui ne propose pas le navigateur le dit, sans rien garder`() {
+        page = Resultat.Rate(Panne.NAVIGATEUR_IMPOSSIBLE)
+        val m = modele().apply { ecrireAdresse(); connecter() }
+        assertEquals(Souci.Serveur(Panne.NAVIGATEUR_IMPOSSIBLE), m.souci)
+        assertNull(m.attente)
+        assertNull(m.aOuvrir)
+        assertNull(coffre.empreinte(CoffreFort.CONNEXION))
+        assertFalse(m.enCours)
+    }
+
+    @Test
+    fun `un compte accorde qui ne marche pas n'est pas enregistre, et l'app revient le dire`() {
+        val m = modele().apply { ecrireAdresse(); connecter() }
+        reponse = Resultat.Rate(Panne.PAS_UN_NEXTCLOUD)
+        accord = Accord.Donne(accordee)
+        m.regarder()
+        assertEquals(Souci.Serveur(Panne.PAS_UN_NEXTCLOUD), m.souci)
+        assertFalse(m.reussite)
+        assertNull(range())
+        assertNull(m.attente)
+        assertNull(coffre.empreinte(CoffreFort.CONNEXION))
+        assertEquals(1, retours)
+        assertFalse(m.enCours)
+    }
+
+    @Test
+    fun `une adresse vide, illisible ou en http n'envoie rien`() {
+        val m = modele()
+        m.connecter()
+        assertEquals(Souci.Saisie(Champs.ADRESSE), m.souci)
+        m.ecrireAdresse("http://cloud.exemple.fr"); m.connecter()
+        assertEquals(Souci.Saisie(Champs.ADRESSE_NON_CHIFFREE), m.souci)
+        assertFalse(m.adresseBonne())
+        assertEquals(Souci.Saisie(Champs.ADRESSE_NON_CHIFFREE), m.souci)
+        m.ecrireAdresse("cloud exemple"); m.connecter()
+        assertEquals(Souci.Saisie(Champs.ADRESSE), m.souci)
+        assertTrue(pagesDemandees.isEmpty())
+        assertNull(m.attente)
+        m.ecrireAdresse()
+        assertTrue(m.adresseBonne())
+        assertNull(m.souci)
+    }
+
+    @Test
+    fun `Tester la connexion ne change rien et n'ouvre aucune liste`() {
+        val m = modele().apply { remplir(); enregistrerEtTester(); reussiteDite() }
+        essayes.clear()
+        m.tester()
+        assertTrue(m.testReussi)
+        assertFalse(m.reussite)
+        assertEquals(listOf(range()!! to false), essayes)
+        m.testDit()
+        reponse = Resultat.Rate(Panne.IDENTIFIANTS_REFUSES)
+        m.tester()
+        assertEquals(Souci.Serveur(Panne.IDENTIFIANTS_REFUSES), m.souci)
+        assertFalse(m.testReussi)
+        // Le compte reste enregistré : c'est à l'utilisateur de l'oublier.
+        assertEquals("cloud.exemple.fr", m.serveur)
+        assertEquals("mot-de-passe-inventé", range()!!.motDePasse)
+        assertEquals(1, changements)
     }
 }

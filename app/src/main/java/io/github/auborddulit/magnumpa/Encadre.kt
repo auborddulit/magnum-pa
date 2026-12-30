@@ -58,6 +58,7 @@ fun textes(champ: Champs): Pair<Int, Int> = when (champ) {
     Champs.MOT_DE_PASSE -> R.string.pb_champ to R.string.pb_mot_de_passe
     Champs.MOT_DE_PASSE_A_RETAPER -> R.string.pb_champ to R.string.pb_mot_de_passe_retaper
     Champs.ENREGISTREMENT -> R.string.pb_enregistrement to R.string.pb_enregistrement_texte
+    Champs.SANS_NAVIGATEUR -> R.string.pb_sans_navigateur to R.string.pb_sans_navigateur_texte
 }
 
 /** Le titre d'une panne du Nextcloud, et quoi faire. */
@@ -74,6 +75,8 @@ fun textes(panne: Panne): Pair<Int, Int> = when (panne) {
     Panne.SERVEUR_OCCUPE -> R.string.pb_occupe to R.string.pb_occupe_texte
     Panne.LISTE_INTROUVABLE -> R.string.pb_liste to R.string.pb_liste_texte
     Panne.STOCKAGE -> R.string.pb_stockage to R.string.pb_stockage_texte
+    Panne.NAVIGATEUR_IMPOSSIBLE -> R.string.pb_navigateur to R.string.pb_navigateur_texte
+    Panne.ACCORD_TROP_TARD -> R.string.pb_trop_tard to R.string.pb_trop_tard_texte
     Panne.REPONSE_ILLISIBLE, Panne.AUTRE -> R.string.pb_autre to R.string.pb_autre_texte
 }
 

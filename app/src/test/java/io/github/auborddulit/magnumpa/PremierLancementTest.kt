@@ -105,15 +105,33 @@ class PremierLancementTest {
     @Test
     fun `l'ecran Compte dit ce qui manque, et refuse une adresse non chiffree`() {
         regle.onNodeWithText("Ajouter mon Nextcloud").performClick()
-        regle.onNodeWithText("Crée-le dans Nextcloud", substring = true).assertExists()
-        regle.onNodeWithText("Enregistrer et tester").performScrollTo().performClick()
+        regle.onNodeWithText("Ton mot de passe n'entre jamais dans l'app.", substring = true).assertIsDisplayed()
+        regle.onNodeWithText("Se connecter").performClick()
         regle.onNodeWithText("Écris l'adresse de ton Nextcloud, par exemple cloud.exemple.fr.").assertExists()
         regle.onNodeWithContentDescription("Adresse de ton Nextcloud").performTextInput("http://cloud.exemple.fr")
-        regle.onNodeWithText("Enregistrer et tester").performScrollTo().performClick()
+        regle.onNodeWithText("Se connecter").performClick()
         regle.onNodeWithText("Adresse non chiffrée").assertExists()
         regle.onNodeWithText("Rien n'a été enregistré.").assertExists()
+        // Avec une adresse non chiffrée, la connexion manuelle ne s'ouvre pas non plus.
+        regle.onNodeWithText("Se connecter avec un mot de passe d'application").performScrollTo().performClick()
+        regle.onNodeWithText("Connexion manuelle").assertDoesNotExist()
+        regle.onNodeWithText("Adresse non chiffrée").assertExists()
         regle.onNodeWithContentDescription("Retour").performClick()
         regle.onNodeWithText("Aucun Nextcloud").assertIsDisplayed()
+    }
+
+    @Test
+    fun `la connexion manuelle demande un mot de passe d'application, pas celui du compte`() {
+        regle.onNodeWithText("Ajouter mon Nextcloud").performClick()
+        regle.onNodeWithContentDescription("Adresse de ton Nextcloud").performTextInput("cloud.exemple.fr/index.php/login")
+        regle.onNodeWithText("Se connecter avec un mot de passe d'application").performScrollTo().performClick()
+        regle.onNodeWithText("Connexion manuelle").assertIsDisplayed()
+        regle.onNodeWithText("Pour cloud.exemple.fr").assertIsDisplayed()
+        regle.onNodeWithText("Ne mets pas le mot de passe de ton compte.", substring = true).assertExists()
+        regle.onNodeWithText("Enregistrer et tester").performScrollTo().performClick()
+        regle.onNodeWithText("Écris ton identifiant Nextcloud.", substring = true).assertExists()
+        regle.runOnUiThread { regle.activity.onBackPressedDispatcher.onBackPressed() }
+        regle.onNodeWithText("Compte Nextcloud").assertIsDisplayed()
     }
 
     @Test

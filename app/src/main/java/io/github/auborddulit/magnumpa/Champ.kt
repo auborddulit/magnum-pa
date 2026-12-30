@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,6 +44,7 @@ fun Champ(
     onValeur: (String) -> Unit,
     modifier: Modifier = Modifier,
     clavier: KeyboardOptions = KeyboardOptions.Default,
+    actions: KeyboardActions = KeyboardActions.Default,
     transformation: VisualTransformation = VisualTransformation.None,
     remplissage: ContentType? = null,
     exemple: String? = null,
@@ -66,7 +68,7 @@ fun Champ(
             BasicTextField(
                 value = valeur, onValueChange = onValeur, enabled = actif, singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = c.texte),
-                cursorBrush = SolidColor(c.accent), keyboardOptions = clavier,
+                cursorBrush = SolidColor(c.accent), keyboardOptions = clavier, keyboardActions = actions,
                 visualTransformation = transformation, interactionSource = interaction,
                 modifier = Modifier.weight(1f).semantics {
                     contentDescription = titre
