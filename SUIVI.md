@@ -6,14 +6,14 @@
   (« Ça marche », avec l'APK d'essai de la branche
   `claude/gallant-ptolemy-uz1tfd`). Clé de signature en place le 30/12/2026.
 - [x] 2. Les mails et les PDF : boîte mail, liens, contacts trouvés, import et
-  partage de PDF, rangement dans `Assistant-IA/` — codée le 30/12/2026 sur la
-  branche `claude/jolly-cerf-gdasri` (jusqu'au commit `f997100`), **pas encore
-  essayée sur le téléphone** : l'utilisateur a répondu « je testerai plus tard,
-  avance ». APK d'essai : fabrication GitHub n° 52737178778 (gardé 14 jours).
-  La demande de fusion n'est pas ouverte.
+  partage de PDF, rangement dans `Assistant-IA/` — codée le 30/12/2026, fusionnée
+  le 30/12/2026 ([auborddulit/magnum-pa#3](https://github.com/auborddulit/magnum-pa/pull/3)),
+  **pas encore essayée sur le téléphone** : l'utilisateur a répondu « je
+  testerai plus tard, avance ».
 - [ ] 3. L'assistant : IA en mode test, questions et réponses, note de la tâche
-  — commencée le 30/12/2026 à la demande de l'utilisateur, sur la même branche
-  que l'étape 2 (cette session ne peut envoyer que sur elle).
+  — codée le 30/12/2026 sur la branche `claude/jolly-cerf-gdasri`, repartie de
+  `main` après la fusion de l'étape 2. **À essayer sur le téléphone.** La
+  demande de fusion n'est pas ouverte.
 - [ ] 4. L'autonomie : dépôt des brouillons, passage du lundi, notification,
   recherche sur le Web
 
@@ -258,7 +258,7 @@ Par Claude Code (choix techniques, à reprendre aux étapes suivantes) :
 - Les panneaux du bas avec le clavier ouvert, et le texte agrandi au maximum.
 - La durée d'un passage sur une grosse boîte.
 
-## Étape 3 : ce qui a été décidé (en cours)
+## Étape 3 : ce qui a été décidé
 
 Par l'utilisateur, le 30/12/2026, avant le code :
 - Règle de conception, à tenir pour toute la suite : **un parcours qu'on ne
@@ -273,7 +273,8 @@ Par l'utilisateur, le 30/12/2026, avant le code :
 - Retoucher un brouillon : « Plus court », « Plus ferme », « Plus aimable » et
   « Autre… » sous le brouillon. Chaque retouche est un appel, compté dans la
   limite du jour.
-- Maquettes `maquettes/07-etape-3-*.png` (seize écrans) validées.
+- Maquettes `maquettes/07-etape-3-*.png` validées : seize écrans, puis la
+  planche E (retouches d'un brouillon, écrans 17 à 19).
 
 Conséquences de la règle, annoncées à l'utilisateur :
 - l'assistant doit presque toujours proposer des réponses à toucher, même pour
@@ -291,6 +292,79 @@ page compte environ 3 000 à 4 500 unités ; images JPEG, PNG, GIF ou WebP,
 10 Mo et 8 000 points de côté au plus ; la clé se teste sans rien dépenser en
 demandant la liste des modèles.
 
+Par Claude Code, pendant le code (bibliothèques, organisation, détails) :
+- **Quand Claude est appelé.** Seulement par « Faire le point », par une
+  réponse qui règle la dernière question d'une tâche, par « Oui, lis-les » et
+  par une retouche. Jamais à l'ouverture de l'app. Pas non plus quand la boîte
+  ou les fichiers n'ont pas pu être lus pendant ce passage : le point serait
+  fait sur des données incomplètes.
+- **Rappeler ou non.** Une empreinte de ce qui partirait (titre, note, mails,
+  fichiers, réponses, consignes, modèle) est gardée avec le point. Même
+  empreinte : aucun appel.
+- **Le temps d'annuler.** Après une réponse, l'app attend environ onze
+  secondes, le temps du bandeau « Annuler », avant de rappeler Claude ou
+  d'écrire dans la note.
+- **Données et consignes.** Les consignes sont dans le message système ; la
+  tâche, les mails et les fichiers sont à part, entre des balises au nom tiré
+  au hasard à chaque appel, et les chevrons du texte lu sont remplacés. Aucun
+  outil, aucun historique. La réponse est un JSON imposé par l'API, puis
+  revérifié champ par champ ; au moindre écart, elle est jetée.
+- **Mails.** Du plus ancien au plus récent, 8 000 caractères au plus chacun,
+  avec « (coupé) » quand c'est le cas.
+- **Fichiers.** D'abord ceux du dossier de la tâche, puis les pièces jointes,
+  les plus récentes d'abord, jusqu'à la limite de pages (une photo = une page),
+  15 Mo par fichier et 20 Mo en tout. Chaque fichier laissé de côté est nommé
+  avec sa raison, dans l'app et à Claude. Les pages sont comptées par Android,
+  sans bibliothèque. Les grandes photos sont réduites pour l'envoi ; l'original
+  n'est pas touché. Les pièces jointes sont reprises dans la boîte à chaque
+  point, sans copie durable.
+- **Destinataire d'un brouillon (règle 6).** Accepté seulement si c'est un
+  contact rattaché à la tâche, ou l'expéditeur d'un mail reçu de la
+  conversation à laquelle il répond. Sinon le brouillon est refusé et devient
+  une question, « À qui dois-je écrire ? ».
+- **Pannes.** Clé refusée, crédit, plafond, modèle, Claude débordé, réseau,
+  limite du jour : le passage s'arrête et l'accueil dit quoi faire. Réponse
+  invalide, refus ou tâche trop lourde : seule cette tâche est marquée « Point
+  à refaire », le passage continue. Dans tous les cas, rien n'est écrit et la
+  tâche garde son dernier point.
+- **Limite du jour.** Comptée sur le téléphone, avant chaque appel, retouches
+  comprises. Choix : 10, 30 ou 60. Pages par tâche : 20, 60 ou 120.
+- **Retouche.** Un appel à part, qui ne reçoit que le brouillon et la demande :
+  ni mail, ni note, ni fichier. Le destinataire ne change pas.
+- **Note de la tâche.** Lecture de la fiche avec son repère de version, puis
+  écriture seulement si le serveur a toujours cette version ; sinon relecture
+  et nouvel essai, trois fois au plus. Seule la ligne de la note change dans la
+  fiche ; tout le reste est gardé tel quel. Rien n'est écrit si le serveur ne
+  donne pas de repère de version, si la tâche est terminée, si elle n'est pas
+  dans la liste suivie, ou si mon bloc est abîmé.
+- **Hors du mode test**, le bloc est remis à jour après un point, une réponse,
+  un changement de lien et à chaque passage. Une réponse écrite à la main sous
+  une question (`> réponse`) est relue au passage suivant.
+- **Liens.** Repris depuis le bloc de la note seulement pour une tâche qui n'a
+  aucun lien sur ce téléphone et que l'utilisateur n'a jamais touchée.
+- **Mots seuls.** Changer les liens d'une tâche redemande « Oui, lis-les »
+  avant le prochain envoi.
+- **Consignes.** Gardées dans le coffre chiffré, jamais dans le dépôt. « Remettre
+  le texte d'origine » remplit le champ sans rien enregistrer.
+- **Clé.** Testée par la liste des modèles, qui ne coûte rien et n'envoie
+  aucune donnée. Le presse-papiers n'est lu qu'au geste « Coller ».
+- **Sans nouvelle bibliothèque** : l'appel passe par celle qui parle déjà à
+  Nextcloud. Pas de nouvelle table : le point d'une tâche est rangé avec son
+  suivi, chiffré.
+- **Écran d'une tâche.** Le point et « À toi » viennent en premier ; les liens,
+  les fichiers et les mails gardent l'ordre de l'étape 2.
+
+## Étape 3 : ce qui n'a pas pu être vérifié ici
+- Rien n'a été essayé avec une vraie clé ni face au vrai service Claude : les
+  essais jouent ses réponses. La qualité des points, des questions et des
+  brouillons, leur coût réel et leur durée sont à voir sur le téléphone.
+- Le compte des pages et la réduction des photos passent par Android : ici,
+  les essais les remplacent.
+- L'écriture du bloc dans la note n'a été essayée que face à un faux Nextcloud.
+- Les écrans n'ont pas été regardés à l'œil, ni avec le texte agrandi, ni avec
+  un lecteur d'écran.
+- Le presse-papiers : « Coller » la clé et « Copier » un brouillon.
+
 ## Écarts avec le kit, signalés à l'utilisateur
 - Le kit demande un ticket et une demande de fusion par changement ; le cahier
   des charges, une demande de fusion par étape. Le cahier des charges passe avant.
@@ -303,6 +377,9 @@ demandant la liste des modèles.
   la case « Système » des sélecteurs. C'est à corriger dans le kit, pas ici.
 
 ## Questions en attente
+- Étapes 2 et 3 : aucune n'a encore été essayée sur le téléphone.
+- La règle du destinataire est stricte : si trop de brouillons deviennent
+  « À qui dois-je écrire ? », la revoir avec l'utilisateur.
 - Étape 2 : les liens d'une tâche restent quand on oublie la boîte ou le compte
   Nextcloud. Est-ce bien ce que l'utilisateur veut ?
 - Modèle par défaut : Sonnet proposé pour la rédaction et les devis. À

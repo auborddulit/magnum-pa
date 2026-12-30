@@ -1,6 +1,7 @@
 package io.github.auborddulit.magnumpa.taches
 
 import io.github.auborddulit.magnumpa.coffre.CoffreFort
+import io.github.auborddulit.magnumpa.ia.Bloc
 import io.github.auborddulit.magnumpa.liens.Lien
 import io.github.auborddulit.magnumpa.liens.Liens
 import io.github.auborddulit.magnumpa.liens.Regles
@@ -88,6 +89,7 @@ class Enquete(
      * « tâche 2 sur 6 ». Un seul passage à la fois.
      */
     fun passer(taches: List<Tache>, avance: (Int, Int) -> Unit = { _, _ -> }): Constat = synchronized(verrou) {
+        reprendreLesLiens(taches)
         val panneFichiers = lireLesFichiers(taches)
         val boite = boite() ?: return Constat(fichiers = panneFichiers)
         val depuis = depuis()
@@ -104,6 +106,19 @@ class Enquete(
         when (lecture) {
             is Releve.Reussi -> Constat(lies, fichiers = panneFichiers)
             is Releve.Rate -> Constat(lies, mail = if (stockage) PanneMail.STOCKAGE else lecture.panne, fichiers = panneFichiers)
+        }
+    }
+
+    /**
+     * Sur un téléphone où une tâche n'a encore jamais eu de lien, reprend ceux que l'app avait
+     * recopiés dans son bloc, à la fin de la note : ils survivent ainsi à un changement de téléphone.
+     */
+    private fun reprendreLesLiens(taches: List<Tache>) {
+        for (tache in taches) {
+            val avant = suivis.lire(tache.cle)
+            if (!avant.liens.vide || avant.touche) continue
+            val notes = (Bloc.lire(tache.note) as? Bloc.Note.Avec)?.let { Bloc.liens(it.lignes) } ?: continue
+            if (!notes.vide) suivis.changer(tache.cle) { if (it.liens.vide && !it.touche) it.copy(liens = notes) else it }
         }
     }
 

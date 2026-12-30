@@ -17,7 +17,7 @@ data class Echeance(val jour: LocalDate, val heure: LocalTime? = null)
 
 /**
  * Lecture à la main des quelques champs utiles d'une tâche (VTODO) : pas de bibliothèque à ajouter.
- * Les champs inconnus sont ignorés ici ; rien n'est réécrit à cette étape.
+ * Les champs inconnus sont ignorés à la lecture, et gardés tels quels à la réécriture de la note.
  */
 internal object ICalendrier {
 
@@ -42,6 +42,129 @@ internal object ICalendrier {
             }
         }
         return taches
+    }
+
+    /** Une tâche qui se répète a plusieurs fiches : la première sans date de répétition est la principale. */
+    fun <T> principale(toutes: List<T>, lignes: (T) -> List<Propriete>): T? =
+        toutes.firstOrNull { fiche -> lignes(fiche).none { it.nom == "RECURRENCE-ID" } } ?: toutes.firstOrNull()
+
+    /** La note de la tâche du fichier, telle qu'elle est écrite. Null s'il n'y a pas de tâche à faire dans ce fichier. */
+    fun note(fichier: String): String? {
+        val lignes = principale(taches(fichier)) { it } ?: return null
+        val etat = lignes.firstOrNull { it.nom == "STATUS" }?.valeur?.trim()?.uppercase()
+        if (etat == "COMPLETED" || etat == "CANCELLED" || lignes.any { it.nom == "COMPLETED" }) return null
+        return lignes.firstOrNull { it.nom == "DESCRIPTION" }?.let { texte(it.valeur) }.orEmpty()
+    }
+
+    /**
+     * Le fichier avec une nouvelle note pour sa tâche principale. Seule la ligne de la note change
+     * (et la date de dernière modification, si le fichier en a une) : tout le reste, champs inconnus
+     * compris, est rendu tel quel. Null si le fichier n'a pas de tâche.
+     */
+    fun avecNote(fichier: String, note: String, maintenant: java.time.Instant): String? {
+        val retour = if ("\r\n" in fichier) "\r\n" else "\n"
+        val physiques = fichier.split("\n").map { it.trimEnd('\r') }
+        // Les lignes logiques : chacune avec ses lignes physiques, une longue ligne étant coupée par le serveur.
+        class Logique(val debut: Int, var fin: Int, val texte: StringBuilder)
+        val logiques = mutableListOf<Logique>()
+        physiques.forEachIndexed { i, ligne ->
+            val suite = ligne.startsWith(" ") || ligne.startsWith("\t")
+            if (suite && logiques.isNotEmpty()) logiques.last().apply { fin = i + 1; texte.append(ligne.drop(1)) }
+            else logiques += Logique(i, i + 1, StringBuilder(ligne))
+        }
+        // Chaque tâche du fichier : où elle commence et finit, parmi les lignes logiques.
+        val fiches = mutableListOf<IntRange>()
+        val pile = ArrayDeque<String>()
+        var debut = -1
+        logiques.forEachIndexed { i, logique ->
+            val p = propriete(logique.texte.toString()) ?: return@forEachIndexed
+            if (p.nom == "BEGIN") {
+                pile.addLast(p.valeur.uppercase())
+                if (pile.last() == "VTODO" && pile.size == 2) debut = i
+            } else if (p.nom == "END") {
+                if (pile.lastOrNull() == "VTODO" && pile.size == 2 && debut >= 0) fiches += debut..i
+                pile.removeLastOrNull()
+            }
+        }
+        fun directes(fiche: IntRange): List<Pair<Int, Propriete>> {
+            val trouvees = mutableListOf<Pair<Int, Propriete>>()
+            var profondeur = 0
+            for (i in fiche.first + 1 until fiche.last) {
+                val p = propriete(logiques[i].texte.toString()) ?: continue
+                when {
+                    p.nom == "BEGIN" -> profondeur++
+                    p.nom == "END" -> profondeur--
+                    profondeur == 0 -> trouvees += i to p
+                }
+            }
+            return trouvees
+        }
+        val fiche = principale(fiches) { f -> directes(f).map { it.second } } ?: return null
+        val lignes = directes(fiche)
+        val anciennes = lignes.filter { it.second.nom == "DESCRIPTION" }.map { it.first }
+        val modifiee = lignes.firstOrNull { it.second.nom == "LAST-MODIFIED" }?.first
+        // Le nom de la ligne et ses réglages sont gardés ; seul le texte change.
+        val entete = anciennes.firstOrNull()?.let { logiques[it].texte.toString() }?.let { ancienne -> ancienne.substring(0, finDuNom(ancienne)) } ?: "DESCRIPTION"
+        val nouvelle = plier("$entete:" + echapper(note))
+        val sortie = mutableListOf<String>()
+        logiques.forEachIndexed { i, logique ->
+            when {
+                i == anciennes.firstOrNull() -> sortie += nouvelle
+                i in anciennes -> Unit
+                i == modifiee -> sortie += "LAST-MODIFIED:" + INSTANT.format(maintenant.atOffset(ZoneOffset.UTC)) + "Z"
+                else -> {
+                    // Sans note jusqu'ici : elle se pose juste avant la fin de la tâche.
+                    if (anciennes.isEmpty() && i == fiche.last) sortie += nouvelle
+                    sortie += physiques.subList(logique.debut, logique.fin)
+                }
+            }
+        }
+        return sortie.joinToString(retour)
+    }
+
+    /** Où finit le nom d'une ligne (réglages compris) : au premier « : » qui n'est pas entre guillemets. */
+    private fun finDuNom(ligne: String): Int {
+        var guillemets = false
+        for ((i, c) in ligne.withIndex()) {
+            if (c == '"') guillemets = !guillemets
+            if (c == ':' && !guillemets) return i
+        }
+        return ligne.length
+    }
+
+    /** L'inverse de [texte] : un texte libre, écrit comme le veut le format. */
+    fun echapper(texte: String): String = buildString {
+        for (c in texte.replace("\r\n", "\n").replace("\r", "\n")) {
+            when (c) {
+                '\\' -> append("\\\\")
+                '\n' -> append("\\n")
+                ',' -> append("\\,")
+                ';' -> append("\\;")
+                else -> append(c)
+            }
+        }
+    }
+
+    /** Coupe une longue ligne comme le veut le format : 75 octets au plus, et la suite commence par un blanc. */
+    fun plier(ligne: String): List<String> {
+        val morceaux = mutableListOf<String>()
+        val courant = StringBuilder()
+        var octets = 0
+        var i = 0
+        while (i < ligne.length) {
+            val point = ligne.codePointAt(i)
+            val lettre = String(Character.toChars(point))
+            val poids = lettre.toByteArray().size
+            if (octets + poids > 75) {
+                morceaux += courant.toString()
+                courant.clear().append(' ')
+                octets = 1
+            }
+            courant.append(lettre)
+            octets += poids
+            i += Character.charCount(point)
+        }
+        return morceaux + courant.toString()
     }
 
     private fun propriete(ligne: String): Propriete? {

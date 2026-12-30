@@ -97,7 +97,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Ecran { ACCUEIL, REGLAGES, COMPTE, MANUEL, LISTE, BOITE, TACHE, CONVERSATION, A_PROPOS }
+private enum class Ecran { ACCUEIL, REGLAGES, COMPTE, MANUEL, LISTE, BOITE, TACHE, CONVERSATION, A_PROPOS, ACCORD, CLE, CONSIGNES, BROUILLON, DEVIS }
 
 @Composable
 internal fun AppMagnumPA(
@@ -114,6 +114,7 @@ internal fun AppMagnumPA(
     /** Confie un fichier au lecteur du téléphone ; faux s'il n'y en a pas. Les essais en donnent un faux. */
     montrer: (Context, Ouvrable) -> Boolean = Importer::ouvrir,
     apercu: (Context, Uri) -> Apercu? = Importer::apercu,
+    ia: IaViewModel = viewModel(),
 ) {
     val activite = LocalActivity.current
     val contexte = LocalContext.current
@@ -121,6 +122,7 @@ internal fun AppMagnumPA(
     SideEffect {
         compte.surChangement = taches::changement
         boite.surChangement = taches::relancer
+        ia.surChangement = taches::cleChangee
     }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { taches.ouverture() }
 
@@ -133,6 +135,11 @@ internal fun AppMagnumPA(
     var ouverte by rememberSaveable { mutableStateOf<String?>(null) }
     var conversation by rememberSaveable { mutableStateOf<String?>(null) }
     var periode by remember { mutableStateOf(preferences.periode) }
+    var brouillon by rememberSaveable { mutableStateOf<String?>(null) }
+    var devis by rememberSaveable { mutableStateOf(0) }
+    var modele by remember { mutableStateOf(preferences.modele) }
+    var appelsParJour by remember { mutableStateOf(preferences.appelsParJour) }
+    var pagesParTache by remember { mutableStateOf(preferences.pagesParTache) }
     fun aller(ecran: Ecran) { pile = pile + ecran }
     fun retour() {
         // Pendant l'attente du navigateur, revenir en arrière abandonne la connexion commencée.
@@ -140,6 +147,8 @@ internal fun AppMagnumPA(
     }
     fun versCompte() { compte.ouvrir(); aller(Ecran.COMPTE) }
     fun versBoite() { boite.ouvrir(); aller(Ecran.BOITE) }
+    // Sans clé encore, on dit d'abord ce qui sortira du téléphone ; avec une clé, on va droit à son écran.
+    fun versCle() { ia.ouvrir(); aller(if (ia.enregistree) Ecran.CLE else Ecran.ACCORD) }
 
     // Un seul bandeau pour toute l'app : il reste lisible quand l'écran change sous lui.
     val bandeau = remember { SnackbarHostState() }
@@ -194,6 +203,27 @@ internal fun AppMagnumPA(
         boite.testDit()
         dire(textes.getString(R.string.compte_test_reussi))
     }
+    LaunchedEffect(ia.reussite) {
+        if (!ia.reussite) return@LaunchedEffect
+        ia.reussiteDite()
+        // La clé marche : retour d'où l'on vient, sans repasser par « Avant d'ajouter ta clé ».
+        pile = pile.dropLastWhile { it == Ecran.CLE || it == Ecran.ACCORD }
+        dire(textes.getString(R.string.cle_reussite))
+    }
+    LaunchedEffect(ia.souci) { if (ia.souci != null) bandeau.currentSnackbarData?.dismiss() }
+    LaunchedEffect(ia.effacee) {
+        if (!ia.effacee) return@LaunchedEffect
+        ia.effacementDit()
+        if (pile.last() == Ecran.CLE) retour()
+        dire(textes.getString(R.string.cle_effacee))
+    }
+    LaunchedEffect(ia.consignesDites, ia.consignesRatees) {
+        if (!ia.consignesDites && !ia.consignesRatees) return@LaunchedEffect
+        val rate = ia.consignesRatees
+        ia.consignesDitesFait()
+        if (!rate && pile.last() == Ecran.CONSIGNES) retour()
+        dire(textes.getString(if (rate) R.string.pb_stockage_texte else R.string.consignes_enregistrees))
+    }
     // Ce que le modèle des tâches a à dire, une fois : un geste fait, avec « Annuler », ou ce qui l'a empêché.
     LaunchedEffect(taches.annonce) {
         val annonce = taches.annonce ?: return@LaunchedEffect
@@ -236,6 +266,12 @@ internal fun AppMagnumPA(
                     },
                 ),
             )
+            is Annonce.Points -> dire(if (annonce.faits == 0) textes.getString(R.string.points_aucun) else textes.getQuantityString(R.plurals.points_faits, annonce.faits, annonce.faits))
+            is Annonce.Repondu -> dire(textes.getString(R.string.dit_reponse, annonce.reponse.let { if (it.length > 30) it.take(29) + "…" else it }), annuler) { taches.annuler(annonce) }
+            is Annonce.Accepte -> dire(textes.getString(R.string.dit_accepte), annuler) { taches.annuler(annonce) }
+            is Annonce.Copie -> dire(textes.getString(R.string.dit_copie), annuler) { taches.annuler(annonce) }
+            is Annonce.Retouche -> dire(textes.getString(R.string.dit_retouche, annonce.libelle), annuler) { taches.annuler(annonce) }
+            is Annonce.EchecIa -> dire(textes.getString(textes(annonce.panne).first) + ". " + textes.getString(textes(annonce.panne).second))
             is Annonce.EchecNextcloud -> dire(textes.getString(textes(annonce.panne).second, compte.liste?.nom.orEmpty()))
             is Annonce.EchecBoite -> dire(textes.getString(textes(annonce.panne).second))
         }
@@ -269,7 +305,8 @@ internal fun AppMagnumPA(
             Ecran.ACCUEIL -> EcranAccueil(
                 modele = taches, connecte = compte.serveur != null, liste = compte.liste?.nom, boite = boite.adresse != null, bandeau = bandeau,
                 onReglages = { aller(Ecran.REGLAGES) }, onCompte = ::versCompte, onListe = { aller(Ecran.LISTE) }, onBoite = ::versBoite,
-                onTache = { ouverte = it.cle; aller(Ecran.TACHE) },
+                onTache = { ouverte = it.cle; aller(Ecran.TACHE) }, onCle = ::versCle,
+                onBrouillon = { tache, b -> ouverte = tache.cle; brouillon = b.id; aller(Ecran.BROUILLON) },
             )
             Ecran.REGLAGES -> EcranReglages(
                 serveur = compte.serveur, liste = compte.liste?.nom, bandeau = bandeau,
@@ -280,6 +317,14 @@ internal fun AppMagnumPA(
                 accent = accent, onAccent = { accent = it; preferences.accent = it },
                 langue = langue, onLangue = { code -> langue = code; activite?.let { Langue.choisir(it, code) } },
                 onAPropos = { aller(Ecran.A_PROPOS) }, onRetour = ::retour,
+                ia = ReglagesIa(
+                    cle = ia.enregistree, modele = modele, consignesPerso = ia.consignes != null,
+                    modeTest = taches.modeTest, appelsParJour = appelsParJour, pagesParTache = pagesParTache, appels = taches.appels,
+                    onCle = ::versCle, onModele = { modele = it; preferences.modele = it }, onConsignes = { aller(Ecran.CONSIGNES) },
+                    onModeTest = taches::changerDeMode,
+                    onAppels = { appelsParJour = it; preferences.appelsParJour = it },
+                    onPages = { pagesParTache = it; preferences.pagesParTache = it },
+                ),
             )
             Ecran.COMPTE -> EcranCompte(compte, bandeau, onManuel = { aller(Ecran.MANUEL) }, onRetour = ::retour)
             Ecran.MANUEL -> EcranManuel(compte, bandeau, onRetour = ::retour)
@@ -291,7 +336,33 @@ internal fun AppMagnumPA(
                 if (tache == null) LaunchedEffect(Unit) { retour() } else EcranTache(
                     taches, tache, boite = boite.adresse != null, periode = periode, bandeau = bandeau,
                     onRetour = ::retour, onBoite = ::versBoite, onConversation = { conversation = it.cle; aller(Ecran.CONVERSATION) },
+                    onBrouillon = { brouillon = it.id; aller(Ecran.BROUILLON) }, onDevis = { devis = it; aller(Ecran.DEVIS) }, pages = pagesParTache,
                 )
+            }
+            Ecran.ACCORD -> EcranAccord(appelsParJour, onContinuer = { pile = pile.dropLast(1) + Ecran.CLE }, onRetour = ::retour)
+            Ecran.CLE -> EcranCle(ia, bandeau, onRetour = ::retour)
+            Ecran.CONSIGNES -> EcranConsignes(ia, bandeau, onRetour = ::retour)
+            Ecran.BROUILLON -> {
+                val cle = ouverte
+                val montre = taches.suivi[cle]?.avis?.brouillons?.firstOrNull { it.id == brouillon }
+                // Le brouillon n'existe plus (un nouveau point l'a remplacé) : retour à l'écran d'avant.
+                if (cle == null || montre == null) LaunchedEffect(Unit) { retour() } else EcranBrouillon(taches, cle, montre, bandeau, onRetour = ::retour)
+            }
+            Ecran.DEVIS -> {
+                val tache = taches.taches?.firstOrNull { it.cle == ouverte }
+                val suivi = taches.suivi[ouverte]
+                val montre = suivi?.avis?.devis?.getOrNull(devis)
+                if (tache == null || suivi == null || montre == null) LaunchedEffect(Unit) { retour() } else {
+                    // « Ouvrir le PDF » : le fichier que l'IA a lu sous ce nom, dans le dossier de la tâche ou en pièce jointe.
+                    val fichier = suivi.fichiers.firstOrNull { it.nom == montre.fichier }
+                    val jointe = taches.mails.takeIf { taches.ouverte == ouverte }.orEmpty().firstNotNullOfOrNull { mail -> mail.pieces.firstOrNull { it.nom == montre.fichier }?.let { mail to it } }
+                    val ouvrirLePdf: (() -> Unit)? = when {
+                        fichier != null -> { { taches.montrer(tache.cle, fichier) } }
+                        jointe != null -> { { taches.montrer(jointe.first, jointe.second) } }
+                        else -> null
+                    }
+                    EcranDevis(montre, taches.travail != null, bandeau, ouvrirLePdf, onRetour = ::retour)
+                }
             }
             Ecran.CONVERSATION -> {
                 val mails = taches.mails.takeIf { taches.ouverte == ouverte }.orEmpty()
@@ -302,7 +373,7 @@ internal fun AppMagnumPA(
                     onEcarter = { ouverte?.let { taches.ecarter(it, montree) }; retour() },
                 )
             }
-            Ecran.A_PROPOS -> EcranAPropos(compte.serveur, boite.adresse, onRetour = ::retour)
+            Ecran.A_PROPOS -> EcranAPropos(compte.serveur, boite.adresse, onRetour = ::retour, cle = ia.enregistree)
         }
     }
 }

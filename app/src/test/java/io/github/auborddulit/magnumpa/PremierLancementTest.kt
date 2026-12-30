@@ -102,8 +102,8 @@ class PremierLancementTest {
     @Test
     fun `sans compte, les reglages ne proposent pas encore de liste`() {
         regle.onNodeWithContentDescription("Réglages").performClick()
-        // Deux comptes restent à ajouter : le Nextcloud et la boîte mail.
-        assertEquals(2, regle.onAllNodesWithText("À ajouter").fetchSemanticsNodes().size)
+        // Trois choses restent à ajouter : le Nextcloud, la boîte mail et la clé Claude.
+        assertEquals(3, regle.onAllNodesWithText("À ajouter").fetchSemanticsNodes().size)
         regle.onNodeWithText("Liste de tâches").assertDoesNotExist()
         regle.onNodeWithText("Dossier des PDF").assertDoesNotExist()
         regle.onNodeWithText("Dossier des envoyés").assertDoesNotExist()

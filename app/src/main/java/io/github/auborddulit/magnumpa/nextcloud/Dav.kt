@@ -59,8 +59,11 @@ internal class EchecDav(val panne: Panne?, val introuvable: Boolean = false) : E
 
 internal class Reponse(val adresse: HttpUrl, val corps: String)
 
-/** La réponse à une demande sur un fichier. [octets] vaut null si le contenu dépasse la taille admise. */
-internal class Brut(val code: Int, val octets: ByteArray?)
+/**
+ * La réponse à une demande sur un fichier. [octets] vaut null si le contenu dépasse la taille admise.
+ * [etiquette] : le repère de version que le serveur donne à ce qu'il vient de renvoyer.
+ */
+internal class Brut(val code: Int, val octets: ByteArray?, val etiquette: String? = null)
 
 /**
  * Les demandes WebDAV (PROPFIND, REPORT) au Nextcloud du compte.
@@ -100,7 +103,7 @@ class Dav(private val client: OkHttpClient = clientSur(), private val agent: Str
             else -> {
                 val source = reponse.body.source()
                 source.request(max + 1)
-                Brut(reponse.code, if (source.buffer.size > max) null else source.buffer.readByteArray())
+                Brut(reponse.code, if (source.buffer.size > max) null else source.buffer.readByteArray(), reponse.header("ETag"))
             }
         }
     }
