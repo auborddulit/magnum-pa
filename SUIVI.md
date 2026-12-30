@@ -10,12 +10,17 @@
   le 30/12/2026 ([auborddulit/magnum-pa#3](https://github.com/auborddulit/magnum-pa/pull/3)),
   **pas encore essayée sur le téléphone** : l'utilisateur a répondu « je
   testerai plus tard, avance ».
-- [ ] 3. L'assistant : IA en mode test, questions et réponses, note de la tâche
-  — codée le 30/12/2026 sur la branche `claude/jolly-cerf-gdasri`, repartie de
-  `main` après la fusion de l'étape 2. **À essayer sur le téléphone.** La
-  demande de fusion n'est pas ouverte.
+- [x] 3. L'assistant : IA en mode test, questions et réponses, note de la tâche
+  — codée le 30/12/2026, fusionnée le 30/12/2026
+  ([auborddulit/magnum-pa#4](https://github.com/auborddulit/magnum-pa/pull/4)),
+  **pas encore essayée sur le téléphone** : l'utilisateur a répondu « je
+  testerai plus tard, on fusionne et on continue ».
 - [ ] 4. L'autonomie : dépôt des brouillons, passage du lundi, notification,
-  recherche sur le Web
+  recherche sur le Web — codée le 30/12/2026 sur la branche
+  `claude/jolly-cerf-gdasri`, repartie de `main`. **En attente de l'essai sur
+  le téléphone** : l'utilisateur a répondu « je testerai plus tard », puis a
+  demandé la fusion
+  ([auborddulit/magnum-pa#5](https://github.com/auborddulit/magnum-pa/pull/5)).
 
 ## Décisions prises
 - Nom : Magnum P.A. (P.A. pour *personal assistant*). Icône : une bulle de
@@ -365,6 +370,81 @@ Par Claude Code, pendant le code (bibliothèques, organisation, détails) :
   un lecteur d'écran.
 - Le presse-papiers : « Coller » la clé et « Copier » un brouillon.
 
+## Étape 4 : ce qui a été décidé
+
+Par l'utilisateur, le 30/12/2026, avant le code :
+- Le passage automatique n'appelle Claude qu'après le premier accord donné à
+  la main (« Faire le point », puis « Continuer »). Avant, il relit seulement
+  les tâches et les mails.
+- Un passage qui ne trouve rien pour l'utilisateur n'envoie aucune
+  notification. Une notification part quand une décision attend, ou quand
+  l'assistant est bloqué.
+- L'autorisation des notifications est demandée après le premier point réussi,
+  avec une phrase d'explication, une seule fois.
+- Un contact trouvé sur le Web sans adresse mail se rattache par son site (nom
+  de domaine). Aucun brouillon ne lui est préparé tant que son adresse n'est
+  pas connue.
+- Maquettes `maquettes/08-etape-4-*.png` (seize écrans) validées.
+
+Relevé dans la documentation de l'API (30/12/2026) pour la recherche sur le
+Web : l'outil existe toujours, sans réglage à activer sauf si l'organisation
+l'a coupé ; 10 dollars les 1 000 recherches, plus le texte des résultats ; un
+nombre de recherches plafonné par appel ; le nombre fait est donné dans la
+réponse ; la réponse JSON imposée reste possible, à lire dans le dernier bloc
+de texte ; un appel peut s'arrêter en pause et doit alors être repris.
+
+Décidé seul pendant le code (bibliothèques, organisation, détails) :
+- **Dépôt des brouillons.** Le dossier est celui que la boîte désigne par son
+  rôle ; sinon l'app le demande une fois, en montrant les dossiers avec leur
+  nombre de messages, et ne le devine jamais d'après son nom. Le brouillon
+  déposé porte le marqueur « brouillon », l'adresse de l'utilisateur, et pour
+  une réponse les en-têtes de la conversation. Les réglages affichent « Dossier
+  des brouillons » (maquette 7) ; « Dossier des envoyés » reste sur l'écran de
+  la boîte. Après une retouche, « Déposer » en dépose un nouveau et le dit.
+- **Passages.** WorkManager 2.12.0 (Apache 2.0), sans service permanent : la
+  permission de service au premier plan amenée par la bibliothèque est retirée.
+  Un passage sans écran fait la même chose que « Faire le point », rien de
+  plus : jamais de brouillon déposé, jamais de recherche sur le Web, aucune
+  note écrite en mode test. Un seul passage à la fois, y compris avec le
+  bouton. Après un échec passager, Android réessaie en attendant de plus en
+  plus longtemps (15 min, puis le double…), quatre fois au plus ; un blocage
+  que seul l'utilisateur peut lever (mot de passe, clé, crédit) ne se retente
+  pas. Heures proposées : 7, 9, 12, 14, 18, 20 h, et « Autre… ».
+- **Notification.** Une seule, remplacée à chaque passage, visible écran
+  verrouillé : « 2 questions · 1 brouillon ». Bloqué : « Je n'ai pas pu faire
+  le point ». Nouvelles permissions de l'app : notifications, état du réseau,
+  reprise après un redémarrage du téléphone.
+- **Recherche sur le Web.** Outil de recherche de l'API dans sa version simple
+  (`web_search_20250305`) : la version plus récente demande un second outil,
+  ce que la règle 6 interdit. Aucune position envoyée. Les consignes de
+  l'utilisateur n'entrent pas dans cet appel. Un résultat n'est gardé que si
+  sa source est une page chiffrée d'un site que le moteur a réellement rendu :
+  une source inventée est écartée. Huit contacts au plus. Une recherche qui
+  n'a pas eu lieu (pas de réseau, clé refusée…) n'est pas comptée. Une
+  recherche sans résultat ne remplace pas la précédente. Le « site » d'un
+  contact ne se rattache pas s'il est chez un grand hébergeur (réseau social,
+  annuaire) : il ramènerait les mails d'inconnus.
+- **Ajout hors maquette, demandé par le cahier des charges (« réglables ») :**
+  une fois la recherche allumée, les réglages montrent deux lignes,
+  « Recherches par jour » (3, 5, 10) et « Questions au moteur, par recherche »
+  (2, 3, 5).
+- L'analyse d'une tâche reçoit, comme avant, les adresses des contacts
+  rattachés ; elle ne reçoit rien d'autre de ce que le Web a rendu.
+
+## Étape 4 : ce qui n'a pas pu être vérifié ici
+- Rien n'a tourné sur un vrai téléphone : ni le passage lancé par Android
+  (heure réelle, économie d'énergie, redémarrage), ni la notification, ni la
+  demande d'autorisation d'Android.
+- Le dépôt d'un brouillon n'a été essayé que sur un faux serveur de mail, qui
+  n'annonce pas le rôle des dossiers : la reconnaissance du dossier Brouillons
+  par son rôle est vérifiée à part, pas de bout en bout.
+- Si la boîte enregistre le brouillon mais que sa réponse se perd, « Réessayer »
+  en dépose un second : l'app ne supprime rien, le doublon reste à effacer à
+  la main.
+- La recherche sur le Web n'a été essayée que face à un faux service : ni le
+  vrai outil, ni son prix réel, ni la qualité des résultats.
+- Les étapes 2 et 3 n'ont toujours pas été essayées sur le téléphone.
+
 ## Écarts avec le kit, signalés à l'utilisateur
 - Le kit demande un ticket et une demande de fusion par changement ; le cahier
   des charges, une demande de fusion par étape. Le cahier des charges passe avant.
@@ -377,7 +457,7 @@ Par Claude Code, pendant le code (bibliothèques, organisation, détails) :
   la case « Système » des sélecteurs. C'est à corriger dans le kit, pas ici.
 
 ## Questions en attente
-- Étapes 2 et 3 : aucune n'a encore été essayée sur le téléphone.
+- Étapes 2, 3 et 4 : aucune n'a encore été essayée sur le téléphone.
 - La règle du destinataire est stricte : si trop de brouillons deviennent
   « À qui dois-je écrire ? », la revoir avec l'utilisateur.
 - Étape 2 : les liens d'une tâche restent quand on oublie la boîte ou le compte

@@ -27,6 +27,8 @@ data class Question(val id: String, val question: String, val contexte: String, 
 data class Brouillon(
     val id: String, val mail: String, val destinataire: String, val objet: String, val texte: String,
     val regle: Boolean = false,
+    /** Quand ce texte a été déposé dans la boîte (0 : pas ce texte-là), et le dossier du dernier dépôt, même d'avant une retouche. */
+    val depose: Long = 0, val dossier: String = "",
 ) {
     override fun toString() = "Brouillon(…)"
 
@@ -35,12 +37,13 @@ data class Brouillon(
 
     internal fun versJson(): JSONObject =
         JSONObject().put("id", id).put("mail", mail).put("destinataire", destinataire).put("objet", objet).put("texte", texte).put("regle", regle)
+            .put("depose", depose).put("dossier", dossier)
 
     companion object {
         const val A_COMPLETER = "[À COMPLÉTER]"
 
         internal fun depuisJson(o: JSONObject) =
-            Brouillon(o.getString("id"), o.getString("mail"), o.getString("destinataire"), o.getString("objet"), o.getString("texte"), o.optBoolean("regle"))
+            Brouillon(o.getString("id"), o.getString("mail"), o.getString("destinataire"), o.getString("objet"), o.getString("texte"), o.optBoolean("regle"), o.optLong("depose"), o.optString("dossier"))
     }
 }
 

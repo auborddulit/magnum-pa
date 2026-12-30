@@ -8,13 +8,14 @@ Une app Android qui sert d'assistant administratif : elle part d'une liste de t�
 
 ## Ce qu'elle fait déjà
 
-Étape 3 sur 4 :
+Étape 4 sur 4, en cours d'essai :
 - tu ajoutes ton Nextcloud, tu choisis une liste de tâches, et l'app affiche les tâches à faire de cette liste. Rien n'y est créé, coché, renommé ni supprimé ;
 - tu ajoutes ta boîte mail, puis tu relies chaque tâche à une personne, une entreprise ou un mot : l'app retrouve les mails qui s'y rapportent et les montre par conversation. Elle ne fait que lire : aucun mail n'est envoyé, déplacé, supprimé ni marqué comme lu ;
 - tu ranges un PDF ou une photo dans une tâche, depuis l'app ou en le partageant depuis une app de scan. Il va dans `Assistant-IA/<tâche>/`, sur ton Nextcloud ;
-- avec ta clé Claude, « Faire le point » prépare pour chaque tâche reliée un point d'avancement, une lecture des devis, des questions avec leurs réponses à toucher et des brouillons de mail, à lire, retoucher et copier. L'app démarre en mode test : elle montre ce qu'elle écrirait dans la note de tes tâches, sans rien écrire.
-
-Le dépôt des brouillons dans ta boîte, le passage automatique et la recherche sur le Web viennent à l'étape 4.
+- avec ta clé Claude, « Faire le point » prépare pour chaque tâche reliée un point d'avancement, une lecture des devis, des questions avec leurs réponses à toucher et des brouillons de mail, à lire et retoucher. L'app démarre en mode test : elle montre ce qu'elle écrirait dans la note de tes tâches, sans rien écrire ;
+- « Déposer » met un brouillon dans le dossier Brouillons de ta boîte, seulement quand tu le touches. L'app n'envoie rien : tu relis et tu envoies depuis ton app de mail ;
+- elle repasse toute seule, le lundi vers 12 h au départ (réglable, ou seulement à la main), et peut te prévenir par une notification qui ne montre que des chiffres ;
+- à ta demande, tâche par tâche, elle cherche sur le Web des contacts professionnels. Chaque résultat est « à vérifier », avec la page d'où il vient ; rien n'est rattaché sans toi.
 
 ## Installer
 
@@ -38,20 +39,21 @@ Tant qu'aucune version n'est publiée, cette page est vide.
 
 ## Vie privée
 
-**Aujourd'hui (étape 3)**, l'app se connecte, par une liaison chiffrée et vérifiée, à :
+**Aujourd'hui (étape 4)**, l'app se connecte, par une liaison chiffrée et vérifiée, à :
 - ton Nextcloud, pour lire ta liste de tâches et pour ranger dans le dossier `Assistant-IA/` les PDF et photos que tu ajoutes toi-même. Hors du mode test, elle écrit aussi son bloc à la fin de la note de tes tâches, sans toucher à ton texte ;
-- ta boîte mail, pour retrouver les mails liés à tes tâches, en lecture seule ;
-- **l'API Claude (Anthropic), seulement si tu ajoutes ta clé**, quand tu touches « Faire le point » ou que tu réponds à une question. Pour chaque tâche reliée partent son titre, sa note, le texte de ses mails liés, ses PDF et ses photos. **Ces données sortent du téléphone, et une partie vient d'autres personnes** : tes correspondants, tes fournisseurs. Une tâche sans lien et les mails que tu as écartés ne partent pas. Pour retoucher un brouillon, seuls ce brouillon et ta demande partent.
+- ta boîte mail, pour retrouver les mails liés à tes tâches, sans rien y modifier, et pour déposer un brouillon dans le dossier Brouillons quand tu touches « Déposer ». Elle n'envoie aucun mail ;
+- **l'API Claude (Anthropic), seulement si tu ajoutes ta clé**, quand tu touches « Faire le point » ou que tu réponds à une question. Pour chaque tâche reliée partent son titre, sa note, le texte de ses mails liés, ses PDF et ses photos. **Ces données sortent du téléphone, et une partie vient d'autres personnes** : tes correspondants, tes fournisseurs. Une tâche sans lien et les mails que tu as écartés ne partent pas. Pour retoucher un brouillon, seuls ce brouillon et ta demande partent ;
+- **la recherche sur le Web, coupée au départ et seulement à ta demande** : ce que tu écris dans ta demande, le titre de la tâche et ses mots-clés partent vers l'API Claude et le moteur de recherche qu'elle utilise. Jamais la note, un mail, un fichier ni l'adresse d'un contact. L'app le dit avant la première recherche, et te montre à chaque fois ce qui partira. Elle n'ouvre aucune page elle-même.
 
 L'app le dit avant l'enregistrement de la clé, et de nouveau avant le premier envoi. Sans clé, elle affiche les tâches, les mails liés et les fichiers, sans proposition, et rien ne part vers Anthropic.
 
-Les mails liés, les liens que tu poses, les points et les brouillons sont gardés chiffrés sur le téléphone. Un PDF que tu ouvres est prêté au lecteur de ton téléphone le temps de la lecture. L'app ne demande aucune permission autre qu'Internet : la photo est prise par l'appareil photo de ton téléphone.
+Les mails liés, les liens que tu poses, les points et les brouillons sont gardés chiffrés sur le téléphone. Un PDF que tu ouvres est prêté au lecteur de ton téléphone le temps de la lecture. En plus d'Internet, l'app demande de quoi faire ses passages toute seule (savoir s'il y a du réseau, reprendre après un redémarrage) et, si tu le veux, les notifications. La photo est prise par l'appareil photo de ton téléphone.
+
+Un passage automatique ne fait rien de plus que « Faire le point » : il n'appelle Claude qu'après ton premier accord, ne dépose aucun brouillon et ne lance aucune recherche sur le Web. La notification ne montre que des chiffres, jamais un nom ni un objet de mail.
 
 Pour te connecter à Nextcloud, elle ouvre la page de ton Nextcloud dans ton navigateur : le mot de passe de ton compte n'entre jamais dans l'app. Nextcloud lui remet un mot de passe d'application, que tu peux retirer quand tu veux (Paramètres, Sécurité, « Appareils et sessions », ligne « Magnum P.A. »). Ce mot de passe d'application, celui de ta boîte mail, ta clé Claude, tes consignes et tout ce qui est gardé sur le téléphone sont chiffrés, et ne font partie d'aucune sauvegarde.
 
 La clé Claude est stockée sur le téléphone : c'est acceptable pour un usage personnel, pas pour une application distribuée à d'autres.
-
-**Ensuite (étape 4)**, à ta demande seulement, une recherche sur le Web : ta demande, le titre de la tâche et ses mots-clés partiront vers l'API Claude et le moteur de recherche qu'elle utilise.
 
 ## Licence
 

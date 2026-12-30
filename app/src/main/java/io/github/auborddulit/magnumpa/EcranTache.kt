@@ -75,6 +75,8 @@ fun EcranTache(
     modele: TachesViewModel, tache: Tache, boite: Boolean, periode: Int, bandeau: SnackbarHostState,
     onRetour: () -> Unit, onBoite: () -> Unit, onConversation: (Conversation) -> Unit,
     onBrouillon: (Brouillon) -> Unit = {}, onDevis: (Int) -> Unit = {}, pages: Int = Preferences.PAGES,
+    /** « Chercher sur le Web », et la page d'où vient un contact trouvé, à ouvrir dans le navigateur. */
+    onChercher: () -> Unit = {}, onSource: (String) -> Unit = {},
 ) {
     val c = Kit.couleurs
     val contexte = LocalContext.current
@@ -160,6 +162,7 @@ fun EcranTache(
                                 CarteBrouillon(
                                     null, brouillon, null, onLire = { onBrouillon(brouillon) },
                                     onCopier = { if (copier(contexte, brouillon)) modele.copie(tache.cle, brouillon.id) else modele.dire(Raison.TELEPHONE) },
+                                    onDeposer = if (boite) { { modele.deposer(tache.cle, brouillon.id) } } else null, occupe = modele.enDepot != null,
                                 )
                             }
                         }
@@ -188,7 +191,14 @@ fun EcranTache(
                                 if (i > 0) Separateur()
                                 LigneReglage(
                                     brouillon.objet.ifBlank { titreDe(brouillon) },
-                                    sousTitre = stringResource(if (brouillon.regle) R.string.brouillon_copie_pour else R.string.brouillon_pour, brouillon.destinataire),
+                                    sousTitre = stringResource(
+                                        when {
+                                            brouillon.depose > 0 -> R.string.brouillon_depose_pour
+                                            brouillon.regle -> R.string.brouillon_copie_pour
+                                            else -> R.string.brouillon_pour
+                                        },
+                                        brouillon.destinataire,
+                                    ),
                                     onClick = { onBrouillon(brouillon) },
                                 )
                             }
@@ -288,6 +298,11 @@ fun EcranTache(
                             }
                         }
                         if (!suivi.liens.aQuelquUn) Aide(stringResource(R.string.rattacher_aide), Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp))
+                    }
+
+                    // La recherche de contacts demande une clé Claude ; ce qu'elle a déjà trouvé reste affiché.
+                    if (modele.cleIa || suivi.recherche != null) {
+                        SectionWeb(suivi.recherche, suivi.liens, onChercher, onRattacher = { modele.rattacher(tache.cle, it) }, onSource = onSource)
                     }
 
                     TitreSection(stringResource(R.string.pdf_et_photos))

@@ -3,14 +3,17 @@ package io.github.auborddulit.magnumpa
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
@@ -18,11 +21,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -57,20 +62,24 @@ fun copier(contexte: Context, brouillon: Brouillon): Boolean = try {
 
 /**
  * Un brouillon, à lire en entier : à qui, l'objet, le texte avec ses repères [À COMPLÉTER], puis les
- * retouches à toucher et « Copier le texte ». L'app n'envoie rien.
- * Maquettes : maquettes/07-etape-3-c-*.png, écran 9 ; maquettes/07-etape-3-e-*.png, écrans 17 et 18.
+ * retouches à toucher, « Déposer dans Brouillons » et « Copier le texte ». L'app n'envoie rien.
+ * [boite] : une boîte mail est réglée ; sans elle, il ne reste que « Copier le texte ».
+ * Maquettes : maquettes/08-etape-4-a-*.png, écrans 2 et 3 ; maquettes/08-etape-4-d-*.png, écran 15.
  */
 @Composable
-fun EcranBrouillon(modele: TachesViewModel, tache: String, brouillon: Brouillon, bandeau: SnackbarHostState, onRetour: () -> Unit) {
+fun EcranBrouillon(modele: TachesViewModel, tache: String, brouillon: Brouillon, boite: Boolean, bandeau: SnackbarHostState, onRetour: () -> Unit) {
     val c = Kit.couleurs
     val contexte = LocalContext.current
     var autre by rememberSaveable { mutableStateOf(false) }
-    val enCours = modele.enRetouche != null
+    val enDepot = modele.enDepot != null
+    val enCours = modele.enRetouche != null || enDepot
+    val rate = modele.depotsRates[brouillon.id]
+    val copier = { if (copier(contexte, brouillon)) modele.copie(tache, brouillon.id) else modele.dire(Raison.TELEPHONE) }
     Scaffold(snackbarHost = { Bandeau(bandeau) }) { marges ->
         Column(Modifier.fillMaxSize().padding(marges)) {
             EnTeteSecondaire(titreDe(brouillon), onRetour)
             if (enCours) {
-                val dit = stringResource(R.string.retouche_en_cours)
+                val dit = stringResource(if (enDepot) R.string.depot_en_cours else R.string.retouche_en_cours)
                 LinearProgressIndicator(Modifier.fillMaxWidth().semantics { contentDescription = dit }, color = c.accent, trackColor = c.separateur)
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
@@ -78,6 +87,18 @@ fun EcranBrouillon(modele: TachesViewModel, tache: String, brouillon: Brouillon,
                     LigneValeur(stringResource(R.string.brouillon_a), brouillon.destinataire)
                     Separateur()
                     LigneValeur(stringResource(R.string.brouillon_objet), brouillon.objet.ifBlank { stringResource(R.string.mail_sans_objet) })
+                }
+                if (brouillon.depose > 0) {
+                    // Où il est, et ce qu'il reste à faire : l'envoyer soi-même.
+                    Text(
+                        stringResource(R.string.depose_le, quandLu(contexte, brouillon.depose).let { if (it.startsWith("à ") || it.startsWith("at ")) stringResource(R.string.depose_aujourdhui, it) else it }, brouillon.dossier),
+                        style = MaterialTheme.typography.bodyMedium, color = c.texteAccentDoux,
+                        modifier = Modifier.padding(top = 10.dp).fillMaxWidth().background(c.accentDoux, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+                    )
+                } else if (rate != null) {
+                    Encadre(
+                        stringResource(R.string.depot_rate), stringResource(textes(rate).second), stringResource(R.string.depot_rien_ecrit), Modifier.padding(top = 10.dp),
+                    ) { PetitBouton(stringResource(R.string.reessayer), { modele.deposer(tache, brouillon.id) }, actif = !enCours) }
                 }
                 Carte(Modifier.padding(top = 10.dp)) {
                     SelectionContainer {
@@ -104,13 +125,20 @@ fun EcranBrouillon(modele: TachesViewModel, tache: String, brouillon: Brouillon,
                     Aide(stringResource(R.string.retouche_compte), Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp))
                 }
 
-                BoutonPrincipal(
-                    stringResource(R.string.copier_le_texte),
-                    { if (copier(contexte, brouillon)) modele.copie(tache, brouillon.id) else modele.dire(Raison.TELEPHONE) },
-                    Modifier.padding(top = 24.dp),
-                )
+                if (brouillon.depose > 0) {
+                    Aide(stringResource(R.string.depose_retouche), Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp))
+                    return@Column
+                }
+                if (boite) {
+                    BoutonPrincipal(stringResource(R.string.deposer_dans), { if (!enCours) modele.deposer(tache, brouillon.id) }, Modifier.padding(top = 24.dp))
+                    TextButton(copier, Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp).heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.copier_le_texte), color = c.accent)
+                    }
+                } else {
+                    BoutonPrincipal(stringResource(R.string.copier_le_texte), copier, Modifier.padding(top = 24.dp))
+                }
                 Text(
-                    stringResource(R.string.brouillon_rien_envoye), style = MaterialTheme.typography.bodySmall, color = c.texteSecondaire,
+                    stringResource(if (boite) R.string.brouillon_rien_envoye else R.string.brouillon_a_coller), style = MaterialTheme.typography.bodySmall, color = c.texteSecondaire,
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 12.dp),
                 )
             }

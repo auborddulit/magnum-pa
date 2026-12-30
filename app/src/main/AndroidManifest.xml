@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Se connecter au Nextcloud et à la boîte mail réglés par l'utilisateur. Aucune autre permission : la photo est prise par l'appareil photo du téléphone. -->
+    <!-- Se connecter au Nextcloud et à la boîte mail réglés par l'utilisateur. La photo est prise par l'appareil photo du téléphone. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- La notification d'un passage, avec des chiffres seulement. Android demande l'accord de l'utilisateur. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Reprendre les passages prévus après un redémarrage du téléphone. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Amenée par la bibliothèque des passages pour un service permanent, que l'app n'a pas. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
 
     <!-- allowBackup="false" : rien ne part dans les sauvegardes du téléphone (règle 8). -->
     <application

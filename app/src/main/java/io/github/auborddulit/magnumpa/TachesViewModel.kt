@@ -11,15 +11,20 @@ import io.github.auborddulit.magnumpa.coffre.CoffreFort
 import io.github.auborddulit.magnumpa.ia.Assistant
 import io.github.auborddulit.magnumpa.ia.Brouillon
 import io.github.auborddulit.magnumpa.ia.Issue
+import io.github.auborddulit.magnumpa.ia.Depot
+import io.github.auborddulit.magnumpa.ia.ContactWeb
+import io.github.auborddulit.magnumpa.ia.Cherche
 import io.github.auborddulit.magnumpa.ia.PanneIa
 import io.github.auborddulit.magnumpa.liens.Conversation
 import io.github.auborddulit.magnumpa.liens.Lien
 import io.github.auborddulit.magnumpa.mail.Mail
+import io.github.auborddulit.magnumpa.mail.DossierVu
 import io.github.auborddulit.magnumpa.mail.PanneMail
 import io.github.auborddulit.magnumpa.mail.Piece
 import io.github.auborddulit.magnumpa.mail.Releve
 import io.github.auborddulit.magnumpa.nextcloud.Fichier
 import io.github.auborddulit.magnumpa.nextcloud.Panne
+import io.github.auborddulit.magnumpa.passage.Verrou
 import io.github.auborddulit.magnumpa.nextcloud.Resultat
 import io.github.auborddulit.magnumpa.taches.Bilan
 import io.github.auborddulit.magnumpa.taches.Enquete
@@ -35,6 +40,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -61,7 +67,13 @@ sealed interface Annonce {
     /** Un brouillon réécrit ; [avant] permet de revenir en arrière. */
     data class Retouche(val tache: String, val avant: Brouillon, val libelle: String) : Annonce
     data class EchecIa(val panne: PanneIa) : Annonce
-    data class Relie(val tache: String, val lien: Lien) : Annonce
+    /** Un brouillon vient d'être déposé dans la boîte. Ce geste ne s'annule pas : l'app ne supprime rien. */
+    data class Depose(val dossier: String, val boite: String, val encore: Boolean) : Annonce
+    data class EchecDepot(val panne: PanneMail?) : Annonce
+    /** [web] : le lien vient d'un contact trouvé sur le Web, que l'utilisateur vient de rattacher. */
+    data class Relie(val tache: String, val lien: Lien, val web: Boolean = false) : Annonce
+    /** Une recherche sur le Web a trouvé des contacts : ils sont sur l'écran de la tâche, à vérifier. */
+    data class Trouves(val contacts: Int) : Annonce
     data class Delie(val tache: String, val lien: Lien) : Annonce
     /** Une conversation écartée ; [avant] permet de revenir en arrière. */
     data class Ecartee(val tache: String, val avant: Suivi) : Annonce
@@ -69,9 +81,14 @@ sealed interface Annonce {
     data class Echec(val raison: Raison) : Annonce
     data class EchecNextcloud(val panne: Panne) : Annonce
     data class EchecBoite(val panne: PanneMail) : Annonce
+    /** Un passage automatique est en train de se faire : « Faire le point » attendra qu'il ait fini. */
+    data object Occupe : Annonce
 }
 
 /** Ce que le premier « Faire le point » annonce avant d'envoyer quoi que ce soit : les tâches qui partent, et celles qui restent. */
+/** Un dépôt qui attend que l'utilisateur montre le dossier des brouillons. */
+class DossierAChoisir(val tache: String, val brouillon: String, val dossiers: List<DossierVu>)
+
 class Depart(val partantes: List<Tache>, val sansLien: List<String>)
 
 /** Les tâches de la liste suivie, ce que l'app sait de chacune, et les gestes de l'utilisateur sur elles. */
@@ -90,6 +107,8 @@ class TachesViewModel(
     private val preferences: Preferences = Preferences(application),
     /** Le temps laissé à « Annuler », dans le bandeau, avant de rappeler l'IA ou d'écrire dans la note. */
     private val patience: suspend () -> Unit = { delay(11_000) },
+    /** Un seul passage à la fois, y compris avec ceux qu'Android lance tout seul. */
+    private val verrou: Verrou = Verrou(),
 ) : AndroidViewModel(application) {
 
     /** Celui qu'Android utilise ; l'autre sert aux essais. */
@@ -100,7 +119,13 @@ class TachesViewModel(
         Dispatchers.IO,
         { Suivis.duTelephone(application) },
         { Enquete(CoffreFort(application), Suivis.duTelephone(application), periode = { Preferences(application).periode }) },
+        verrou = Verrou.commun,
     )
+
+    init {
+        // Un passage vient de se faire sans écran, app ouverte : on montre ce qu'il a trouvé.
+        viewModelScope.launch { verrou.faits.drop(1).collect { passer(annoncer = false) } }
+    }
 
     /** Null tant que la liste n'a jamais été lue. */
     var taches: List<Tache>? by mutableStateOf(null)
@@ -170,6 +195,17 @@ class TachesViewModel(
     /** Les appels à l'IA déjà faits aujourd'hui. */
     var appels by mutableStateOf(0)
         private set
+    /** Les recherches sur le Web déjà faites aujourd'hui. */
+    var recherches by mutableStateOf(0)
+        private set
+    /** La tâche pour laquelle une recherche sur le Web est en cours. */
+    var enRechercheWeb: String? by mutableStateOf(null)
+        private set
+    /** La dernière recherche n'a rien trouvé de sûr, ou n'a pas pu se faire. */
+    var rienTrouve by mutableStateOf(false)
+        private set
+    var panneRecherche: PanneIa? by mutableStateOf(null)
+        private set
     /** Le brouillon en cours de réécriture. */
     var enRetouche: String? by mutableStateOf(null)
         private set
@@ -218,15 +254,19 @@ class TachesViewModel(
 
     private suspend fun lireLesReglages() {
         modeTest = preferences.modeTest
-        val (cle, faits) = withContext(fond) { assistant().let { (it.cle() != null) to it.appelsDuJour() } }
+        val (cle, faits, cherchees) = withContext(fond) { assistant().let { Triple(it.cle() != null, it.appelsDuJour(), it.recherchesDuJour()) } }
         cleIa = cle
         appels = faits
+        recherches = cherchees
         if (!cle) { panneIa = null; rates = emptyMap() }
+        // Ce qui a bloqué le dernier passage fait sans écran : l'accueil dit quoi faire.
+        else if (panneIa == null) panneIa = preferences.blocage?.let { nom -> PanneIa.entries.firstOrNull { it.name == nom } }
     }
 
     /** La clé vient d'être changée : la panne affichée n'a plus cours. */
     fun cleChangee() {
         panneIa = null
+        preferences.blocage = null
         rafraichirIa()
     }
 
@@ -246,8 +286,24 @@ class TachesViewModel(
 
     private fun passer(annoncer: Boolean) {
         if (enCours) return
+        if (!verrou.prendre()) {
+            if (annoncer) annonce = Annonce.Occupe
+            return
+        }
         enCours = true
         viewModelScope.launch {
+            try {
+                passage(annoncer)
+            } finally {
+                verrou.rendre()
+                avancement = null
+                enCours = false
+            }
+        }
+    }
+
+    private suspend fun passage(annoncer: Boolean) {
+        run {
             if (!charge) {
                 // D'abord ce qui est déjà sur le téléphone : l'accueil ne reste pas vide sans réseau.
                 val (gardees, quand) = withContext(fond) { tournee().let { t -> (if (t.liste() != null) stock().taches() else null) to t.derniereLecture() } }
@@ -269,8 +325,6 @@ class TachesViewModel(
                 }
                 is Bilan.Rate -> panne = bilan.panne
             }
-            avancement = null
-            enCours = false
         }
     }
 
@@ -320,14 +374,19 @@ class TachesViewModel(
         val prevu = depart ?: return
         depart = null
         if (enCours) return
+        if (!verrou.prendre()) { annonce = Annonce.Occupe; return }
         preferences.annonceFaite = true
         enCours = true
         viewModelScope.launch {
-            val faits = pointer(prevu.partantes)
-            synchroniser(taches.orEmpty() - prevu.partantes.toSet())
-            annonce = Annonce.Points(faits)
-            avancement = null
-            enCours = false
+            try {
+                val faits = pointer(prevu.partantes)
+                synchroniser(taches.orEmpty() - prevu.partantes.toSet())
+                annonce = Annonce.Points(faits)
+            } finally {
+                verrou.rendre()
+                avancement = null
+                enCours = false
+            }
         }
     }
 
@@ -337,7 +396,7 @@ class TachesViewModel(
     /** Fait le point des tâches données, l'une après l'autre. Une panne qui les touche toutes arrête la série. */
     private suspend fun pointer(aFaire: List<Tache>): Int {
         var faits = 0
-        if (aFaire.isNotEmpty()) panneIa = null
+        if (aFaire.isNotEmpty()) { panneIa = null; preferences.blocage = null }
         for ((i, tache) in aFaire.withIndex()) {
             if (aFaire.size > 1) avancement = i + 1 to aFaire.size
             enPoint = enPoint + tache.cle
@@ -411,6 +470,73 @@ class TachesViewModel(
                 annonce = Annonce.Copie(cle, brouillon)
             }
         }
+    }
+
+    /** Le brouillon en train d'être déposé. */
+    var enDepot by mutableStateOf<String?>(null)
+        private set
+    /** Le serveur ne dit pas où vont les brouillons : l'utilisateur montre le dossier, une fois. */
+    var dossierAChoisir by mutableStateOf<DossierAChoisir?>(null)
+        private set
+    /** Le dernier dépôt raté, par brouillon : l'écran dit pourquoi et propose de réessayer. */
+    var depotsRates by mutableStateOf<Map<String, PanneMail>>(emptyMap())
+        private set
+
+    fun laisserLeDossier() { dossierAChoisir = null }
+
+    /**
+     * « Déposer » : met le brouillon dans le dossier des brouillons de la boîte, et rien d'autre.
+     * Toujours à la demande de l'utilisateur, jamais d'office ; permis en mode test.
+     */
+    fun deposer(cle: String, brouillon: String, dossier: String? = null) {
+        if (enDepot != null) return
+        enDepot = brouillon
+        dossierAChoisir = null
+        viewModelScope.launch {
+            val issue = withContext(fond) { assistant().deposer(cle, brouillon, dossier) }
+            suivi = suivi + (cle to withContext(fond) { suivis().lire(cle) })
+            when (issue) {
+                is Depot.Fait -> { depotsRates = depotsRates - brouillon; annonce = Annonce.Depose(issue.dossier, issue.boite, issue.encore) }
+                is Depot.AChoisir -> dossierAChoisir = DossierAChoisir(cle, brouillon, issue.dossiers)
+                is Depot.Rate -> { depotsRates = depotsRates + (brouillon to issue.panne); annonce = Annonce.EchecDepot(issue.panne) }
+                Depot.Refuse -> annonce = Annonce.EchecDepot(null)
+            }
+            enDepot = null
+        }
+    }
+
+    /**
+     * « Chercher » : une recherche de contacts sur le Web pour cette tâche. Toujours à la demande de
+     * l'utilisateur, après son accord, jamais pendant un passage. Rien n'est rattaché d'office.
+     */
+    fun chercherSurLeWeb(cle: String, demande: String) {
+        val tache = taches?.firstOrNull { it.cle == cle } ?: return
+        if (enRechercheWeb != null) return
+        enRechercheWeb = cle
+        rienTrouve = false
+        panneRecherche = null
+        viewModelScope.launch {
+            val issue = withContext(fond) { assistant().chercher(tache, demande) }
+            recherches = withContext(fond) { assistant().recherchesDuJour() }
+            when (issue) {
+                is Cherche.Fait -> if (issue.trouvaille.contacts.isEmpty()) rienTrouve = true else {
+                    suivi = suivi + (cle to withContext(fond) { suivis().lire(cle) })
+                    annonce = Annonce.Trouves(issue.trouvaille.contacts.size)
+                }
+                is Cherche.Rate -> panneRecherche = issue.panne
+                Cherche.Refuse -> Unit
+            }
+            enRechercheWeb = null
+        }
+    }
+
+    /** L'écran de la recherche est quitté, ou la demande change : ce que la dernière a dit ne s'affiche plus. */
+    fun oublierLaRecherche() { rienTrouve = false; panneRecherche = null }
+
+    /** « Rattacher » un contact trouvé sur le Web : son adresse, sinon son site, rejoint les liens de la tâche. */
+    fun rattacher(cle: String, contact: ContactWeb) {
+        val lien = contact.lien ?: return
+        changerLiens(cle, Annonce.Relie(cle, lien, web = true)) { it.copy(liens = it.liens + lien) }
     }
 
     /** Réécrit un brouillon : « Plus court », « Plus ferme »… Compte comme un appel à l'IA. */

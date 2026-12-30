@@ -7,6 +7,7 @@ import io.github.auborddulit.magnumpa.liens.Lien
 import io.github.auborddulit.magnumpa.liens.Liens
 import io.github.auborddulit.magnumpa.mail.FauxServeurMail
 import io.github.auborddulit.magnumpa.mail.Jointe
+import io.github.auborddulit.magnumpa.mail.PanneMail
 import io.github.auborddulit.magnumpa.nextcloud.Dav
 import io.github.auborddulit.magnumpa.nextcloud.FauxNextcloud
 import io.github.auborddulit.magnumpa.nextcloud.Fichiers
@@ -427,6 +428,86 @@ class AssistantTest {
         assertEquals(Issue.Rate(PanneIa.REPONSE_INVALIDE), assistant.retoucher(toiture.cle, brouillon.id, "Plus ferme"))
         assertEquals(retouche, avis()!!.brouillons.single())
         assertEquals(Issue.PasPrete, assistant.retoucher(toiture.cle, "b9", "Plus ferme"))
+    }
+
+    /** Un brouillon prêt, qui répond au devis du couvreur. */
+    private fun brouillonPret(): Brouillon {
+        dossierToiture()
+        claude.file += FauxClaude.message(FauxClaude.point(brouillons = listOf(FauxClaude.brouillon("m2", "contact@couverture.example", "Re: Demande de devis toiture", "Bonjour,\n\nMerci pour votre devis.\n\nCordialement,"))))
+        assertEquals(Issue.Fait, assistant.point(toiture))
+        boite.demandes.clear()
+        return avis()!!.brouillons.single()
+    }
+
+    @Test fun `déposer ajoute le brouillon dans le dossier montré, rattaché à sa conversation, sans rien envoyer ni remplacer`() {
+        val brouillon = brouillonPret()
+        boite.dossier("Drafts")
+        assertTrue(preferences.modeTest) // le dépôt est un geste de l'utilisateur : permis en mode test
+        // Ce serveur ne dit pas quel dossier sert aux brouillons : l'app ne devine pas, elle demande.
+        val demande = assistant.deposer(toiture.cle, brouillon.id) as Depot.AChoisir
+        assertEquals(setOf("Drafts" to 0, "Sent" to 1), demande.dossiers.map { it.nom to it.messages }.toSet())
+        assertEquals(0, boite.combien("Drafts"))
+        assertFalse(avis()!!.brouillons.single().regle)
+
+        heure += 60_000
+        assertEquals(Depot.Fait("Drafts", FauxServeurMail.ADRESSE), assistant.deposer(toiture.cle, brouillon.id, "Drafts"))
+        val (lettre, marque) = boite.contenu("Drafts").single()
+        assertTrue(marque)
+        assertEquals(FauxServeurMail.ADRESSE, lettre.getHeader("From").single())
+        assertEquals("contact@couverture.example", lettre.getHeader("To").single())
+        assertNull(lettre.getHeader("Cc")); assertNull(lettre.getHeader("Bcc"))
+        assertEquals("Re: Demande de devis toiture", lettre.subject)
+        assertEquals("Bonjour,\r\n\r\nMerci pour votre devis.\r\n\r\nCordialement,", (lettre.content as String).trimEnd())
+        // Le brouillon répond au devis reçu, qui répondait lui-même à la demande.
+        assertEquals("<essai-2@exemple.fr>", lettre.getHeader("In-Reply-To").single())
+        assertEquals("<essai-1@exemple.fr> <essai-2@exemple.fr>", lettre.getHeader("References").single())
+        assertTrue(lettre.messageID.endsWith("@exemple.fr>"))
+        // Rien d'autre n'a bougé : aucun dossier ouvert en écriture, aucune marque posée, rien de supprimé.
+        val commandes = boite.commandes()
+        assertTrue("APPEND" in commandes)
+        assertEquals(emptySet<String>(), commandes intersect setOf("SELECT", "STORE", "UID STORE", "COPY", "UID COPY", "MOVE", "UID MOVE", "EXPUNGE", "UID EXPUNGE", "DELETE", "CREATE", "RENAME"))
+        assertFalse(boite.marques())
+        assertEquals(1, boite.combien("INBOX")); assertEquals(1, boite.combien("Sent"))
+        val depose = avis()!!.brouillons.single()
+        assertEquals(brouillon.copy(regle = true, depose = heure, dossier = "Drafts"), depose)
+
+        // Le dossier montré est retenu. Une retouche rend le brouillon de nouveau prêt ; le déposer en ajoute un, sans toucher au premier.
+        claude.file += FauxClaude.message("""{"objet":"","texte":"Bonjour,\n\nMerci.\n\nCordialement,"}""")
+        assertEquals(Issue.Fait, assistant.retoucher(toiture.cle, brouillon.id, "Plus court"))
+        assertEquals(brouillon.copy(texte = "Bonjour,\n\nMerci.\n\nCordialement,", dossier = "Drafts"), avis()!!.brouillons.single())
+        assertEquals(Depot.Fait("Drafts", FauxServeurMail.ADRESSE, encore = true), assistant.deposer(toiture.cle, brouillon.id))
+        assertEquals(2, boite.combien("Drafts"))
+        assertTrue("Merci pour votre devis." in (boite.contenu("Drafts").first().first.content as String))
+    }
+
+    @Test fun `un brouillon dont le destinataire n'est plus permis n'est pas déposé`() {
+        dossierToiture()
+        claude.file += FauxClaude.message(FauxClaude.point(brouillons = listOf(FauxClaude.brouillon("", "contact@couverture.example", "Relance"))))
+        assertEquals(Issue.Fait, assistant.point(toiture))
+        val brouillon = avis()!!.brouillons.single()
+        boite.dossier("Drafts")
+        // L'utilisateur a retiré ce contact depuis : le brouillon ne répond à aucun mail, il n'a plus de destinataire permis.
+        suivis.changer(toiture.cle) { it.copy(liens = Liens(mots = setOf("toiture"))) }
+        boite.demandes.clear()
+        assertEquals(Depot.Refuse, assistant.deposer(toiture.cle, brouillon.id, "Drafts"))
+        assertEquals(Depot.Refuse, assistant.deposer(toiture.cle, "b9", "Drafts"))
+        assertEquals(0, boite.combien("Drafts"))
+        assertEquals(emptySet<String>(), boite.commandes())
+    }
+
+    @Test fun `la boîte ne répond pas, rien n'est déposé et le brouillon reste prêt`() {
+        val brouillon = brouillonPret()
+        boite.dossier("Drafts")
+        coffre.ecrire(CoffreFort.BOITE, boite.compte(motDePasse = "autre").versTexte())
+        assertEquals(Depot.Rate(PanneMail.IDENTIFIANTS_REFUSES), assistant.deposer(toiture.cle, brouillon.id, "Drafts"))
+        assertEquals(brouillon, avis()!!.brouillons.single())
+        assertEquals(0, boite.combien("Drafts"))
+        // Un dossier qui n'existe plus : l'app n'en crée pas, elle redemande.
+        coffre.ecrire(CoffreFort.BOITE, boite.compte().versTexte())
+        assertTrue(assistant.deposer(toiture.cle, brouillon.id, "Parti") is Depot.AChoisir)
+        assertEquals(null, assistant.brouillons().nom)
+        coffre.effacer(CoffreFort.BOITE)
+        assertEquals(Depot.Refuse, assistant.deposer(toiture.cle, brouillon.id, "Drafts"))
     }
 
     @Test fun `sur un nouveau téléphone, les liens recopiés dans la note sont repris, une seule fois`() {

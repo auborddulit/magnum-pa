@@ -358,7 +358,9 @@ class ParcoursEtape2Test {
         regle.onNodeWithText("Assistant-IA").assertIsDisplayed()
         regle.onNodeWithText("Je n'écris nulle part ailleurs dans tes fichiers.", substring = true).assertIsDisplayed()
         regle.onNodeWithText(FauxServeurMail.ADRESSE).assertExists()
-        regle.onNodeWithText("Sent").assertExists()
+        // Depuis l'étape 4, les réglages montrent le dossier des brouillons ; celui des envoyés reste sur l'écran de la boîte.
+        regle.onNodeWithText("Dossier des brouillons").assertExists()
+        regle.onNodeWithText("Dossier des envoyés").assertDoesNotExist()
         regle.onNodeWithText("Période de recherche").performScrollTo().performClick()
         // « 90 jours » est écrit dans la ligne des réglages et, coché, dans le panneau.
         regle.onNode(hasText("90 jours") and isSelectable()).assertIsSelected()
@@ -378,8 +380,11 @@ class ParcoursEtape2Test {
         suivis.changer(cle) { it.copy(liens = Liens(mots = setOf("toiture"))) }
         lancer()
         regle.onNodeWithContentDescription("Réglages").performClick()
-        regle.onNodeWithText("Dossier des envoyés").performScrollTo().performClick()
+        regle.onNodeWithText("Dossier des brouillons").performScrollTo().performClick()
         regle.onNodeWithText("Connectée").assertIsDisplayed()
+        // L'écran de la boîte garde les deux dossiers : celui des envoyés, trouvé, et celui des brouillons.
+        regle.onNodeWithText("Dossier des envoyés").assertExists()
+        regle.onNodeWithText("Sent").assertExists()
         regle.onNodeWithText("Tester la connexion").performScrollTo().performClick()
         regle.onNodeWithText("Connexion réussie").assertIsDisplayed()
         regle.onNodeWithText("Oublier cette boîte").performScrollTo().performClick()

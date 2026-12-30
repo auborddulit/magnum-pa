@@ -148,8 +148,10 @@ private fun BoiteConnectee(modele: BoiteViewModel, bandeau: SnackbarHostState, o
     val c = Kit.couleurs
     var confirmer by rememberSaveable { mutableStateOf(false) }
     var choisir by rememberSaveable { mutableStateOf(false) }
+    var choisirBrouillons by rememberSaveable { mutableStateOf(false) }
     val souci = modele.souci
     val envoyes = modele.envoyes
+    val brouillons = modele.brouillons
     val dossiers = modele.dossiers
     Cadre(stringResource(R.string.boite_titre), bandeau, onRetour, souci) {
         TitreSection(stringResource(R.string.boite_connectee))
@@ -169,6 +171,11 @@ private fun BoiteConnectee(modele: BoiteViewModel, bandeau: SnackbarHostState, o
                 // Les dossiers de la boîte sont lus au premier besoin ; le panneau s'ouvre dès qu'ils sont là.
                 onClick = { choisir = true; modele.chercherLesDossiers() },
             )
+            Separateur()
+            LigneValeur(
+                stringResource(R.string.boite_brouillons), brouillons.nom ?: stringResource(R.string.a_choisir),
+                onClick = { choisirBrouillons = true; modele.chercherLesDossiers() },
+            )
         }
         Aide(
             stringResource(
@@ -180,10 +187,14 @@ private fun BoiteConnectee(modele: BoiteViewModel, bandeau: SnackbarHostState, o
             ),
             Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp),
         )
+        Aide(
+            stringResource(if (brouillons.nom == null) R.string.boite_brouillons_manque else R.string.boite_brouillons_aide),
+            Modifier.padding(start = 10.dp, end = 10.dp, top = 6.dp),
+        )
         if (souci != null) EncadreSouci(souci, stringResource(R.string.boite_garde), connectee = true)
         PetitBouton(
             stringResource(if (modele.enCours) R.string.compte_en_cours else R.string.compte_tester_connexion),
-            onClick = { choisir = false; modele.tester() }, actif = !modele.enCours,
+            onClick = { choisir = false; choisirBrouillons = false; modele.tester() }, actif = !modele.enCours,
             modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 20.dp),
         )
         TextButton(
@@ -193,7 +204,15 @@ private fun BoiteConnectee(modele: BoiteViewModel, bandeau: SnackbarHostState, o
     }
 
     // La lecture des dossiers a raté : l'encadré le dit, le panneau ne s'ouvre pas.
-    LaunchedEffect(souci) { if (souci != null) choisir = false }
+    LaunchedEffect(souci) { if (souci != null) { choisir = false; choisirBrouillons = false } }
+    if (choisirBrouillons && dossiers != null) {
+        Panneau(
+            stringResource(R.string.ou_ranger), stringResource(R.string.boite_brouillons_question),
+            dossiers.map { nom -> Choix(nom, choisi = nom == brouillons.nom) { modele.choisirBrouillons(nom) } },
+            note = stringResource(if (dossiers.isEmpty()) R.string.boite_envoyes_aucun else R.string.ou_ranger_note),
+            onFermer = { choisirBrouillons = false },
+        )
+    }
     if (choisir && dossiers != null) {
         Panneau(
             stringResource(R.string.boite_envoyes), stringResource(R.string.boite_envoyes_question),

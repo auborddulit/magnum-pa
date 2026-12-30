@@ -76,6 +76,8 @@ fun EcranAccueil(
     modele: TachesViewModel, connecte: Boolean, liste: String?, boite: Boolean, bandeau: SnackbarHostState,
     onReglages: () -> Unit, onCompte: () -> Unit, onListe: () -> Unit, onBoite: () -> Unit, onTache: (Tache) -> Unit,
     onCle: () -> Unit = {}, onBrouillon: (Tache, Brouillon) -> Unit = { _, _ -> },
+    /** « Prochain passage lundi vers 12 h. », ou null quand aucun passage n'est prévu. */
+    prochain: String? = null,
 ) {
     // La tâche que l'on est en train de relier, depuis sa carte.
     var aRelier by rememberSaveable { mutableStateOf<String?>(null) }
@@ -187,7 +189,7 @@ fun EcranAccueil(
                                 Column(Modifier.fillParentMaxHeight(0.6f).fillMaxWidth(), Arrangement.Center, Alignment.CenterHorizontally) {
                                     TitreEtTexte(
                                         stringResource(R.string.rien_ne_tattend),
-                                        stringResource(if (modele.enPoint.isNotEmpty()) R.string.je_prepare_la_suite else R.string.rien_ne_tattend_texte),
+                                        if (modele.enPoint.isNotEmpty()) stringResource(R.string.je_prepare_la_suite) else prochain ?: stringResource(R.string.rien_ne_tattend_texte),
                                     )
                                 }
                             }
@@ -200,6 +202,7 @@ fun EcranAccueil(
                                     is Decision.Lire -> CarteBrouillon(
                                         titre, decision.brouillon, { onTache(tache) }, onLire = { onBrouillon(tache, decision.brouillon) },
                                         onCopier = { if (copier(contexte, decision.brouillon)) modele.copie(tache.cle, decision.brouillon.id) else modele.dire(Raison.TELEPHONE) },
+                                        onDeposer = if (boite) { { modele.deposer(tache.cle, decision.brouillon.id) } } else null, occupe = modele.enDepot != null,
                                     )
                                     is Decision.Confirmer -> CarteAConfirmer(titre, decision.suivi, { onTache(tache) }) { modele.lireTout(tache.cle) }
                                     is Decision.Relier -> CarteARelier(

@@ -5,6 +5,7 @@ import io.github.auborddulit.magnumpa.coffre.Chiffre
 import io.github.auborddulit.magnumpa.coffre.CoffreFort
 import io.github.auborddulit.magnumpa.ia.Avis
 import io.github.auborddulit.magnumpa.ia.Question
+import io.github.auborddulit.magnumpa.ia.Trouvaille
 import io.github.auborddulit.magnumpa.liens.Liens
 import io.github.auborddulit.magnumpa.mail.Correspondant
 import io.github.auborddulit.magnumpa.mail.Mail
@@ -52,6 +53,8 @@ data class Suivi(
     val lisTout: Boolean = false,
     /** Vrai dès que l'utilisateur a touché aux liens sur ce téléphone : ceux de la note ne sont alors plus repris. */
     val touche: Boolean = false,
+    /** La dernière recherche sur le Web faite pour cette tâche, à la demande de l'utilisateur. */
+    val recherche: Trouvaille? = null,
 ) {
     /** Jamais le contenu d'un suivi dans un message technique ou un journal. */
     override fun toString() = "Suivi(…)"
@@ -82,7 +85,7 @@ data class Suivi(
         .put("fichiers", JSONArray(fichiers.map { JSONObject().put("nom", it.nom).put("taille", it.taille).put("modifie", it.modifie).put("type", it.type) }))
         .put("cherche", cherche).put("dernierMail", dernierMail)
         .putOpt("avis", avis?.versJson()).put("empreinte", empreinte).put("anciennes", JSONArray(anciennes.map { it.versJson() }))
-        .put("lisTout", lisTout).put("touche", touche)
+        .put("lisTout", lisTout).put("touche", touche).putOpt("recherche", recherche?.versJson())
 
     internal companion object {
         fun depuisJson(cle: String, o: JSONObject): Suivi? = try {
@@ -98,6 +101,7 @@ data class Suivi(
                 cherche = o.optLong("cherche"), dernierMail = o.optLong("dernierMail"),
                 avis = Avis.depuisJson(o.optJSONObject("avis")), empreinte = o.optString("empreinte"),
                 anciennes = objets("anciennes").map(Question::depuisJson), lisTout = o.optBoolean("lisTout"), touche = o.optBoolean("touche"),
+                recherche = Trouvaille.depuisJson(o.optJSONObject("recherche")),
             )
         } catch (_: JSONException) {
             null

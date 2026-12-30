@@ -53,13 +53,14 @@ sealed interface Releve<out T> {
 }
 
 /** Les dossiers de la boîte : celui des envoyés, s'il a été trouvé, et tous ceux où le chercher. */
-data class Dossiers(val envoyes: String?, val autres: List<String>)
+data class Dossiers(val envoyes: String?, val autres: List<String>, val brouillons: String? = null)
 
 /**
  * La connexion à la boîte mail : IMAP, toujours chiffrée avant l'envoi du mot de passe, certificat
  * vérifié (règle 9). Il n'existe aucun chemin sans chiffrement, et aucun code d'envoi de mail dans
  * l'app (règle 1). Les dossiers ne sont ouverts qu'en lecture seule : rien n'est déplacé, supprimé
- * ni marqué comme lu (règle 2). Repris de John McClean.
+ * ni marqué comme lu (règle 2). Une seule écriture existe : ajouter un brouillon dans le dossier des
+ * brouillons, à la demande de l'utilisateur ([BoiteOuverte.deposer]). Repris de John McClean.
  *
  * Les deux paramètres ne servent qu'aux essais ; l'app garde les vérifications du téléphone.
  */
@@ -70,7 +71,7 @@ class ConnexionImap(
     /** Se connecte, ouvre la boîte de réception en lecture seule et cherche le dossier des envoyés. Ne modifie rien. */
     fun tester(compte: CompteMail, envoyes: String? = null): Releve<Dossiers> = ouvrir(compte, envoyes) { boite ->
         boite.reception()
-        Dossiers(boite.envoyes, boite.autres)
+        Dossiers(boite.envoyes, boite.autres, boite.brouillons)
     }
 
     /** Une visite de la boîte : [travail] y lit ce qu'il veut, puis tout est refermé. [envoyes] : le dossier choisi à la main, s'il y en a un. */
@@ -166,8 +167,8 @@ class ConnexionImap(
 }
 
 /**
- * La boîte, le temps d'une visite. Tout y est lecture : les deux seuls dossiers ouverts (réception
- * et envoyés) le sont en lecture seule, et refermés sans rien effacer.
+ * La boîte, le temps d'une visite. Les deux seuls dossiers ouverts (réception et envoyés) le sont en
+ * lecture seule, et refermés sans rien effacer. Le dépôt d'un brouillon n'ouvre aucun dossier.
  */
 class BoiteOuverte internal constructor(private val boite: Store, private val moi: String, private val choisi: String?) {
     private val ouverts = mutableMapOf<String, Folder>()
@@ -180,6 +181,25 @@ class BoiteOuverte internal constructor(private val boite: Store, private val mo
         (dossiers.firstOrNull { it.fullName == choisi }
             ?: dossiers.firstOrNull { d -> (d as? IMAPFolder)?.attributes.orEmpty().any { it.equals("\\Sent", ignoreCase = true) } }
             ?: dossiers.firstOrNull { it.name.lowercase() in NOMS_ENVOYES })?.fullName
+    }
+
+    /** Le dossier des brouillons, d'après son rôle déclaré par le serveur. Null si le serveur n'en déclare pas. */
+    val brouillons: String? by lazy { Lettre.dossier(dossiers.map { it.fullName to (it as? IMAPFolder)?.attributes.orEmpty().toList() }, null) }
+
+    /**
+     * La seule écriture de l'app dans la boîte : ajouter un brouillon dans le dossier des brouillons
+     * ([choisi] à la main, sinon trouvé par son rôle). Rien n'est envoyé, remplacé ni supprimé, et
+     * aucun dossier n'est ouvert en écriture : le message est seulement ajouté.
+     */
+    fun deposer(lettre: Lettre, choisi: String?): Depose {
+        val nom = Lettre.dossier(dossiers.map { it.fullName to (it as? IMAPFolder)?.attributes.orEmpty().toList() }, choisi) ?: return Depose.AChoisir(vus())
+        boite.getFolder(nom).appendMessages(arrayOf(lettre.message()))
+        return Depose.Fait(nom)
+    }
+
+    /** Les dossiers où l'on pourrait ranger les brouillons, avec leur nombre de messages : une simple lecture. */
+    private fun vus(): List<DossierVu> = dossiers.filterNot { it.fullName.equals(RECEPTION, ignoreCase = true) }.take(DOSSIERS_MAX).map { dossier ->
+        DossierVu(dossier.fullName, try { dossier.messageCount.takeIf { it >= 0 } } catch (e: MessagingException) { if (e is StoreClosedException) throw e else null })
     }
 
     private val dossiers: List<Folder> by lazy { boite.defaultFolder.list("*").filter { it.type and Folder.HOLDS_MESSAGES != 0 } }
@@ -352,6 +372,7 @@ class BoiteOuverte internal constructor(private val boite: Store, private val mo
         /** Quelques mails de plus que demandé : la vérification de l'adresse exacte peut en écarter. */
         const val MARGE = 10
         const val LOT = 40
+        const val DOSSIERS_MAX = 40
         val EXPEDITEUR = listOf("From")
         val DESTINATAIRES = listOf("To", "Cc", "Bcc")
         val EN_TETES = listOf("From", "To", "Cc", "Bcc", "Subject", "Date", "Message-ID", "In-Reply-To", "References")

@@ -50,6 +50,8 @@ fun Champ(
     exemple: String? = null,
     aide: String? = null,
     actif: Boolean = true,
+    /** Le nombre de lignes montrées d'emblée : au-delà d'une, le texte passe à la ligne. */
+    lignes: Int = 1,
     fin: @Composable () -> Unit = {},
 ) {
     val c = Kit.couleurs
@@ -66,7 +68,7 @@ fun Champ(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicTextField(
-                value = valeur, onValueChange = onValeur, enabled = actif, singleLine = true,
+                value = valeur, onValueChange = onValeur, enabled = actif, singleLine = lignes == 1, minLines = lignes, maxLines = if (lignes == 1) 1 else lignes + 3,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = c.texte),
                 cursorBrush = SolidColor(c.accent), keyboardOptions = clavier, keyboardActions = actions,
                 visualTransformation = transformation, interactionSource = interaction,
@@ -75,7 +77,7 @@ fun Champ(
                     if (remplissage != null) contentType = remplissage
                 },
                 decorationBox = { champ ->
-                    Box(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), contentAlignment = if (lignes == 1) Alignment.CenterStart else Alignment.TopStart) {
                         if (valeur.isEmpty() && exemple != null) {
                             Text(exemple, style = MaterialTheme.typography.bodyLarge, color = c.texteSecondaire, maxLines = 1)
                         }

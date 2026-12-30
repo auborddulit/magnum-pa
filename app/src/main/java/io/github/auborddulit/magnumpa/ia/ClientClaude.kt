@@ -32,6 +32,10 @@ enum class PanneIa {
     REPONSE_INVALIDE,
     /** Le téléphone n'a pas pu garder le point. */
     STOCKAGE,
+    /** La limite de recherches sur le Web du jour, réglée dans l'app, est atteinte. */
+    LIMITE_DES_RECHERCHES,
+    /** La recherche sur le Web n'est pas permise sur le compte Anthropic de l'utilisateur. */
+    RECHERCHE_COUPEE,
 }
 
 /** Ce que Claude a répondu : un texte JSON à revérifier, ou une panne. */
@@ -40,11 +44,19 @@ sealed interface ReponseIa {
     data class Echec(val panne: PanneIa) : ReponseIa
 }
 
+/** Ce qu'une recherche sur le Web a rendu : un texte JSON à revérifier et les pages que le moteur a montrées, ou une panne. */
+sealed interface ReponseWeb {
+    class Trouve(val json: String, val pages: Set<String>) : ReponseWeb { override fun toString() = "Trouve(…)" }
+    /** [repondu] : faux quand Claude n'a rien fait, et donc rien facturé. */
+    data class Echec(val panne: PanneIa, val repondu: Boolean = false) : ReponseWeb
+}
+
 /**
  * L'appel à l'API Claude, en HTTPS direct. Repris de John McClean.
  * - La clé ne part que vers Anthropic : aucune redirection n'est suivie.
- * - Un appel, une réponse : ni historique, ni outil (règle 6). La forme de la réponse est imposée
- *   par l'API, puis toujours revérifiée par l'app ([Analyse.lire]).
+ * - L'analyse : un appel, une réponse, ni historique, ni outil (règle 6). La forme de la réponse est
+ *   imposée par l'API, puis toujours revérifiée par l'app ([Analyse.lire]).
+ * - La recherche sur le Web ([chercher]) est un appel à part, avec ce seul outil.
  * - Rien de ce qui est envoyé ou reçu n'est écrit dans un journal.
  */
 class ClientClaude(private val client: OkHttpClient = clientPatient(), private val service: HttpUrl = SERVICE.toHttpUrl()) {
@@ -82,6 +94,66 @@ class ClientClaude(private val client: OkHttpClient = clientPatient(), private v
         } catch (_: IOException) {
             ReponseIa.Echec(PanneIa.SANS_RESEAU)
         }
+    }
+
+    /**
+     * Cherche sur le Web, avec l'outil de recherche de l'API et lui seul, [recherches] fois au plus.
+     * [message] est tout ce qui part : cet appel ne reçoit jamais de mail, de note ni de fichier.
+     * Les recherches se font chez Anthropic ; l'app, elle, ne visite aucune page.
+     */
+    fun chercher(cle: String, modele: String, systeme: String, message: String, schema: JSONObject, recherches: Int): ReponseWeb {
+        if (!ecrivable(cle)) return ReponseWeb.Echec(PanneIa.CLE_REFUSEE)
+        val messages = JSONArray().put(JSONObject().put("role", "user").put("content", message))
+        val pages = linkedSetOf<String>()
+        var restantes = recherches
+        var repondu = false
+        repeat(TOURS) {
+            val corps = JSONObject()
+                .put("model", modele).put("max_tokens", SORTIE_MAX).put("system", systeme).put("messages", messages)
+                .put("tools", JSONArray().put(JSONObject().put("type", OUTIL_WEB).put("name", "web_search").put("max_uses", restantes)))
+                .put("output_config", JSONObject().put("effort", "medium").put("format", JSONObject().put("type", "json_schema").put("schema", schema)))
+                .toString()
+            val demande = preparer(cle, "v1/messages")?.post(corps.toRequestBody(JSON))?.build() ?: return ReponseWeb.Echec(PanneIa.SANS_RESEAU, repondu)
+            val (code, lu) = try {
+                client.newCall(demande).execute().use { it.code to corps(it) }
+            } catch (_: IOException) {
+                return ReponseWeb.Echec(PanneIa.SANS_RESEAU, repondu)
+            }
+            if (code != 200) return ReponseWeb.Echec(if (code == 400 && coupee(lu)) PanneIa.RECHERCHE_COUPEE else panne(code, lu), repondu)
+            repondu = true
+            try {
+                val o = JSONObject(lu)
+                val blocs = o.getJSONArray("content")
+                val liste = (0 until blocs.length()).map { blocs.getJSONObject(it) }
+                // Les pages rendues par le moteur : seules elles pourront servir de source.
+                liste.filter { it.optString("type") == "web_search_tool_result" }.forEach { bloc ->
+                    bloc.optJSONArray("content")?.let { r -> (0 until r.length()).forEach { i -> r.optJSONObject(i)?.optString("url")?.takeIf(String::isNotEmpty)?.let(pages::add) } }
+                }
+                when (o.optString("stop_reason")) {
+                    "end_turn" -> return liste.lastOrNull { it.optString("type") == "text" }?.getString("text")?.let { ReponseWeb.Trouve(it, pages) }
+                        ?: ReponseWeb.Echec(PanneIa.REPONSE_INVALIDE, true)
+                    "refusal" -> return ReponseWeb.Echec(PanneIa.DEMANDE_REFUSEE, true)
+                    // Claude s'est arrêté au milieu de ses recherches : on lui rend sa réponse telle quelle pour qu'il finisse,
+                    // sans jamais dépasser le nombre de recherches permis.
+                    "pause_turn" -> {
+                        restantes -= o.optJSONObject("usage")?.optJSONObject("server_tool_use")?.optInt("web_search_requests") ?: 0
+                        if (restantes <= 0) return ReponseWeb.Echec(PanneIa.REPONSE_INVALIDE, true)
+                        messages.put(JSONObject().put("role", "assistant").put("content", blocs))
+                    }
+                    else -> return ReponseWeb.Echec(PanneIa.REPONSE_INVALIDE, true)
+                }
+            } catch (_: JSONException) {
+                return ReponseWeb.Echec(PanneIa.REPONSE_INVALIDE, true)
+            }
+        }
+        return ReponseWeb.Echec(PanneIa.REPONSE_INVALIDE, true)
+    }
+
+    /** Vrai si le refus vient de la recherche sur le Web elle-même : elle se règle sur le compte Anthropic. */
+    private fun coupee(corps: String): Boolean = try {
+        JSONObject(corps).optJSONObject("error")?.optString("message").orEmpty().lowercase().let { "web search" in it || "web_search" in it }
+    } catch (_: JSONException) {
+        false
     }
 
     /** Faux si la clé ne peut pas être mise dans un en-tête : elle n'est alors envoyée nulle part. */
@@ -125,6 +197,10 @@ class ClientClaude(private val client: OkHttpClient = clientPatient(), private v
         /** De quoi réfléchir puis répondre : la réponse elle-même est bien plus courte. */
         private const val SORTIE_MAX = 16000
         private const val REPONSE_MAX = 2L * 1024 * 1024
+        /** L'outil de recherche de l'API, dans sa version simple : elle ne demande aucun autre outil. */
+        const val OUTIL_WEB = "web_search_20250305"
+        /** Combien de fois Claude peut reprendre une recherche qu'il a mise en pause. */
+        private const val TOURS = 3
 
         /** Le client de l'app (TLS, certificat vérifié, aucune redirection), qui laisse à Claude le temps de lire des PDF. */
         fun clientPatient(): OkHttpClient = Dav.clientSur().newBuilder()
