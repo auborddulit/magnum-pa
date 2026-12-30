@@ -42,6 +42,16 @@ class FauxNextcloud(nomDuCertificat: String = "localhost") : AutoCloseable {
     var serveurAnnonce: String? = null
     private var remis = false
 
+    /** Le nombre de fois que chaque fiche a été réécrite : son repère de version en dépend. */
+    val versions = mutableMapOf<String, Int>()
+    /** Ce que « camille » fait à une fiche juste après que l'app l'a lue, une seule fois : de quoi jouer un changement entre la lecture et l'écriture. */
+    var entreDeux: ((String) -> Unit)? = null
+    /** Les fiches que l'app a réécrites, dans l'ordre. */
+    val fichesEcrites = mutableListOf<String>()
+    /** Un serveur qui ne donne pas de repère de version à ses fiches. */
+    var sansEtiquette = false
+    private fun etiquette(nom: String) = versions[nom]?.let { "\"etiquette-$nom-$it\"" } ?: "\"etiquette-$nom\""
+
     /** Les fichiers de « camille », par chemin : « Assistant-IA/Devis toiture/Devis.pdf ». Un dossier finit par « / ». */
     val fichiers = java.util.TreeMap<String, ByteArray>()
     /** Le serveur n'a plus de place : il refuse les nouveaux fichiers. */
@@ -114,9 +124,31 @@ class FauxNextcloud(nomDuCertificat: String = "localhost") : AutoCloseable {
             demande.method == "REPORT" && chemin == "$LISTES/paperasse/" -> plusieurs(
                 *fiches.filter { (_, fiche) -> !trie || fiche.lines().none { it.startsWith("COMPLETED") } }.map { (nom, fiche) ->
                     val contenu = if ("calendar-data" in corps) "<c:calendar-data>${fiche.replace("&", "&amp;").replace("<", "&lt;")}</c:calendar-data>" else ""
-                    element("$LISTES/paperasse/$nom", "<d:getetag>\"etiquette-$nom\"</d:getetag>$contenu")
+                    element("$LISTES/paperasse/$nom", "<d:getetag>${etiquette(nom)}</d:getetag>$contenu")
                 }.toTypedArray(),
             )
+            demande.method == "GET" && chemin.startsWith("$LISTES/paperasse/") -> {
+                val nom = chemin.removePrefix("$LISTES/paperasse/")
+                val fiche = fiches[nom] ?: return MockResponse(code = 404)
+                val reponse = MockResponse.Builder().code(200).addHeader("Content-Type", "text/calendar; charset=utf-8").body(fiche)
+                if (!sansEtiquette) reponse.addHeader("ETag", etiquette(nom))
+                entreDeux?.let { entreDeux = null; it(nom) }
+                reponse.build()
+            }
+            demande.method == "PUT" && chemin.startsWith("$LISTES/paperasse/") -> {
+                val nom = chemin.removePrefix("$LISTES/paperasse/")
+                when {
+                    nom !in fiches -> MockResponse(code = 404)
+                    demande.headers["If-Match"] != etiquette(nom) -> MockResponse(code = 412)
+                    else -> {
+                        fiches[nom] = corps
+                        versions[nom] = (versions[nom] ?: 0) + 1
+                        repere += "+"
+                        synchronized(fichesEcrites) { fichesEcrites += nom }
+                        MockResponse(code = 204)
+                    }
+                }
+            }
             demande.method == "REPORT" && chemin == "$LISTES/idees/" -> plusieurs()
             demande.method == "REPORT" && chemin == "$LISTES/maison/" -> MockResponse(code = 500)
             else -> MockResponse(code = 404)

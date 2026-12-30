@@ -26,10 +26,15 @@ data class ListeDistante(val adresse: String, val nom: String, val aFaire: Int? 
 class Lecture(val taches: List<Tache>)
 
 /**
- * Ce que l'app lit dans Nextcloud, par CalDAV. À cette étape elle ne fait que lire :
- * aucune demande de ce fichier n'écrit, ne coche ni ne supprime quoi que ce soit.
+ * Ce que l'app lit dans Nextcloud, par CalDAV. Une seule demande de ce fichier écrit : [ecrireNote],
+ * qui change la note d'une tâche de la liste suivie (règle 3). Rien ici ne crée, ne coche, ne
+ * renomme ni ne supprime une tâche.
  */
-class Nextcloud(private val dav: Dav = Dav(), private val zone: () -> ZoneId = ZoneId::systemDefault) {
+class Nextcloud(
+    private val dav: Dav = Dav(),
+    private val horloge: () -> java.time.Instant = java.time.Instant::now,
+    private val zone: () -> ZoneId = ZoneId::systemDefault,
+) {
 
     /**
      * Trouve les listes de tâches du compte par la découverte CalDAV : qui est connecté, où sont
@@ -74,6 +79,43 @@ class Nextcloud(private val dav: Dav = Dav(), private val zone: () -> ZoneId = Z
         Lecture(taches.sortedWith(Tache.ORDRE))
     }
 
+    /**
+     * Change la note d'une tâche de la liste suivie. [changer] reçoit la note telle qu'elle est sur
+     * le serveur à l'instant, et rend la nouvelle, ou null s'il n'y a rien à écrire.
+     * - La tâche est relue juste avant, et l'écriture ne passe que si elle n'a pas changé entre
+     *   les deux : sinon l'app relit et réessaie, sans jamais écraser (règle 4).
+     * - Seule la note change : titre, échéance, état et champs inconnus sont rendus tels quels.
+     * Rend vrai si la note a été écrite, faux s'il n'y avait rien à écrire ou si la tâche n'est plus à faire.
+     */
+    fun ecrireNote(compte: Compte, liste: ListeDistante, tache: Tache, changer: (String) -> String?): Resultat<Boolean> = tenter {
+        val adresse = tache.adresse.toHttpUrlOrNull() ?: throw EchecDav(Panne.AUTRE)
+        val dossier = adresseDe(liste)
+        // Règle 3 : jamais ailleurs que dans la liste suivie, sur le serveur du compte.
+        val dedans = adresse.host == dossier.host && adresse.port == dossier.port && adresse.encodedPath.startsWith(dossier.encodedPath.trimEnd('/') + "/") &&
+            ".." !in adresse.pathSegments && adresse.encodedPath.removePrefix(dossier.encodedPath.trimEnd('/') + "/").let { it.isNotEmpty() && '/' !in it }
+        if (!dedans) throw EchecDav(Panne.AUTRE)
+        repeat(ESSAIS) {
+            val lue = dav.envoyer(compte, "GET", adresse, max = FICHE_MAX)
+            if (lue.code == 404) return@tenter false
+            val fichier = lue.octets?.takeIf { lue.code == 200 }?.toString(Charsets.UTF_8) ?: throw EchecDav(Panne.REPONSE_ILLISIBLE)
+            // Sans repère de version, impossible de garantir que rien n'est écrasé : on n'écrit pas.
+            val etiquette = lue.etiquette?.takeIf { it.isNotBlank() } ?: throw EchecDav(Panne.REPONSE_ILLISIBLE)
+            val actuelle = ICalendrier.note(fichier) ?: return@tenter false
+            val nouvelle = changer(actuelle) ?: return@tenter false
+            if (nouvelle == actuelle) return@tenter false
+            val fiche = ICalendrier.avecNote(fichier, nouvelle, horloge()) ?: throw EchecDav(Panne.REPONSE_ILLISIBLE)
+            val ecrit = dav.envoyer(compte, "PUT", adresse, mapOf("If-Match" to etiquette), fiche.toByteArray(), "text/calendar; charset=utf-8")
+            when (ecrit.code) {
+                200, 201, 204 -> return@tenter true
+                // La tâche a changé entre la lecture et l'écriture : on relit, puis on réessaie.
+                412 -> Unit
+                404 -> return@tenter false
+                else -> throw EchecDav(Panne.AUTRE)
+            }
+        }
+        throw EchecDav(Panne.SERVEUR_OCCUPE)
+    }
+
     private fun principal(compte: Compte): HttpUrl {
         val base = compte.adresse.toHttpUrl()
         // L'adresse habituelle d'un Nextcloud, puis l'adresse de découverte commune à tous les serveurs CalDAV.
@@ -101,9 +143,7 @@ class Nextcloud(private val dav: Dav = Dav(), private val zone: () -> ZoneId = Z
     }
 
     private fun tache(adresse: HttpUrl, etiquette: String, fichier: String, zone: ZoneId): Tache? {
-        val toutes = ICalendrier.taches(fichier)
-        // Une tâche qui se répète a plusieurs fiches : la première sans date de répétition est la principale.
-        val lignes = toutes.firstOrNull { fiche -> fiche.none { it.nom == "RECURRENCE-ID" } } ?: toutes.firstOrNull() ?: return null
+        val lignes = ICalendrier.principale(ICalendrier.taches(fichier)) { it } ?: return null
         fun ligne(nom: String) = lignes.firstOrNull { it.nom == nom }
         val etat = ligne("STATUS")?.valeur?.trim()?.uppercase()
         if (etat == "COMPLETED" || etat == "CANCELLED" || ligne("COMPLETED") != null) return null
@@ -153,6 +193,9 @@ class Nextcloud(private val dav: Dav = Dav(), private val zone: () -> ZoneId = Z
         MessageDigest.getInstance("SHA-256").digest(texte.toByteArray()).joinToString("") { "%02x".format(it) }.take(32)
 
     private companion object {
+        /** Combien de fois relire puis réessayer quand la tâche change pendant l'écriture. */
+        const val ESSAIS = 3
+        const val FICHE_MAX = 1024L * 1024
         const val ESPACES = """xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:cs="http://calendarserver.org/ns/""""
         const val DEMANDE_PRINCIPAL = """<?xml version="1.0" encoding="utf-8"?><d:propfind $ESPACES><d:prop><d:current-user-principal/></d:prop></d:propfind>"""
         const val DEMANDE_MAISON = """<?xml version="1.0" encoding="utf-8"?><d:propfind $ESPACES><d:prop><c:calendar-home-set/></d:prop></d:propfind>"""
