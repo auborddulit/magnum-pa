@@ -7,6 +7,7 @@ import io.github.auborddulit.magnumpa.coffre.CoffreFort
 import io.github.auborddulit.magnumpa.nextcloud.Echeance
 import io.github.auborddulit.magnumpa.taches.Base
 import io.github.auborddulit.magnumpa.taches.Stock
+import io.github.auborddulit.magnumpa.taches.Suivis
 import io.github.auborddulit.magnumpa.taches.Tache
 import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
@@ -24,6 +25,8 @@ object Essais {
     fun base(): Base = Room.inMemoryDatabaseBuilder(app as Context, Base::class.java).allowMainThreadQueries().build()
 
     fun stock(base: Base = base(), coffre: CoffreFort = coffre()): Stock = Stock(base.taches(), coffre)
+
+    fun suivis(base: Base = base(), coffre: CoffreFort = coffre()): Suivis = Suivis(base.suivis(), coffre)
 
     fun tache(cle: String, titre: String, note: String = "", echeance: Echeance? = null) =
         Tache(cle, "https://cloud.exemple.fr/remote.php/dav/calendars/camille/paperasse/$cle.ics", "\"e-$cle\"", "uid-$cle", titre, note, echeance)

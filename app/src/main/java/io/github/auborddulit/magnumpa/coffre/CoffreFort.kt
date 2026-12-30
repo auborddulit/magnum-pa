@@ -42,6 +42,10 @@ class CoffreFort(contexte: Context, private val cle: () -> SecretKey = ::cleDuTe
         const val REPERE = "repere"
         /** Une connexion par le navigateur commencée, le temps que l'accord arrive. */
         const val CONNEXION = "connexion-en-cours"
+        /** La boîte mail : son adresse, son serveur et son mot de passe. */
+        const val BOITE = "boite"
+        /** Le dossier des envoyés : celui choisi à la main, et celui trouvé au dernier essai. */
+        const val ENVOYES = "envoyes"
         /** La clé qui chiffre le contenu des tâches gardées (voir Stock). */
         const val CLE_DES_CONTENUS = "cle-des-contenus"
     }
