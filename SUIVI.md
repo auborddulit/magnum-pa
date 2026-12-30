@@ -4,8 +4,7 @@
 - [x] 1. Les tâches : projet avec le kit, connexion à Nextcloud, affichage des
   tâches — codée le 29/12/2026, **validée sur le téléphone le 30/12/2026**
   (« Ça marche », avec l'APK d'essai de la branche
-  `claude/gallant-ptolemy-uz1tfd`). Reste à faire avant la fusion dans
-  `main` : la clé de signature.
+  `claude/gallant-ptolemy-uz1tfd`). Clé de signature en place le 30/12/2026.
 - [ ] 2. Les mails et les PDF : boîte mail, liens, contacts trouvés, import et
   partage de PDF, rangement dans `Assistant-IA/`
 - [ ] 3. L'assistant : IA en mode test, questions et réponses, note de la tâche
@@ -58,6 +57,12 @@ Par l'utilisateur, sur les maquettes `maquettes/04-etape-1-*.png` :
   remplacés par ceux de `05-connexion-*.png`.
 - « Oublier ce compte » efface tout du téléphone et ne retire rien dans
   Nextcloud : l'écran dit où le faire soi-même.
+
+- Clé de signature : neuve, propre à cette app, créée par l'utilisateur sur
+  son téléphone le 30/12/2026, comme pour John McClean. Deux secrets
+  suffisent : `KEYSTORE_BASE64` et `KEYSTORE_PASSWORD` (pas d'alias : la
+  fabrication prend la clé du fichier). L'utilisateur en garde une copie ;
+  sans elle, plus aucune mise à jour ne pourrait remplacer l'app installée.
 
 Par Claude Code (choix techniques, à reprendre aux étapes suivantes) :
 - Outils : les mêmes versions que John McClean (Gradle 9.9.4, Android Gradle
@@ -154,9 +159,6 @@ Par Claude Code (choix techniques, à reprendre aux étapes suivantes) :
   la case « Système » des sélecteurs. C'est à corriger dans le kit, pas ici.
 
 ## Questions en attente
-- Clé de signature : à créer avant la première fusion dans `main` (secrets
-  `KEYSTORE_BASE64` et `KEYSTORE_PASSWORD`), et à garder en copie. Sans elle,
-  seul l'APK d'essai existe.
 - Modèle par défaut : Sonnet proposé pour la rédaction et les devis. À
   confirmer après les premiers essais (qualité et coût).
 - Recherche sur le Web : faut-il pouvoir la relancer d'office à chaque
