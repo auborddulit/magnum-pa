@@ -1,0 +1,164 @@
+package io.github.auborddulit.magnumpa
+
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import io.github.auborddulit.kit.Accent
+import io.github.auborddulit.kit.ModeTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** Les gestes de base sur le téléphone, avec la vraie app, rejoués à chaque fabrication. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "fr-w412dp-h915dp-xxhdpi")
+class PremierLancementTest {
+    @get:Rule val regle = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun `l'accueil vide s'affiche en francais`() {
+        regle.onNodeWithContentDescription("Magnum P.A.").assertIsDisplayed()
+        regle.onNodeWithText("Aucun Nextcloud").assertIsDisplayed()
+        regle.onNodeWithText("Ajouter mon Nextcloud").assertIsDisplayed()
+        // Sans compte, pas de bouton « Faire le point ».
+        regle.onNodeWithContentDescription("Faire le point").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en-w412dp-h915dp-xxhdpi")
+    fun `l'accueil vide s'affiche en anglais`() {
+        regle.onNodeWithText("No Nextcloud yet").assertIsDisplayed()
+        regle.onNodeWithText("Add my Nextcloud").assertIsDisplayed()
+    }
+
+    @Test
+    fun `le theme et la couleur choisis restent apres une fermeture`() {
+        regle.onNodeWithContentDescription("Réglages").performClick()
+        regle.onNodeWithText("Sombre").performScrollTo().performClick()
+        regle.onNodeWithContentDescription("Prune").performScrollTo().performClick()
+
+        val preferences = Preferences(regle.activity)
+        assertEquals(ModeTheme.SOMBRE, preferences.theme)
+        assertEquals(Accent.PRUNE, preferences.accent)
+
+        regle.activityRule.scenario.recreate()
+        regle.onNodeWithText("Sombre").assertIsSelected()
+        regle.onNodeWithContentDescription("Prune").assertIsSelected()
+    }
+
+    @Test
+    fun `la langue choisie est confiee a Android, qui la garde`() {
+        regle.onNodeWithContentDescription("Réglages").performClick()
+        regle.onNodeWithText("English").performScrollTo().performClick()
+        // Depuis Android 13, c'est le téléphone qui garde la langue de chaque app et redessine l'écran.
+        val gardee = regle.activity.getSystemService(android.app.LocaleManager::class.java).applicationLocales.toLanguageTags()
+        assertEquals("en", gardee)
+        assertEquals("en", Langue.actuelle(regle.activity))
+    }
+
+    @Test
+    @Config(sdk = [32])
+    fun `avant Android 13, la langue choisie s'applique tout de suite et reste apres une fermeture`() {
+        regle.onNodeWithContentDescription("Réglages").performClick()
+        regle.onNodeWithText("Langue").performScrollTo().assertIsDisplayed()
+        regle.onNodeWithText("English").performScrollTo().performClick()
+        regle.waitForIdle()
+        regle.onNodeWithText("Language").performScrollTo().assertIsDisplayed()
+        regle.onNodeWithText("English").assertIsSelected()
+        regle.activityRule.scenario.recreate()
+        regle.onNodeWithText("Language").performScrollTo().assertIsDisplayed()
+        regle.onNodeWithText("Français").performClick()
+        regle.waitForIdle()
+        regle.onNodeWithText("Langue").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `la fleche et le retour du telephone ramenent a l'accueil`() {
+        regle.onNodeWithContentDescription("Réglages").performClick()
+        regle.onNodeWithContentDescription("Retour").performClick()
+        regle.onNodeWithText("Aucun Nextcloud").assertIsDisplayed()
+
+        regle.onNodeWithContentDescription("Réglages").performClick()
+        regle.onNodeWithText("Apparence").assertIsDisplayed()
+        regle.runOnUiThread { regle.activity.onBackPressedDispatcher.onBackPressed() }
+        regle.onNodeWithText("Aucun Nextcloud").assertIsDisplayed()
+    }
+
+    @Test
+    fun `sans compte, les reglages ne proposent pas encore de liste`() {
+        regle.onNodeWithContentDescription("Réglages").performClick()
+        regle.onNodeWithText("À ajouter").assertIsDisplayed()
+        regle.onNodeWithText("Liste de tâches").assertDoesNotExist()
+    }
+
+    @Test
+    fun `l'ecran Compte dit ce qui manque, et refuse une adresse non chiffree`() {
+        regle.onNodeWithText("Ajouter mon Nextcloud").performClick()
+        regle.onNodeWithText("Ton mot de passe n'entre jamais dans l'app.", substring = true).assertIsDisplayed()
+        regle.onNodeWithText("Se connecter").performClick()
+        regle.onNodeWithText("Écris l'adresse de ton Nextcloud, par exemple cloud.exemple.fr.").assertExists()
+        regle.onNodeWithContentDescription("Adresse de ton Nextcloud").performTextInput("http://cloud.exemple.fr")
+        regle.onNodeWithText("Se connecter").performClick()
+        regle.onNodeWithText("Adresse non chiffrée").assertExists()
+        regle.onNodeWithText("Rien n'a été enregistré.").assertExists()
+        // Avec une adresse non chiffrée, la connexion manuelle ne s'ouvre pas non plus.
+        regle.onNodeWithText("Se connecter avec un mot de passe d'application").performScrollTo().performClick()
+        regle.onNodeWithText("Connexion manuelle").assertDoesNotExist()
+        regle.onNodeWithText("Adresse non chiffrée").assertExists()
+        regle.onNodeWithContentDescription("Retour").performClick()
+        regle.onNodeWithText("Aucun Nextcloud").assertIsDisplayed()
+    }
+
+    @Test
+    fun `la connexion manuelle demande un mot de passe d'application, pas celui du compte`() {
+        regle.onNodeWithText("Ajouter mon Nextcloud").performClick()
+        regle.onNodeWithContentDescription("Adresse de ton Nextcloud").performTextInput("cloud.exemple.fr/index.php/login")
+        regle.onNodeWithText("Se connecter avec un mot de passe d'application").performScrollTo().performClick()
+        regle.onNodeWithText("Connexion manuelle").assertIsDisplayed()
+        regle.onNodeWithText("Pour cloud.exemple.fr").assertIsDisplayed()
+        regle.onNodeWithText("Ne mets pas le mot de passe de ton compte.", substring = true).assertExists()
+        regle.onNodeWithText("Enregistrer et tester").performScrollTo().performClick()
+        regle.onNodeWithText("Écris ton identifiant Nextcloud.", substring = true).assertExists()
+        regle.runOnUiThread { regle.activity.onBackPressedDispatcher.onBackPressed() }
+        regle.onNodeWithText("Compte Nextcloud").assertIsDisplayed()
+    }
+
+    @Test
+    fun `A propos dit ce qui sort du telephone`() {
+        regle.onNodeWithContentDescription("Réglages").performClick()
+        regle.onNodeWithText("À propos").performScrollTo().performClick()
+        regle.onNodeWithText("Il mène l'enquête sur ta paperasse.").assertIsDisplayed()
+        regle.onNodeWithText("pour lire ta liste de tâches, par une liaison chiffrée", substring = true).assertExists()
+        regle.onNodeWithText("Rien n'est envoyé ailleurs.").assertExists()
+        regle.onNodeWithText("GPL-3.0").assertExists()
+        regle.onNodeWithText("Bibliothèques").performScrollTo().performClick()
+        regle.onNodeWithText("OkHttp, Okio").assertExists()
+    }
+
+    @Test
+    fun `l'app ne demande que l'acces a Internet`() {
+        val paquet = regle.activity.packageName
+        val permissions = regle.activity.packageManager
+            .getPackageInfo(paquet, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty()
+            .filterNot { it.startsWith(paquet) }
+        assertEquals(setOf(Manifest.permission.INTERNET), permissions.toSet())
+    }
+
+    @Test
+    fun `l'app refuse toute liaison non chiffree et n'est pas sauvegardee`() {
+        val infos = regle.activity.applicationInfo
+        assertFalse(infos.flags and android.content.pm.ApplicationInfo.FLAG_USES_CLEARTEXT_TRAFFIC != 0)
+        assertFalse(infos.flags and android.content.pm.ApplicationInfo.FLAG_ALLOW_BACKUP != 0)
+    }
+}

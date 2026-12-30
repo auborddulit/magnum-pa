@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Français. Tutoiement ; l'assistant parle à la première personne. -->
+<resources>
+    <!-- Accueil -->
+    <string name="accueil_vide_titre">Aucun Nextcloud</string>
+    <string name="accueil_vide_texte">Ajoute ton Nextcloud pour voir tes tâches. Rien n\'y sera modifié.</string>
+    <string name="accueil_ajouter">Ajouter mon Nextcloud</string>
+    <string name="accueil_sans_liste_titre">Aucune liste choisie</string>
+    <string name="accueil_sans_liste_texte">Dis-moi quelle liste de tâches suivre. Je ne lirai qu\'elle.</string>
+    <string name="accueil_choisir">Choisir ma liste</string>
+    <string name="lecture_en_cours">Je lis tes tâches…</string>
+    <string name="mode_test_ligne">Mode test · rien n\'est écrit dans tes tâches</string>
+    <string name="faire_le_point">Faire le point</string>
+    <string name="point_en_cours">Je relis tes tâches…</string>
+    <string name="reessayer">Réessayer</string>
+    <plurals name="taches_relues">
+        <item quantity="one">%1$s · %2$d tâche · relue %3$s</item>
+        <item quantity="many">%1$s · %2$d tâches · relues %3$s</item>
+        <item quantity="other">%1$s · %2$d tâches · relues %3$s</item>
+    </plurals>
+    <plurals name="relues">
+        <item quantity="one">%1$d tâche relue</item>
+        <item quantity="many">%1$d tâches relues</item>
+        <item quantity="other">%1$d tâches relues</item>
+    </plurals>
+    <string name="relues_aucune">Liste relue · aucune tâche à faire</string>
+    <string name="liste_vide_titre">Aucune tâche dans «\u00A0%1$s\u00A0»</string>
+    <string name="liste_vide_texte">Crée une tâche dans Nextcloud Tâches ou Task Norris, puis touche «\u00A0Faire le point\u00A0».</string>
+    <string name="tache_sans_titre">Tâche sans titre</string>
+    <string name="pas_de_note">Pas de note</string>
+    <string name="panne_gardees">Voici les tâches lues %1$s.</string>
+    <string name="panne_rien_lu">Je n\'ai pas encore pu lire tes tâches.</string>
+    <string name="panne_voir_compte">Vérifier le compte</string>
+    <string name="panne_autre_liste">Choisir une liste</string>
+
+    <!-- Dates -->
+    <string name="jour_et_heure">%1$s à %2$s</string>
+    <string name="echeance_retard">En retard · %1$s</string>
+    <string name="echeance_aujourdhui">Pour aujourd\'hui</string>
+    <string name="echeance_demain">Pour demain</string>
+    <string name="echeance_pour">Pour le %1$s</string>
+    <string name="lu_aujourdhui">à %1$s</string>
+    <string name="lu_hier">hier à %1$s</string>
+    <string name="lu_jour">le %1$s à %2$s</string>
+
+    <!-- Réglages -->
+    <string name="compte">Compte</string>
+    <string name="liste_de_taches">Liste de tâches</string>
+    <string name="a_ajouter">À ajouter</string>
+    <string name="a_choisir">À choisir</string>
+
+    <!-- Compte Nextcloud -->
+    <string name="compte_titre">Compte Nextcloud</string>
+    <string name="compte_adresse">Adresse de ton Nextcloud</string>
+    <string name="compte_adresse_exemple">cloud.exemple.fr</string>
+    <string name="compte_adresse_aide">L\'adresse que tu tapes pour ouvrir Nextcloud dans le navigateur</string>
+    <string name="compte_connecter">Se connecter</string>
+    <string name="compte_connecter_aide">Ton navigateur s\'ouvre sur ton Nextcloud. Ton mot de passe n\'entre jamais dans l\'app.</string>
+    <string name="compte_manuel_lien">Se connecter avec un mot de passe d\'application</string>
+    <string name="attente_ecran">Se connecter</string>
+    <string name="attente_titre">Termine la connexion dans le navigateur</string>
+    <string name="attente_texte">Connecte-toi sur la page Nextcloud qui s\'est ouverte, puis touche «\u00A0Autoriser l\'accès\u00A0». Cet écran se met à jour tout seul.</string>
+    <string name="attente_rouvrir">Rouvrir le navigateur</string>
+    <string name="manuel_titre">Connexion manuelle</string>
+    <string name="manuel_pour">Pour %1$s</string>
+    <string name="compte_connecte">Connecté</string>
+    <string name="compte_ligne_adresse">Adresse</string>
+    <string name="compte_tester_connexion">Tester la connexion</string>
+    <string name="compte_test_reussi">Connexion réussie</string>
+    <string name="compte_garde">Ton compte reste enregistré sur ton téléphone.</string>
+    <string name="compte_retirer">Pour retirer l\'accès côté Nextcloud\u00A0: Paramètres, Sécurité, «\u00A0Appareils et sessions\u00A0», ligne «\u00A0Magnum P.A.\u00A0».</string>
+    <string name="compte_identifiant">Identifiant</string>
+    <string name="compte_mot_de_passe">Mot de passe d\'application</string>
+    <string name="compte_mot_de_passe_aide">Crée-le dans Nextcloud\u00A0: Paramètres, Sécurité, «\u00A0Créer un nouveau mot de passe d\'application\u00A0». Ne mets pas le mot de passe de ton compte.</string>
+    <string name="compte_afficher">Afficher</string>
+    <string name="compte_masquer">Masquer</string>
+    <string name="compte_tester">Enregistrer et tester</string>
+    <string name="compte_en_cours">Connexion en cours…</string>
+    <string name="compte_chiffre">Le mot de passe reste chiffré sur ton téléphone.</string>
+    <string name="compte_reussite">Connexion réussie · compte enregistré</string>
+    <string name="compte_rien_enregistre">Rien n\'a été enregistré.</string>
+    <string name="compte_oublier">Oublier ce compte</string>
+    <string name="compte_oublier_question">Oublier ce compte\u00A0?</string>
+    <string name="compte_oublier_effet">L\'adresse, l\'identifiant, le mot de passe d\'application, la liste choisie et les tâches gardées sur ce téléphone seront effacés. Ton Nextcloud ne change pas.</string>
+    <string name="compte_oublier_oui">Oublier</string>
+    <string name="compte_oublier_non">Annuler</string>
+
+    <!-- Liste de tâches -->
+    <string name="liste_intro">Quelle liste dois-je suivre\u00A0? Je ne lirai qu\'elle, et je n\'y crée, n\'y coche et n\'y renomme rien.</string>
+    <string name="liste_tes_listes">Tes listes</string>
+    <plurals name="taches_a_faire">
+        <item quantity="one">%1$d tâche à faire</item>
+        <item quantity="many">%1$d tâches à faire</item>
+        <item quantity="other">%1$d tâches à faire</item>
+    </plurals>
+    <string name="liste_sans_tache">Aucune tâche pour l\'instant</string>
+    <string name="liste_aide">Les tâches se créent ailleurs\u00A0: dans Nextcloud Tâches, Task Norris ou une autre app reliée à ton Nextcloud.</string>
+    <string name="liste_relire">Relire les listes</string>
+    <string name="liste_recherche">Je cherche tes listes…</string>
+    <string name="liste_aucune">Aucune liste de tâches trouvée</string>
+    <string name="liste_aucune_texte">Crée une liste dans Nextcloud Tâches, puis touche «\u00A0Relire les listes\u00A0».</string>
+    <string name="liste_panne_gardees">Voici les listes trouvées la dernière fois.</string>
+    <string name="liste_suivie">Je suis maintenant «\u00A0%1$s\u00A0»</string>
+
+    <!-- Une tâche -->
+    <string name="tache">Tâche</string>
+    <string name="tache_echeance">Échéance</string>
+    <string name="tache_sans_echeance">Aucune</string>
+    <string name="tache_liste">Liste</string>
+    <string name="tache_note">Ta note</string>
+    <string name="tache_lecture_seule">Lecture seule\u00A0: je ne modifie rien dans cette tâche. Les mails, les PDF et le point arrivent ensuite.</string>
+
+    <!-- À propos -->
+    <string name="a_propos_signature">Il mène l\'enquête sur ta paperasse.</string>
+    <string name="a_propos_version">%1$s · Quoi de neuf</string>
+    <string name="a_propos_nextcloud">Ton Nextcloud</string>
+    <string name="a_propos_nextcloud_avec">%1$s · pour lire ta liste de tâches, par une liaison chiffrée. Rien n\'y est modifié.</string>
+    <string name="a_propos_nextcloud_sans">Celui que tu ajoutes dans les réglages · pour lire ta liste de tâches, par une liaison chiffrée. Rien n\'y est modifié.</string>
+    <string name="a_propos_rien_ailleurs">Rien n\'est envoyé ailleurs.</string>
+    <string name="a_propos_non_officielle">Application personnelle et non officielle, sans lien avec la série télévisée dont le nom s\'amuse.</string>
+
+    <!-- Ce qui s'est passé, et quoi faire -->
+    <string name="pb_champ">Il manque quelque chose</string>
+    <string name="pb_adresse">Écris l\'adresse de ton Nextcloud, par exemple cloud.exemple.fr.</string>
+    <string name="pb_non_chiffree">Adresse non chiffrée</string>
+    <string name="pb_non_chiffree_texte">Cette adresse commence par http://. Je ne me connecte que par une liaison chiffrée\u00A0: écris-la avec https://, ou sans rien devant.</string>
+    <string name="pb_identifiant">Écris ton identifiant Nextcloud.</string>
+    <string name="pb_mot_de_passe">Écris un mot de passe d\'application.</string>
+    <string name="pb_mot_de_passe_retaper">Tu as changé l\'adresse ou l\'identifiant\u00A0: retape le mot de passe d\'application.</string>
+    <string name="pb_enregistrement">Pas enregistré</string>
+    <string name="pb_enregistrement_texte">La connexion marche, mais je n\'ai pas pu l\'enregistrer sur ton téléphone. Réessaie.</string>
+    <string name="pb_refusee">Connexion refusée</string>
+    <string name="pb_refusee_texte">L\'identifiant ou le mot de passe d\'application est incorrect. Vérifie-les, puis réessaie.</string>
+    <string name="pb_refusee_connecte">Nextcloud refuse l\'accès enregistré. Touche «\u00A0Oublier ce compte\u00A0», puis reconnecte-toi.</string>
+    <string name="pb_navigateur">Connexion par le navigateur impossible</string>
+    <string name="pb_navigateur_texte">Ce Nextcloud ne la propose pas. Connecte-toi plutôt avec un mot de passe d\'application.</string>
+    <string name="pb_sans_navigateur">Aucun navigateur trouvé</string>
+    <string name="pb_sans_navigateur_texte">Installe un navigateur, ou connecte-toi avec un mot de passe d\'application.</string>
+    <string name="pb_trop_tard">Délai dépassé</string>
+    <string name="pb_trop_tard_texte">Tu avais 20 minutes pour autoriser l\'accès dans le navigateur. Touche «\u00A0Se connecter\u00A0» pour recommencer.</string>
+    <string name="pb_acces">Accès refusé</string>
+    <string name="pb_acces_texte">Ton Nextcloud ne me laisse pas lire tes tâches. Vérifie que l\'application Tâches y est activée, puis réessaie.</string>
+    <string name="pb_introuvable">Serveur introuvable</string>
+    <string name="pb_introuvable_texte">Je ne trouve pas cette adresse. Vérifie comment elle est écrite, et ta connexion.</string>
+    <string name="pb_muet">Pas de réponse</string>
+    <string name="pb_muet_texte">Ton Nextcloud ne répond pas. Réessaie dans un moment.</string>
+    <string name="pb_reseau">Pas de connexion</string>
+    <string name="pb_reseau_texte">Ton téléphone n\'est pas relié à Internet. Vérifie le Wi-Fi ou les données mobiles, puis réessaie.</string>
+    <string name="pb_injoignable">Nextcloud injoignable</string>
+    <string name="pb_injoignable_texte">Je n\'ai pas pu relire tes tâches. Vérifie ta connexion, puis réessaie.</string>
+    <string name="pb_certificat">Serveur non vérifié</string>
+    <string name="pb_certificat_texte">Je n\'ai pas pu vérifier l\'identité de ce serveur, je ne lui ai donc rien envoyé. Vérifie l\'adresse, ou le certificat du serveur.</string>
+    <string name="pb_chiffrement">Pas de liaison chiffrée</string>
+    <string name="pb_chiffrement_texte">Ce serveur ne propose pas de liaison assez sûre. Je ne lui ai rien envoyé.</string>
+    <string name="pb_pas_nextcloud">Pas un Nextcloud</string>
+    <string name="pb_pas_nextcloud_texte">Je ne trouve pas de service de tâches à cette adresse. Vérifie-la\u00A0: c\'est celle que tu ouvres dans ton navigateur.</string>
+    <string name="pb_ailleurs">Renvoi vers un autre serveur</string>
+    <string name="pb_ailleurs_texte">Cette adresse me renvoie vers un autre serveur. Je ne l\'ai pas suivie, pour garder ton mot de passe à l\'abri. Écris l\'adresse finale de ton Nextcloud.</string>
+    <string name="pb_occupe">Serveur occupé</string>
+    <string name="pb_occupe_texte">Ton Nextcloud est occupé ou en maintenance. Réessaie dans quelques minutes.</string>
+    <string name="pb_liste">Liste introuvable</string>
+    <string name="pb_liste_texte">Je ne trouve plus la liste «\u00A0%1$s\u00A0» sur ton Nextcloud. Choisis de nouveau une liste.</string>
+    <string name="pb_stockage">Stockage du téléphone</string>
+    <string name="pb_stockage_texte">Je n\'ai pas pu enregistrer sur ton téléphone. Libère un peu de place, puis réessaie.</string>
+    <string name="pb_autre">Réponse inattendue</string>
+    <string name="pb_autre_texte">Ton Nextcloud a donné une réponse que je ne comprends pas. Réessaie dans un moment.</string>
+</resources>

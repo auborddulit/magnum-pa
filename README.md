@@ -4,7 +4,23 @@ Une app Android qui sert d'assistant administratif : elle part d'une liste de t�
 
 *Il mène l'enquête sur ta paperasse.*
 
-**En préparation : rien à installer pour l'instant.** Le cahier des charges est dans [`CLAUDE.md`](CLAUDE.md), l'avancement dans [`SUIVI.md`](SUIVI.md), les écrans dans [`maquettes/`](maquettes).
+**En construction, étape par étape.** Le cahier des charges est dans [`CLAUDE.md`](CLAUDE.md), l'avancement dans [`SUIVI.md`](SUIVI.md), les écrans dans [`maquettes/`](maquettes), les changements dans [`CHANGELOG.md`](CHANGELOG.md).
+
+## Ce qu'elle fait déjà
+
+Étape 1 sur 4 : tu ajoutes ton Nextcloud, tu choisis une liste de tâches, et l'app affiche les tâches à faire de cette liste. Tout est en lecture seule : rien n'est créé, coché, renommé ni supprimé dans ton Nextcloud.
+
+## Installer
+
+Il faut Android 10 ou plus récent. Aucun service Google n'est nécessaire.
+
+1. Ouvre la page [Releases](https://github.com/auborddulit/magnum-pa/releases/latest) du dépôt.
+2. Télécharge `MagnumPA.apk`, puis ouvre-le pour l'installer.
+3. Dans l'app, touche « Ajouter mon Nextcloud », écris l'adresse de ton Nextcloud, puis touche « Se connecter ». Ton navigateur s'ouvre : connecte-toi, puis touche « Autoriser l'accès ». L'app revient toute seule.
+
+Si ton Nextcloud ne propose pas cette connexion, touche « Se connecter avec un mot de passe d'application ». Ce mot de passe se crée dans Nextcloud : Paramètres, Sécurité, « Créer un nouveau mot de passe d'application ».
+
+Tant qu'aucune version n'est publiée, cette page est vide.
 
 ## Ce qu'elle fera
 
@@ -16,7 +32,9 @@ Une app Android qui sert d'assistant administratif : elle part d'une liste de t�
 
 ## Vie privée
 
-L'app se connectera au Nextcloud et à la boîte mail que tu règles, et, seulement avec ta clé et ton accord, à l'API Claude (Anthropic). Pour chaque tâche reliée, le titre, la note, le texte des mails liés et les PDF rattachés lui seront envoyés. Pour une recherche sur le Web, seuls ta demande, le titre de la tâche et ses mots-clés partent. **Ces données sortent du téléphone.**
+**Aujourd'hui (étape 1)**, l'app ne se connecte qu'à ton Nextcloud, par une liaison chiffrée, pour lire ta liste de tâches. Rien n'est envoyé ailleurs. Pour te connecter, elle ouvre la page de ton Nextcloud dans ton navigateur : le mot de passe de ton compte n'entre jamais dans l'app. Nextcloud lui remet un mot de passe d'application, que tu peux retirer quand tu veux (Paramètres, Sécurité, « Appareils et sessions », ligne « Magnum P.A. »). Ce mot de passe d'application et les tâches gardées sur le téléphone sont chiffrés, et ne font partie d'aucune sauvegarde.
+
+**Ensuite**, l'app se connectera aussi à la boîte mail que tu règles, et, seulement avec ta clé et ton accord, à l'API Claude (Anthropic). Pour chaque tâche reliée, le titre, la note, le texte des mails liés et les PDF rattachés lui seront envoyés. Pour une recherche sur le Web, seuls ta demande, le titre de la tâche et ses mots-clés partent. **Ces données sortent du téléphone.**
 
 ## Licence
 
@@ -32,4 +50,4 @@ An Android app that works as an administrative assistant: it starts from a Nextc
 
 *On the case of your paperwork.*
 
-Work in progress: nothing to install yet. License: GPL-3.0 or later.
+Work in progress, step 1 of 4: you sign in to your Nextcloud through your browser (your password never enters the app), choose a task list, and the app shows the tasks to do in it, read only. For now the app only connects to your Nextcloud, over an encrypted link; nothing is sent anywhere else. Install `MagnumPA.apk` from the [Releases](https://github.com/auborddulit/magnum-pa/releases/latest) page once a version is published (Android 10 or later, no Google services needed). License: GPL-3.0 or later.

@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English, the default language. French is in values-fr. -->
+<resources>
+    <string name="nom_app" translatable="false">Magnum P.A.</string>
+    <!-- Les deux moitiés du nom, pour l'en-tête : la première fine, la seconde en gras. -->
+    <string name="nom_debut" translatable="false">"Magnum "</string>
+    <string name="nom_fin" translatable="false">P.A.</string>
+    <string name="pied_de_version" translatable="false">Magnum P.A. %1$s · GPL-3.0</string>
+    <string name="langue_fr" translatable="false">Français</string>
+    <string name="langue_en" translatable="false">English</string>
+
+    <!-- Home -->
+    <string name="accueil_vide_titre">No Nextcloud yet</string>
+    <string name="accueil_vide_texte">Add your Nextcloud to see your tasks. Nothing in it will be changed.</string>
+    <string name="accueil_ajouter">Add my Nextcloud</string>
+    <string name="accueil_sans_liste_titre">No list chosen</string>
+    <string name="accueil_sans_liste_texte">Tell me which task list to follow. I will read that one only.</string>
+    <string name="accueil_choisir">Choose my list</string>
+    <string name="lecture_en_cours">Reading your tasks…</string>
+    <string name="mode_test_ligne">Test mode · nothing is written to your tasks</string>
+    <string name="faire_le_point">Check in</string>
+    <string name="point_en_cours">Reading your tasks…</string>
+    <string name="reessayer">Try again</string>
+    <plurals name="taches_relues">
+        <item quantity="one">%1$s · %2$d task · read %3$s</item>
+        <item quantity="other">%1$s · %2$d tasks · read %3$s</item>
+    </plurals>
+    <plurals name="relues">
+        <item quantity="one">%1$d task read</item>
+        <item quantity="other">%1$d tasks read</item>
+    </plurals>
+    <string name="relues_aucune">List read · no task to do</string>
+    <string name="liste_vide_titre">No task in “%1$s”</string>
+    <string name="liste_vide_texte">Create a task in Nextcloud Tasks or Task Norris, then tap “Check in”.</string>
+    <string name="tache_sans_titre">Untitled task</string>
+    <string name="pas_de_note">No note</string>
+    <string name="panne_gardees">Here are the tasks read %1$s.</string>
+    <string name="panne_rien_lu">I have not been able to read your tasks yet.</string>
+    <string name="panne_voir_compte">Check the account</string>
+    <string name="panne_autre_liste">Choose a list</string>
+
+    <!-- Dates -->
+    <string name="jour_et_heure">%1$s at %2$s</string>
+    <string name="echeance_retard">Overdue · %1$s</string>
+    <string name="echeance_aujourdhui">Due today</string>
+    <string name="echeance_demain">Due tomorrow</string>
+    <string name="echeance_pour">Due %1$s</string>
+    <string name="lu_aujourdhui">at %1$s</string>
+    <string name="lu_hier">yesterday at %1$s</string>
+    <string name="lu_jour">on %1$s at %2$s</string>
+
+    <!-- Settings -->
+    <string name="section_nextcloud" translatable="false">Nextcloud</string>
+    <string name="compte">Account</string>
+    <string name="liste_de_taches">Task list</string>
+    <string name="a_ajouter">To add</string>
+    <string name="a_choisir">To choose</string>
+
+    <!-- Nextcloud account -->
+    <string name="compte_titre">Nextcloud account</string>
+    <string name="compte_adresse">Your Nextcloud address</string>
+    <string name="compte_adresse_exemple">cloud.example.org</string>
+    <string name="compte_adresse_aide">The address you type to open Nextcloud in your browser</string>
+    <string name="compte_connecter">Sign in</string>
+    <string name="compte_connecter_aide">Your browser opens on your Nextcloud. Your password never enters the app.</string>
+    <string name="compte_manuel_lien">Sign in with an app password</string>
+    <string name="attente_ecran">Sign in</string>
+    <string name="attente_titre">Finish signing in from your browser</string>
+    <string name="attente_texte">Sign in on the Nextcloud page that opened, then tap “Grant access”. This screen updates by itself.</string>
+    <string name="attente_rouvrir">Reopen the browser</string>
+    <string name="manuel_titre">Manual sign-in</string>
+    <string name="manuel_pour">For %1$s</string>
+    <string name="compte_connecte">Connected</string>
+    <string name="compte_ligne_adresse">Address</string>
+    <string name="compte_tester_connexion">Test the connection</string>
+    <string name="compte_test_reussi">Connection works</string>
+    <string name="compte_garde">Your account stays saved on your phone.</string>
+    <string name="compte_retirer">To remove the access on the Nextcloud side: Settings, Security, “Devices &amp; sessions”, line “Magnum P.A.”.</string>
+    <string name="compte_identifiant">Username</string>
+    <string name="compte_mot_de_passe">App password</string>
+    <string name="compte_mot_de_passe_aide">Create it in Nextcloud: Settings, Security, “Create new app password”. Do not use your account password.</string>
+    <string name="compte_afficher">Show</string>
+    <string name="compte_masquer">Hide</string>
+    <string name="compte_tester">Save and test</string>
+    <string name="compte_en_cours">Connecting…</string>
+    <string name="compte_chiffre">The password stays encrypted on your phone.</string>
+    <string name="compte_reussite">Connected · account saved</string>
+    <string name="compte_rien_enregistre">Nothing was saved.</string>
+    <string name="compte_oublier">Forget this account</string>
+    <string name="compte_oublier_question">Forget this account?</string>
+    <string name="compte_oublier_effet">The address, the username, the app password, the chosen list and the tasks kept on this phone will be erased. Your Nextcloud does not change.</string>
+    <string name="compte_oublier_oui">Forget</string>
+    <string name="compte_oublier_non">Cancel</string>
+
+    <!-- Task list -->
+    <string name="liste_intro">Which list should I follow? I will read that one only, and I create, tick and rename nothing in it.</string>
+    <string name="liste_tes_listes">Your lists</string>
+    <plurals name="taches_a_faire">
+        <item quantity="one">%1$d task to do</item>
+        <item quantity="other">%1$d tasks to do</item>
+    </plurals>
+    <string name="liste_sans_tache">No task for now</string>
+    <string name="liste_aide">Tasks are created elsewhere: in Nextcloud Tasks, Task Norris or any other app linked to your Nextcloud.</string>
+    <string name="liste_relire">Reload the lists</string>
+    <string name="liste_recherche">Looking for your lists…</string>
+    <string name="liste_aucune">No task list found</string>
+    <string name="liste_aucune_texte">Create a list in Nextcloud Tasks, then tap “Reload the lists”.</string>
+    <string name="liste_panne_gardees">These are the lists found last time.</string>
+    <string name="liste_suivie">I now follow “%1$s”</string>
+
+    <!-- One task -->
+    <string name="tache">Task</string>
+    <string name="tache_echeance">Due date</string>
+    <string name="tache_sans_echeance">None</string>
+    <string name="tache_liste">List</string>
+    <string name="tache_note">Your note</string>
+    <string name="tache_lecture_seule">Read only: I change nothing in this task. Emails, PDFs and my review come next.</string>
+
+    <!-- About -->
+    <string name="a_propos_signature">On the case of your paperwork.</string>
+    <string name="a_propos_version">%1$s · What\'s new</string>
+    <string name="a_propos_nextcloud">Your Nextcloud</string>
+    <string name="a_propos_nextcloud_avec">%1$s · to read your task list, over an encrypted link. Nothing in it is changed.</string>
+    <string name="a_propos_nextcloud_sans">The one you add in the settings · to read your task list, over an encrypted link. Nothing in it is changed.</string>
+    <string name="a_propos_rien_ailleurs">Nothing is sent anywhere else.</string>
+    <string name="a_propos_non_officielle">A personal, unofficial app, with no link to the TV series its name plays on.</string>
+
+    <!-- What went wrong, and what to do -->
+    <string name="pb_champ">Something is missing</string>
+    <string name="pb_adresse">Enter your Nextcloud address, for example cloud.example.org.</string>
+    <string name="pb_non_chiffree">Unencrypted address</string>
+    <string name="pb_non_chiffree_texte">This address starts with http://. I only connect over an encrypted link: enter it with https://, or without anything in front.</string>
+    <string name="pb_identifiant">Enter your Nextcloud username.</string>
+    <string name="pb_mot_de_passe">Enter an app password.</string>
+    <string name="pb_mot_de_passe_retaper">You changed the address or the username: enter the app password again.</string>
+    <string name="pb_enregistrement">Not saved</string>
+    <string name="pb_enregistrement_texte">The connection works, but I could not save it on your phone. Try again.</string>
+    <string name="pb_refusee">Connection refused</string>
+    <string name="pb_refusee_texte">The username or the app password is wrong. Check them, then try again.</string>
+    <string name="pb_refusee_connecte">Nextcloud refuses the saved access. Tap “Forget this account”, then sign in again.</string>
+    <string name="pb_navigateur">Cannot sign in with the browser</string>
+    <string name="pb_navigateur_texte">This Nextcloud does not offer it. Sign in with an app password instead.</string>
+    <string name="pb_sans_navigateur">No browser found</string>
+    <string name="pb_sans_navigateur_texte">Install a browser, or sign in with an app password.</string>
+    <string name="pb_trop_tard">Too late</string>
+    <string name="pb_trop_tard_texte">You had 20 minutes to grant access in the browser. Tap “Sign in” to start again.</string>
+    <string name="pb_acces">Access denied</string>
+    <string name="pb_acces_texte">Your Nextcloud will not let me read your tasks. Check that the Tasks app is enabled, then try again.</string>
+    <string name="pb_introuvable">Server not found</string>
+    <string name="pb_introuvable_texte">I cannot find this address. Check how it is spelled, and your connection.</string>
+    <string name="pb_muet">No answer</string>
+    <string name="pb_muet_texte">Your Nextcloud is not answering. Try again in a moment.</string>
+    <string name="pb_reseau">No connection</string>
+    <string name="pb_reseau_texte">Your phone is not connected to the Internet. Check Wi-Fi or mobile data, then try again.</string>
+    <string name="pb_injoignable">Nextcloud unreachable</string>
+    <string name="pb_injoignable_texte">I could not read your tasks again. Check your connection, then try again.</string>
+    <string name="pb_certificat">Unverified server</string>
+    <string name="pb_certificat_texte">I could not check the identity of this server, so I sent it nothing. Check the address, or the server\'s certificate.</string>
+    <string name="pb_chiffrement">No encrypted link</string>
+    <string name="pb_chiffrement_texte">This server does not offer a secure enough link. I sent it nothing.</string>
+    <string name="pb_pas_nextcloud">Not a Nextcloud</string>
+    <string name="pb_pas_nextcloud_texte">I find no task service at this address. Check it: it is the one you open in your browser.</string>
+    <string name="pb_ailleurs">Redirected elsewhere</string>
+    <string name="pb_ailleurs_texte">This address sends me to another server. I did not follow it, so your password stays safe. Enter the final address of your Nextcloud.</string>
+    <string name="pb_occupe">Server busy</string>
+    <string name="pb_occupe_texte">Your Nextcloud is busy or under maintenance. Try again in a few minutes.</string>
+    <string name="pb_liste">List not found</string>
+    <string name="pb_liste_texte">I can no longer find the list “%1$s” on your Nextcloud. Choose a list again.</string>
+    <string name="pb_stockage">Phone storage</string>
+    <string name="pb_stockage_texte">I could not save on your phone. Free some space, then try again.</string>
+    <string name="pb_autre">Unexpected answer</string>
+    <string name="pb_autre_texte">Your Nextcloud gave an answer I do not understand. Try again in a moment.</string>
+</resources>
