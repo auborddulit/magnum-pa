@@ -168,6 +168,8 @@
     <string name="pb_liste_texte">I can no longer find the list “%1$s” on your Nextcloud. Choose a list again.</string>
     <string name="pb_stockage">Phone storage</string>
     <string name="pb_stockage_texte">I could not save on your phone. Free some space, then try again.</string>
+    <string name="pb_place">No space left</string>
+    <string name="pb_place_texte">Your Nextcloud has no space left for this file. Free some space there, then try again.</string>
     <string name="pb_autre">Unexpected answer</string>
     <string name="pb_autre_texte">Your Nextcloud gave an answer I do not understand. Try again in a moment.</string>
 </resources>

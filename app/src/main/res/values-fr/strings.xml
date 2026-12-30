@@ -162,6 +162,8 @@
     <string name="pb_liste_texte">Je ne trouve plus la liste «\u00A0%1$s\u00A0» sur ton Nextcloud. Choisis de nouveau une liste.</string>
     <string name="pb_stockage">Stockage du téléphone</string>
     <string name="pb_stockage_texte">Je n\'ai pas pu enregistrer sur ton téléphone. Libère un peu de place, puis réessaie.</string>
+    <string name="pb_place">Plus de place</string>
+    <string name="pb_place_texte">Ton Nextcloud n\'a plus de place pour ce fichier. Fais-y un peu de place, puis réessaie.</string>
     <string name="pb_autre">Réponse inattendue</string>
     <string name="pb_autre_texte">Ton Nextcloud a donné une réponse que je ne comprends pas. Réessaie dans un moment.</string>
 </resources>

@@ -15,6 +15,7 @@ import okhttp3.Credentials
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -34,6 +35,8 @@ enum class Panne {
     REPONSE_ILLISIBLE,
     /** Le téléphone n'a pas pu garder ce qui a été lu. */
     STOCKAGE,
+    /** Le Nextcloud n'a plus de place pour ranger un fichier. */
+    PLUS_DE_PLACE,
     /** Ce serveur ne propose pas la connexion par le navigateur. */
     NAVIGATEUR_IMPOSSIBLE,
     /** L'accord n'a pas été donné dans le navigateur avant la fin du délai. */
@@ -56,6 +59,9 @@ internal class EchecDav(val panne: Panne?, val introuvable: Boolean = false) : E
 
 internal class Reponse(val adresse: HttpUrl, val corps: String)
 
+/** La réponse à une demande sur un fichier. [octets] vaut null si le contenu dépasse la taille admise. */
+internal class Brut(val code: Int, val octets: ByteArray?)
+
 /**
  * Les demandes WebDAV (PROPFIND, REPORT) au Nextcloud du compte.
  * - Toujours en https, avec vérification du certificat et du nom du serveur (règle 9).
@@ -64,31 +70,59 @@ internal class Reponse(val adresse: HttpUrl, val corps: String)
  */
 class Dav(private val client: OkHttpClient = clientSur(), private val agent: String = "MagnumPA") {
 
-    internal fun demander(compte: Compte, methode: String, adresse: HttpUrl, profondeur: Int, corps: String): Reponse {
+    internal fun demander(compte: Compte, methode: String, adresse: HttpUrl, profondeur: Int, corps: String): Reponse =
+        suivre(compte, adresse, { Request.Builder().method(methode, corps.toRequestBody(XML)).header("Depth", profondeur.toString()) }) { reponse, cible ->
+            when (reponse.code) {
+                207 -> Reponse(cible, texteBorne(reponse))
+                401 -> throw EchecDav(Panne.IDENTIFIANTS_REFUSES)
+                403 -> throw EchecDav(Panne.ACCES_REFUSE)
+                404 -> throw EchecDav.introuvable()
+                429, 503 -> throw EchecDav(Panne.SERVEUR_OCCUPE)
+                200, 405, 501 -> throw EchecDav(Panne.PAS_UN_NEXTCLOUD)
+                else -> throw EchecDav(Panne.AUTRE)
+            }
+        }
+
+    /**
+     * Une demande sur un fichier ou un dossier (GET, PUT, MKCOL). Rend le code de la réponse et son
+     * contenu, ou null s'il pèse plus de [max] octets. Les refus qui valent pour tout le compte
+     * (mot de passe, accès, serveur occupé ou plein) arrêtent tout.
+     */
+    internal fun envoyer(
+        compte: Compte, methode: String, adresse: HttpUrl, entetes: Map<String, String> = emptyMap(),
+        corps: ByteArray? = null, type: String? = null, max: Long = 0,
+    ): Brut = suivre(compte, adresse, { Request.Builder().method(methode, corps?.toRequestBody(type?.toMediaTypeOrNull())).apply { entetes.forEach { (nom, valeur) -> header(nom, valeur) } } }) { reponse, _ ->
+        when (reponse.code) {
+            401 -> throw EchecDav(Panne.IDENTIFIANTS_REFUSES)
+            403 -> throw EchecDav(Panne.ACCES_REFUSE)
+            429, 503 -> throw EchecDav(Panne.SERVEUR_OCCUPE)
+            507 -> throw EchecDav(Panne.PLUS_DE_PLACE)
+            else -> {
+                val source = reponse.body.source()
+                source.request(max + 1)
+                Brut(reponse.code, if (source.buffer.size > max) null else source.buffer.readByteArray())
+            }
+        }
+    }
+
+    /**
+     * Envoie une demande au serveur du compte, et à lui seul : chaque redirection est vérifiée avant
+     * d'être suivie, et le mot de passe ne part jamais ailleurs ni sans chiffrement.
+     */
+    private fun <T> suivre(compte: Compte, adresse: HttpUrl, demande: () -> Request.Builder, lire: (okhttp3.Response, HttpUrl) -> T): T {
         val serveur = compte.adresse.toHttpUrl()
         var cible = adresse
         try {
             repeat(REDIRECTIONS + 1) {
                 if (!cible.isHttps || cible.host != serveur.host || cible.port != serveur.port) throw EchecDav(Panne.RENVOIE_AILLEURS)
-                val demande = Request.Builder().url(cible)
-                    .method(methode, corps.toRequestBody(XML))
-                    .header("Depth", profondeur.toString())
+                val prete = demande().url(cible)
                     .header("Authorization", Credentials.basic(compte.identifiant, compte.motDePasse, Charsets.UTF_8))
                     .header("User-Agent", agent)
                     .build()
-                client.newCall(demande).execute().use { reponse ->
+                client.newCall(prete).execute().use { reponse ->
                     when (reponse.code) {
-                        207 -> return Reponse(cible, texteBorne(reponse))
-                        301, 302, 303, 307, 308 -> {
-                            val suite = reponse.header("Location")?.let { cible.resolve(it) } ?: throw EchecDav(Panne.PAS_UN_NEXTCLOUD)
-                            cible = suite
-                        }
-                        401 -> throw EchecDav(Panne.IDENTIFIANTS_REFUSES)
-                        403 -> throw EchecDav(Panne.ACCES_REFUSE)
-                        404 -> throw EchecDav.introuvable()
-                        429, 503 -> throw EchecDav(Panne.SERVEUR_OCCUPE)
-                        200, 405, 501 -> throw EchecDav(Panne.PAS_UN_NEXTCLOUD)
-                        else -> throw EchecDav(Panne.AUTRE)
+                        301, 302, 303, 307, 308 -> cible = reponse.header("Location")?.let { cible.resolve(it) } ?: throw EchecDav(Panne.PAS_UN_NEXTCLOUD)
+                        else -> return lire(reponse, cible)
                     }
                 }
             }

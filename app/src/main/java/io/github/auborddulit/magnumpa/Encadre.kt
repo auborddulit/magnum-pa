@@ -75,6 +75,7 @@ fun textes(panne: Panne): Pair<Int, Int> = when (panne) {
     Panne.SERVEUR_OCCUPE -> R.string.pb_occupe to R.string.pb_occupe_texte
     Panne.LISTE_INTROUVABLE -> R.string.pb_liste to R.string.pb_liste_texte
     Panne.STOCKAGE -> R.string.pb_stockage to R.string.pb_stockage_texte
+    Panne.PLUS_DE_PLACE -> R.string.pb_place to R.string.pb_place_texte
     Panne.NAVIGATEUR_IMPOSSIBLE -> R.string.pb_navigateur to R.string.pb_navigateur_texte
     Panne.ACCORD_TROP_TARD -> R.string.pb_trop_tard to R.string.pb_trop_tard_texte
     Panne.REPONSE_ILLISIBLE, Panne.AUTRE -> R.string.pb_autre to R.string.pb_autre_texte
