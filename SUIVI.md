@@ -10,12 +10,14 @@
   le 30/12/2026 ([auborddulit/magnum-pa#3](https://github.com/auborddulit/magnum-pa/pull/3)),
   **pas encore essayée sur le téléphone** : l'utilisateur a répondu « je
   testerai plus tard, avance ».
-- [ ] 3. L'assistant : IA en mode test, questions et réponses, note de la tâche
-  — codée le 30/12/2026 sur la branche `claude/jolly-cerf-gdasri`, repartie de
-  `main` après la fusion de l'étape 2. **À essayer sur le téléphone.** La
-  demande de fusion n'est pas ouverte.
+- [x] 3. L'assistant : IA en mode test, questions et réponses, note de la tâche
+  — codée le 30/12/2026, fusionnée le 30/12/2026
+  ([auborddulit/magnum-pa#4](https://github.com/auborddulit/magnum-pa/pull/4)),
+  **pas encore essayée sur le téléphone** : l'utilisateur a répondu « je
+  testerai plus tard, on fusionne et on continue ».
 - [ ] 4. L'autonomie : dépôt des brouillons, passage du lundi, notification,
-  recherche sur le Web
+  recherche sur le Web — commencée le 30/12/2026 sur la branche
+  `claude/jolly-cerf-gdasri`, repartie de `main`.
 
 ## Décisions prises
 - Nom : Magnum P.A. (P.A. pour *personal assistant*). Icône : une bulle de
@@ -364,6 +366,29 @@ Par Claude Code, pendant le code (bibliothèques, organisation, détails) :
 - Les écrans n'ont pas été regardés à l'œil, ni avec le texte agrandi, ni avec
   un lecteur d'écran.
 - Le presse-papiers : « Coller » la clé et « Copier » un brouillon.
+
+## Étape 4 : ce qui a été décidé
+
+Par l'utilisateur, le 30/12/2026, avant le code :
+- Le passage automatique n'appelle Claude qu'après le premier accord donné à
+  la main (« Faire le point », puis « Continuer »). Avant, il relit seulement
+  les tâches et les mails.
+- Un passage qui ne trouve rien pour l'utilisateur n'envoie aucune
+  notification. Une notification part quand une décision attend, ou quand
+  l'assistant est bloqué.
+- L'autorisation des notifications est demandée après le premier point réussi,
+  avec une phrase d'explication, une seule fois.
+- Un contact trouvé sur le Web sans adresse mail se rattache par son site (nom
+  de domaine). Aucun brouillon ne lui est préparé tant que son adresse n'est
+  pas connue.
+- Maquettes `maquettes/08-etape-4-*.png` (seize écrans) validées.
+
+Relevé dans la documentation de l'API (30/12/2026) pour la recherche sur le
+Web : l'outil existe toujours, sans réglage à activer sauf si l'organisation
+l'a coupé ; 10 dollars les 1 000 recherches, plus le texte des résultats ; un
+nombre de recherches plafonné par appel ; le nombre fait est donné dans la
+réponse ; la réponse JSON imposée reste possible, à lire dans le dernier bloc
+de texte ; un appel peut s'arrêter en pause et doit alors être repris.
 
 ## Écarts avec le kit, signalés à l'utilisateur
 - Le kit demande un ticket et une demande de fusion par changement ; le cahier
