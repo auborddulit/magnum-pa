@@ -65,7 +65,7 @@
     <string name="compte_connecter_aide">Your browser opens on your Nextcloud. Your password never enters the app.</string>
     <string name="compte_manuel_lien">Sign in with an app password</string>
     <string name="attente_ecran">Sign in</string>
-    <string name="attente_titre">Finish signing in in your browser</string>
+    <string name="attente_titre">Finish signing in from your browser</string>
     <string name="attente_texte">Sign in on the Nextcloud page that opened, then tap “Grant access”. This screen updates by itself.</string>
     <string name="attente_rouvrir">Reopen the browser</string>
     <string name="manuel_titre">Manual sign-in</string>
