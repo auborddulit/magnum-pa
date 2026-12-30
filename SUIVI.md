@@ -7,8 +7,13 @@
   `claude/gallant-ptolemy-uz1tfd`). Clé de signature en place le 30/12/2026.
 - [x] 2. Les mails et les PDF : boîte mail, liens, contacts trouvés, import et
   partage de PDF, rangement dans `Assistant-IA/` — codée le 30/12/2026 sur la
-  branche `claude/jolly-cerf-gdasri`, **à valider sur le téléphone**.
+  branche `claude/jolly-cerf-gdasri` (jusqu'au commit `f997100`), **pas encore
+  essayée sur le téléphone** : l'utilisateur a répondu « je testerai plus tard,
+  avance ». APK d'essai : fabrication GitHub n° 52737178778 (gardé 14 jours).
+  La demande de fusion n'est pas ouverte.
 - [ ] 3. L'assistant : IA en mode test, questions et réponses, note de la tâche
+  — commencée le 30/12/2026 à la demande de l'utilisateur, sur la même branche
+  que l'étape 2 (cette session ne peut envoyer que sur elle).
 - [ ] 4. L'autonomie : dépôt des brouillons, passage du lundi, notification,
   recherche sur le Web
 
