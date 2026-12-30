@@ -8,12 +8,13 @@ Une app Android qui sert d'assistant administratif : elle part d'une liste de t�
 
 ## Ce qu'elle fait déjà
 
-Étape 2 sur 4 :
+Étape 3 sur 4 :
 - tu ajoutes ton Nextcloud, tu choisis une liste de tâches, et l'app affiche les tâches à faire de cette liste. Rien n'y est créé, coché, renommé ni supprimé ;
 - tu ajoutes ta boîte mail, puis tu relies chaque tâche à une personne, une entreprise ou un mot : l'app retrouve les mails qui s'y rapportent et les montre par conversation. Elle ne fait que lire : aucun mail n'est envoyé, déplacé, supprimé ni marqué comme lu ;
-- tu ranges un PDF ou une photo dans une tâche, depuis l'app ou en le partageant depuis une app de scan. Il va dans `Assistant-IA/<tâche>/`, sur ton Nextcloud, le seul endroit de tes fichiers où l'app écrit.
+- tu ranges un PDF ou une photo dans une tâche, depuis l'app ou en le partageant depuis une app de scan. Il va dans `Assistant-IA/<tâche>/`, sur ton Nextcloud ;
+- avec ta clé Claude, « Faire le point » prépare pour chaque tâche reliée un point d'avancement, une lecture des devis, des questions avec leurs réponses à toucher et des brouillons de mail, à lire, retoucher et copier. L'app démarre en mode test : elle montre ce qu'elle écrirait dans la note de tes tâches, sans rien écrire.
 
-Pas encore d'IA : cela vient à l'étape 3.
+Le dépôt des brouillons dans ta boîte, le passage automatique et la recherche sur le Web viennent à l'étape 4.
 
 ## Installer
 
@@ -37,15 +38,20 @@ Tant qu'aucune version n'est publiée, cette page est vide.
 
 ## Vie privée
 
-**Aujourd'hui (étape 2)**, l'app se connecte à deux endroits, par une liaison chiffrée et vérifiée, et à rien d'autre :
-- ton Nextcloud, pour lire ta liste de tâches et pour ranger dans le dossier `Assistant-IA/` les PDF et photos que tu ajoutes toi-même ;
-- ta boîte mail, pour retrouver les mails liés à tes tâches, en lecture seule.
+**Aujourd'hui (étape 3)**, l'app se connecte, par une liaison chiffrée et vérifiée, à :
+- ton Nextcloud, pour lire ta liste de tâches et pour ranger dans le dossier `Assistant-IA/` les PDF et photos que tu ajoutes toi-même. Hors du mode test, elle écrit aussi son bloc à la fin de la note de tes tâches, sans toucher à ton texte ;
+- ta boîte mail, pour retrouver les mails liés à tes tâches, en lecture seule ;
+- **l'API Claude (Anthropic), seulement si tu ajoutes ta clé**, quand tu touches « Faire le point » ou que tu réponds à une question. Pour chaque tâche reliée partent son titre, sa note, le texte de ses mails liés, ses PDF et ses photos. **Ces données sortent du téléphone, et une partie vient d'autres personnes** : tes correspondants, tes fournisseurs. Une tâche sans lien et les mails que tu as écartés ne partent pas. Pour retoucher un brouillon, seuls ce brouillon et ta demande partent.
 
-Les mails liés et les liens que tu poses sont gardés chiffrés sur le téléphone. Un PDF que tu ouvres est prêté au lecteur de ton téléphone le temps de la lecture. L'app ne demande aucune permission autre qu'Internet : la photo est prise par l'appareil photo de ton téléphone.
+L'app le dit avant l'enregistrement de la clé, et de nouveau avant le premier envoi. Sans clé, elle affiche les tâches, les mails liés et les fichiers, sans proposition, et rien ne part vers Anthropic.
 
-Pour te connecter à Nextcloud, elle ouvre la page de ton Nextcloud dans ton navigateur : le mot de passe de ton compte n'entre jamais dans l'app. Nextcloud lui remet un mot de passe d'application, que tu peux retirer quand tu veux (Paramètres, Sécurité, « Appareils et sessions », ligne « Magnum P.A. »). Ce mot de passe d'application, celui de ta boîte mail et tout ce qui est gardé sur le téléphone sont chiffrés, et ne font partie d'aucune sauvegarde.
+Les mails liés, les liens que tu poses, les points et les brouillons sont gardés chiffrés sur le téléphone. Un PDF que tu ouvres est prêté au lecteur de ton téléphone le temps de la lecture. L'app ne demande aucune permission autre qu'Internet : la photo est prise par l'appareil photo de ton téléphone.
 
-**Ensuite**, l'app se connectera aussi, seulement avec ta clé et ton accord, à l'API Claude (Anthropic). Pour chaque tâche reliée, le titre, la note, le texte des mails liés et les PDF rattachés lui seront envoyés. Pour une recherche sur le Web, seuls ta demande, le titre de la tâche et ses mots-clés partent. **Ces données sortent du téléphone.**
+Pour te connecter à Nextcloud, elle ouvre la page de ton Nextcloud dans ton navigateur : le mot de passe de ton compte n'entre jamais dans l'app. Nextcloud lui remet un mot de passe d'application, que tu peux retirer quand tu veux (Paramètres, Sécurité, « Appareils et sessions », ligne « Magnum P.A. »). Ce mot de passe d'application, celui de ta boîte mail, ta clé Claude, tes consignes et tout ce qui est gardé sur le téléphone sont chiffrés, et ne font partie d'aucune sauvegarde.
+
+La clé Claude est stockée sur le téléphone : c'est acceptable pour un usage personnel, pas pour une application distribuée à d'autres.
+
+**Ensuite (étape 4)**, à ta demande seulement, une recherche sur le Web : ta demande, le titre de la tâche et ses mots-clés partiront vers l'API Claude et le moteur de recherche qu'elle utilise.
 
 ## Licence
 
@@ -61,4 +67,4 @@ An Android app that works as an administrative assistant: it starts from a Nextc
 
 *On the case of your paperwork.*
 
-Work in progress, step 2 of 4: you sign in to your Nextcloud through your browser (your password never enters the app), choose a task list, and the app shows the tasks to do in it. You add your mailbox and link each task to a person, a company or a word: the app finds the related emails, read only (nothing is sent, moved, deleted or marked as read). You can file a PDF or a photo under a task, in `Assistant-IA/<task>/` on your Nextcloud, the only place in your files the app writes to. For now the app only connects to your Nextcloud and your mailbox, over encrypted links; nothing is sent anywhere else, and there is no AI yet. Install `MagnumPA.apk` from the [Releases](https://github.com/auborddulit/magnum-pa/releases/latest) page once a version is published (Android 10 or later, no Google services needed). License: GPL-3.0 or later.
+Work in progress, step 3 of 4: you sign in to your Nextcloud through your browser (your password never enters the app), choose a task list, and the app shows the tasks to do in it. You add your mailbox and link each task to a person, a company or a word: the app finds the related emails, read only (nothing is sent, moved, deleted or marked as read). You can file a PDF or a photo under a task, in `Assistant-IA/<task>/` on your Nextcloud. With your own Claude key, “Check in” prepares for each linked task a status, a reading of the quotes, questions with answers to tap, and email drafts to read, adjust and copy. For each linked task its title, note, linked emails' text, PDFs and photos are then sent to the Claude API (Anthropic): this data leaves the phone, and part of it comes from other people. Without a key nothing goes to Anthropic. The app starts in test mode: it shows what it would write in your tasks' notes without writing anything. Install `MagnumPA.apk` from the [Releases](https://github.com/auborddulit/magnum-pa/releases/latest) page once a version is published (Android 10 or later, no Google services needed). License: GPL-3.0 or later.

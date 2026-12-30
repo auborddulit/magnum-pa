@@ -1,5 +1,29 @@
 # Journal des changements · Changelog
 
+## 0.3 — 2026-12-30 · étape 3, l'assistant
+
+### Français
+- Tu ajoutes ta clé Claude dans les réglages. Avant, l'app dit ce qui sortira du téléphone et ce que ça coûte ; le test de la clé ne coûte rien. La clé reste chiffrée sur le téléphone et ne s'affiche plus jamais.
+- « Faire le point » demande son avis à Claude pour chaque tâche reliée : où elle en est, ce qu'il faut faire ensuite, une lecture des devis, des questions pour toi et des brouillons de mail. La première fois, l'app dit combien de tâches partent et attend ton accord.
+- L'accueil se range en deux : « À toi », une carte par décision, et « Toutes ». Une question arrive avec ses réponses à toucher et « Autre… » pour écrire la tienne. Chaque geste s'annule depuis le bandeau.
+- Quand toutes les questions d'une tâche ont leur réponse, le point se refait tout seul avec elles.
+- Un brouillon se lit en entier, se retouche d'un geste (« Plus court », « Plus ferme », « Plus aimable », « Autre… ») et se copie pour ton app de mail. L'app n'envoie rien et ne dépose encore rien dans ta boîte.
+- Les montants d'un devis sont relevés par l'IA : à vérifier sur le PDF, c'est écrit sous chaque lecture.
+- Mode test, actif au départ : l'app montre le bloc qu'elle écrirait à la fin de la note de chaque tâche, sans rien écrire. Si tu le quittes dans les réglages, elle écrit ce bloc dans ton Nextcloud, et seulement ce bloc : ton texte n'est jamais touché.
+- Réglages : modèle, consignes (ton métier, ton ton, ta signature), appels par jour, pages de PDF par tâche. Un fichier trop gros n'est pas envoyé, et l'app le dit.
+- Sans clé, l'app marche comme avant, et rien ne part vers Anthropic.
+
+### English
+- You add your Claude key in the settings. Before that, the app says what will leave the phone and what it costs; testing the key costs nothing. The key stays encrypted on the phone and is never shown again.
+- “Check in” asks Claude about each linked task: where it stands, what to do next, a reading of the quotes, questions for you and email drafts. The first time, the app says how many tasks will go and waits for your go-ahead.
+- The home screen is split in two: “Your turn”, one card per decision, and “All”. A question comes with answers to tap and “Other…” to write your own. Every gesture can be undone from the banner.
+- Once every question of a task has an answer, its check-in is redone with them.
+- A draft can be read in full, adjusted in one tap (“Shorter”, “Firmer”, “Kinder”, “Other…”) and copied for your mail app. The app sends nothing and does not file anything in your mailbox yet.
+- A quote's amounts are read by the AI: to be checked against the PDF, as written under each reading.
+- Test mode, on at first: the app shows the block it would write at the end of each task's note, without writing anything. If you leave it in the settings, it writes that block in your Nextcloud, and only that block: your text is never touched.
+- Settings: model, instructions (your trade, tone and signature), calls per day, PDF pages per task. A file that is too big is not sent, and the app says so.
+- Without a key, the app works as before, and nothing goes to Anthropic.
+
 ## 0.2 — 2026-12-30 · étape 2, les mails et les PDF
 
 ### Français
