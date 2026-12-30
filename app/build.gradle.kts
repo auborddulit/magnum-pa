@@ -26,7 +26,7 @@ android {
         // à la maison, par exemple) sans une autorisation de plus.
         targetSdk = 36
         versionCode = numeroFabrication
-        versionName = "0.1.$numeroFabrication"
+        versionName = "0.2.$numeroFabrication"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -97,6 +97,11 @@ dependencies {
     // Nextcloud (CalDAV) : les demandes PROPFIND et REPORT, que le client d'Android ne sait pas faire.
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
 
+    // La boîte mail, en lecture seule (IMAP). Le module « imap » seul : aucun code d'envoi (règle 1).
+    // Angus Mail : EPL 2.0 avec GPL en licence secondaire, compatible avec la GPL de l'app.
+    implementation("org.eclipse.angus:imap:2.0.5")
+    runtimeOnly("org.eclipse.angus:angus-activation:2.0.3")
+
     // Les tâches gardées sur le téléphone, au contenu chiffré.
     implementation("androidx.room:room-runtime:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")
@@ -107,6 +112,7 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("com.squareup.okhttp3:okhttp-tls:5.5.1") // faux certificats
     testImplementation("com.squareup.okhttp3:mockwebserver3:5.5.1") // faux Nextcloud
+    testImplementation("com.icegreen:greenmail:2.1.18") // faux serveur de mail
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 

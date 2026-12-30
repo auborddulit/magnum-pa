@@ -53,3 +53,33 @@ fun quandLu(contexte: Context, quand: Long, maintenant: LocalDate = LocalDate.no
         else -> contexte.getString(R.string.lu_jour, jourCourt(contexte, jour, maintenant), heure)
     }
 }
+
+/** Le jour d'un mail ou d'un fichier, en court : « aujourd'hui », « hier », « jeudi » dans la semaine, sinon « 4 janv. ». */
+fun jourRecent(contexte: Context, quand: Long, aujourdhui: LocalDate = LocalDate.now(), zone: ZoneId = ZoneId.systemDefault()): String {
+    val jour = Instant.ofEpochMilli(quand).atZone(zone).toLocalDate()
+    return when {
+        jour == aujourdhui -> contexte.getString(R.string.jour_aujourdhui)
+        jour == aujourdhui.minusDays(1) -> contexte.getString(R.string.jour_hier)
+        jour < aujourdhui && jour > aujourdhui.minusDays(7) -> DateTimeFormatter.ofPattern("EEEE", langue(contexte)).format(jour)
+        else -> jourCourt(contexte, jour, aujourdhui)
+    }
+}
+
+/** Le jour d'un mail, en entier : « lundi 4 janvier ». */
+fun jourLong(contexte: Context, quand: Long, aujourdhui: LocalDate = LocalDate.now(), zone: ZoneId = ZoneId.systemDefault()): String {
+    val langue = langue(contexte)
+    val jour = Instant.ofEpochMilli(quand).atZone(zone).toLocalDate()
+    val modele = DateFormat.getBestDateTimePattern(langue, if (jour.year == aujourdhui.year) "EEEEdMMMM" else "EEEEdMMMMy")
+    return DateTimeFormatter.ofPattern(modele, langue).format(jour)
+}
+
+/** Après un nombre de mails : « aujourd'hui », « hier », « dernier jeudi » ou « dernier le 4 janv. ». */
+fun dernierLe(contexte: Context, quand: Long, aujourdhui: LocalDate = LocalDate.now(), zone: ZoneId = ZoneId.systemDefault()): String {
+    val jour = Instant.ofEpochMilli(quand).atZone(zone).toLocalDate()
+    val texte = jourRecent(contexte, quand, aujourdhui, zone)
+    return when {
+        jour >= aujourdhui.minusDays(1) && jour <= aujourdhui -> texte
+        jour < aujourdhui && jour > aujourdhui.minusDays(7) -> contexte.getString(R.string.dernier_jour, texte)
+        else -> contexte.getString(R.string.dernier_date, texte)
+    }
+}

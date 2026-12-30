@@ -1,10 +1,14 @@
 package io.github.auborddulit.magnumpa
 
+import androidx.test.platform.app.InstrumentationRegistry
+import android.net.Uri
+import android.content.Intent
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -98,8 +102,12 @@ class PremierLancementTest {
     @Test
     fun `sans compte, les reglages ne proposent pas encore de liste`() {
         regle.onNodeWithContentDescription("Réglages").performClick()
-        regle.onNodeWithText("À ajouter").assertIsDisplayed()
+        // Deux comptes restent à ajouter : le Nextcloud et la boîte mail.
+        assertEquals(2, regle.onAllNodesWithText("À ajouter").fetchSemanticsNodes().size)
         regle.onNodeWithText("Liste de tâches").assertDoesNotExist()
+        regle.onNodeWithText("Dossier des PDF").assertDoesNotExist()
+        regle.onNodeWithText("Dossier des envoyés").assertDoesNotExist()
+        regle.onNodeWithText("Période de recherche").assertExists()
     }
 
     @Test
@@ -139,11 +147,35 @@ class PremierLancementTest {
         regle.onNodeWithContentDescription("Réglages").performClick()
         regle.onNodeWithText("À propos").performScrollTo().performClick()
         regle.onNodeWithText("Il mène l'enquête sur ta paperasse.").assertIsDisplayed()
-        regle.onNodeWithText("pour lire ta liste de tâches, par une liaison chiffrée", substring = true).assertExists()
+        regle.onNodeWithText("pour lire ta liste de tâches, et pour ranger dans le dossier Assistant-IA/ les PDF et photos que tu ajoutes, par une liaison chiffrée. Rien d'autre n'y est modifié.", substring = true).assertExists()
+        regle.onNodeWithText("pour retrouver les mails liés à tes tâches, par une liaison chiffrée. Je n'y modifie rien, et je n'y marque rien comme lu.", substring = true).assertExists()
         regle.onNodeWithText("Rien n'est envoyé ailleurs.").assertExists()
         regle.onNodeWithText("GPL-3.0").assertExists()
         regle.onNodeWithText("Bibliothèques").performScrollTo().performClick()
         regle.onNodeWithText("OkHttp, Okio").assertExists()
+        regle.onNodeWithText("Angus Mail (IMAP), Jakarta Mail, Jakarta Activation").assertExists()
+    }
+
+    private fun partager(adresse: String) {
+        val demande = Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, Uri.parse(adresse))
+        regle.activityRule.scenario.onActivity { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, demande) }
+    }
+
+    @Test
+    fun `un fichier partage par une autre app ouvre Pour quelle tache`() {
+        partager("content://autre.app/documents/Scan.pdf")
+        regle.onNodeWithText("Pour quelle tâche\u00A0?").assertIsDisplayed()
+        // La flèche referme l'écran sans rien ranger.
+        regle.onNodeWithContentDescription("Retour").performClick()
+        regle.onNodeWithText("Aucun Nextcloud").assertIsDisplayed()
+    }
+
+    @Test
+    fun `un chemin de fichier n'est jamais accepte en partage`() {
+        // Une app malveillante pourrait désigner ainsi les fichiers de l'app elle-même.
+        partager("file://" + regle.activity.getDatabasePath("magnum").path)
+        regle.onNodeWithText("Pour quelle tâche\u00A0?").assertDoesNotExist()
+        regle.onNodeWithText("Aucun Nextcloud").assertIsDisplayed()
     }
 
     @Test

@@ -12,7 +12,10 @@ import androidx.compose.ui.test.performTextInput
 import io.github.auborddulit.magnumpa.coffre.CoffreFort
 import io.github.auborddulit.magnumpa.nextcloud.Compte
 import io.github.auborddulit.magnumpa.nextcloud.ConnexionNavigateur
+import io.github.auborddulit.magnumpa.mail.ConnexionImap
 import io.github.auborddulit.magnumpa.nextcloud.Dav
+import io.github.auborddulit.magnumpa.nextcloud.Fichiers
+import io.github.auborddulit.magnumpa.taches.Enquete
 import io.github.auborddulit.magnumpa.nextcloud.FauxNextcloud
 import io.github.auborddulit.magnumpa.nextcloud.FauxNextcloud.Companion.CONNEXION
 import io.github.auborddulit.magnumpa.nextcloud.FauxNextcloud.Companion.LISTES
@@ -67,8 +70,12 @@ class ParcoursTest {
             Essais.app, coffre, { stock }, nextcloud::listes, Dispatchers.Unconfined,
             navigateur::commencer, navigateur::demander, pause = { awaitCancellation() },
         )
-        val taches = TachesViewModel(Essais.app, { stock }, { Tournee(coffre, stock, nextcloud) }, Dispatchers.Unconfined)
-        regle.setContent { AppMagnumPA(Preferences(Essais.app), compte, taches, ouvrir = { _, page -> ouvertes += page; aUnNavigateur }) }
+        val suivis = Essais.suivis(base, coffre)
+        val enquete = Enquete(coffre, suivis, ConnexionImap(), Fichiers(Dav(faux.client()))) { 90 }
+        val taches = TachesViewModel(Essais.app, { stock }, { Tournee(coffre, stock, nextcloud) }, Dispatchers.Unconfined, { suivis }, { enquete }, reflexion = {})
+        // Aucune boîte mail dans ce parcours : la connexion ne sert jamais.
+        val boite = BoiteViewModel(Essais.app, coffre, { suivis }, ConnexionImap()::tester, Dispatchers.Unconfined)
+        regle.setContent { AppMagnumPA(Preferences(Essais.app), compte, taches, ouvrir = { _, page -> ouvertes += page; aUnNavigateur }, boite = boite) }
     }
 
     private fun ecrireAdresse() = regle.onNodeWithContentDescription("Adresse de ton Nextcloud").performTextInput("localhost:${faux.serveur.port}")
@@ -126,12 +133,16 @@ class ParcoursTest {
         regle.onNodeWithText("Déjà faite").assertDoesNotExist()
         regle.onNodeWithContentDescription("Faire le point").assertIsDisplayed()
 
-        // Une tâche, en lecture seule.
+        // Sans boîte mail, l'accueil invite à l'ajouter, et les tâches restent en une seule liste.
+        regle.onNodeWithText("Ajoute ta boîte mail").assertIsDisplayed()
+        regle.onNodeWithText("À relier", substring = true).assertDoesNotExist()
+
+        // Une tâche : sa note, son échéance, et de quoi la relier.
         regle.onNodeWithText("Devis toiture de l'atelier").performClick()
-        regle.onNodeWithText("Ta note").assertIsDisplayed()
         regle.onNodeWithText("Budget : 12 000 € au plus.", substring = true).assertIsDisplayed()
-        regle.onNodeWithText("Échéance").assertIsDisplayed()
-        regle.onNodeWithText("Lecture seule", substring = true).assertExists()
+        regle.onNodeWithText("Pour le", substring = true).assertIsDisplayed()
+        regle.onNodeWithText("Où dois-je chercher\u00A0?").assertIsDisplayed()
+        regle.onNodeWithText("Relie d'abord la tâche.").assertExists()
         regle.onNodeWithContentDescription("Retour").performClick()
 
         // Le compte est rangé chiffré, avec une adresse en https.
@@ -254,7 +265,8 @@ class ParcoursTest {
         coffre.ecrire(CoffreFort.LISTE, faux.paperasse.versTexte())
         lancer()
         regle.onNodeWithContentDescription("Réglages").performClick()
-        regle.onNodeWithText("Compte").performClick()
+        // Deux lignes « Compte » dans les réglages : celle du Nextcloud vient en premier.
+        regle.onAllNodesWithText("Compte")[0].performClick()
         regle.onNodeWithText("Connecté").assertIsDisplayed()
         regle.onNodeWithText("localhost:${faux.serveur.port}").assertIsDisplayed()
         regle.onNodeWithText(FauxNextcloud.IDENTIFIANT).assertIsDisplayed()

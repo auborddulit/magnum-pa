@@ -11,6 +11,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.room.Transaction
 import io.github.auborddulit.magnumpa.coffre.Chiffre
 import io.github.auborddulit.magnumpa.coffre.CoffreFort
@@ -37,23 +39,80 @@ interface AccesTaches {
     fun remplacer(lignes: List<LigneTache>) { vider(); ecrire(lignes) }
 }
 
+/** Ce que l'app sait d'une tâche (liens, mails liés, fichiers) : même principe, clé muette et contenu chiffré. */
+@Entity(tableName = "suivi")
+data class LigneSuivi(@PrimaryKey val cle: String, val contenu: String)
+
+/** Un mail lié à une tâche, tel qu'il a été lu : même principe. */
+@Entity(tableName = "mail")
+data class LigneMail(@PrimaryKey val cle: String, val contenu: String)
+
+@Dao
+interface AccesSuivis {
+    @Query("SELECT * FROM suivi") fun suivis(): List<LigneSuivi>
+    @Query("SELECT * FROM suivi WHERE cle = :cle") fun suivi(cle: String): LigneSuivi?
+    @Insert(onConflict = OnConflictStrategy.REPLACE) fun ecrire(ligne: LigneSuivi)
+
+    @Query("SELECT * FROM mail WHERE cle IN (:cles)") fun mails(cles: List<String>): List<LigneMail>
+    @Query("SELECT cle FROM mail") fun clesDesMails(): List<String>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) fun garder(lignes: List<LigneMail>)
+    @Query("DELETE FROM mail WHERE cle IN (:cles)") fun oublier(cles: List<String>)
+    @Query("DELETE FROM mail") fun oublierLesMails()
+}
+
 /** À chaque nouvelle version de la base : écrire la migration et son essai (voir SUIVI.md). */
-@Database(entities = [LigneTache::class], version = 1, exportSchema = false)
+@Database(entities = [LigneTache::class, LigneSuivi::class, LigneMail::class], version = 2, exportSchema = false)
 abstract class Base : RoomDatabase() {
     abstract fun taches(): AccesTaches
+    abstract fun suivis(): AccesSuivis
 
     companion object {
         @Volatile private var unique: Base? = null
 
+        /** Version 2 (étape 2) : les liens et les mails liés arrivent. Les tâches gardées ne changent pas. */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `suivi` (`cle` TEXT NOT NULL, `contenu` TEXT NOT NULL, PRIMARY KEY(`cle`))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `mail` (`cle` TEXT NOT NULL, `contenu` TEXT NOT NULL, PRIMARY KEY(`cle`))")
+            }
+        }
+
         fun ouvrir(contexte: Context): Base = unique ?: synchronized(this) {
-            unique ?: Room.databaseBuilder(contexte.applicationContext, Base::class.java, "magnum").build().also { unique = it }
+            unique ?: Room.databaseBuilder(contexte.applicationContext, Base::class.java, "magnum").addMigrations(MIGRATION_1_2).build().also { unique = it }
         }
     }
 }
 
 /**
- * Les tâches gardées sur le téléphone, pour les montrer sans réseau. Leur contenu est chiffré avec une
- * clé à part, elle-même rangée dans le [CoffreFort] : le coffre d'Android serait trop lent pour chaque ligne.
+ * La clé qui chiffre les contenus gardés sur le téléphone. Elle est elle-même rangée dans le
+ * [CoffreFort] : le coffre d'Android serait trop lent pour chaque ligne.
+ */
+class CleDesContenus(private val coffre: CoffreFort) {
+    @Volatile private var cle: SecretKey? = null
+
+    fun lire(): SecretKey = cle ?: synchronized(verrou) {
+        cle ?: run {
+            val gardee = coffre.lire(CoffreFort.CLE_DES_CONTENUS)
+            val octets = gardee?.let { Base64.decode(it, Base64.NO_WRAP) } ?: ByteArray(32).also {
+                SecureRandom().nextBytes(it)
+                // Une clé qu'on ne peut pas garder rendrait les contenus illisibles au prochain lancement.
+                if (!coffre.ecrire(CoffreFort.CLE_DES_CONTENUS, Base64.encodeToString(it, Base64.NO_WRAP))) {
+                    throw GeneralSecurityException("coffre indisponible")
+                }
+            }
+            SecretKeySpec(octets, "AES").also { cle = it }
+        }
+    }
+
+    private companion object {
+        /** Le même pour tous : deux lectures simultanées ne doivent pas créer deux clés. */
+        val verrou = Any()
+    }
+}
+
+/**
+ * Les tâches gardées sur le téléphone, pour les montrer sans réseau. Leur contenu est chiffré avec
+ * la [CleDesContenus].
  */
 class Stock(private val base: AccesTaches, private val coffre: CoffreFort) {
 
@@ -70,7 +129,7 @@ class Stock(private val base: AccesTaches, private val coffre: CoffreFort) {
 
     fun vider() = synchronized(verrou) { base.vider() }
 
-    @Volatile private var cle: SecretKey? = null
+    private val cleDesContenus = CleDesContenus(coffre)
 
     companion object {
         /** Le même pour l'écran et les passages, qui écrivent chacun de leur côté. */
@@ -84,19 +143,7 @@ class Stock(private val base: AccesTaches, private val coffre: CoffreFort) {
         }
     }
 
-    private fun cle(): SecretKey = cle ?: synchronized(verrou) {
-        cle ?: run {
-            val gardee = coffre.lire(CoffreFort.CLE_DES_CONTENUS)
-            val octets = gardee?.let { Base64.decode(it, Base64.NO_WRAP) } ?: ByteArray(32).also {
-                SecureRandom().nextBytes(it)
-                // Une clé qu'on ne peut pas garder rendrait les tâches illisibles au prochain lancement.
-                if (!coffre.ecrire(CoffreFort.CLE_DES_CONTENUS, Base64.encodeToString(it, Base64.NO_WRAP))) {
-                    throw GeneralSecurityException("coffre indisponible")
-                }
-            }
-            SecretKeySpec(octets, "AES").also { cle = it }
-        }
-    }
+    private fun cle(): SecretKey = cleDesContenus.lire()
 
     private fun fermer(t: Tache): LigneTache? =
         Chiffre.fermer(::cle, "tache-${t.cle}", t.versJson().toString())?.let { LigneTache(t.cle, it) }

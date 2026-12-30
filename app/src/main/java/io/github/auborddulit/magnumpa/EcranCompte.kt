@@ -75,7 +75,7 @@ fun EcranCompte(modele: CompteViewModel, bandeau: SnackbarHostState, onManuel: (
 
 /** Le cadre commun : l'en-tête, puis le contenu qui défile. Un encadré qui arrive est amené à l'écran. */
 @Composable
-private fun Cadre(titre: String, bandeau: SnackbarHostState, onRetour: () -> Unit, souci: Souci?, contenu: @Composable ColumnScope.() -> Unit) {
+internal fun Cadre(titre: String, bandeau: SnackbarHostState, onRetour: () -> Unit, souci: Any?, contenu: @Composable ColumnScope.() -> Unit) {
     val defilement = rememberScrollState()
     // L'encadré arrive sous les champs : on descend jusqu'à lui, sinon le clavier le cacherait.
     LaunchedEffect(souci) { if (souci != null) defilement.animateScrollTo(defilement.maxValue) }

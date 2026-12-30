@@ -5,9 +5,15 @@
   tâches — codée le 29/12/2026, **validée sur le téléphone le 30/12/2026**
   (« Ça marche », avec l'APK d'essai de la branche
   `claude/gallant-ptolemy-uz1tfd`). Clé de signature en place le 30/12/2026.
-- [ ] 2. Les mails et les PDF : boîte mail, liens, contacts trouvés, import et
-  partage de PDF, rangement dans `Assistant-IA/`
+- [x] 2. Les mails et les PDF : boîte mail, liens, contacts trouvés, import et
+  partage de PDF, rangement dans `Assistant-IA/` — codée le 30/12/2026 sur la
+  branche `claude/jolly-cerf-gdasri` (jusqu'au commit `f997100`), **pas encore
+  essayée sur le téléphone** : l'utilisateur a répondu « je testerai plus tard,
+  avance ». APK d'essai : fabrication GitHub n° 52737178778 (gardé 14 jours).
+  La demande de fusion n'est pas ouverte.
 - [ ] 3. L'assistant : IA en mode test, questions et réponses, note de la tâche
+  — commencée le 30/12/2026 à la demande de l'utilisateur, sur la même branche
+  que l'étape 2 (cette session ne peut envoyer que sur elle).
 - [ ] 4. L'autonomie : dépôt des brouillons, passage du lundi, notification,
   recherche sur le Web
 
@@ -147,6 +153,144 @@ Par Claude Code (choix techniques, à reprendre aux étapes suivantes) :
 - La fabrication par GitHub Actions : elle ne tournera qu'à l'ouverture de la
   demande de fusion. Les mêmes commandes passent ici.
 
+## Étape 2 : ce qui a été décidé
+
+Par l'utilisateur, sur les maquettes `maquettes/06-etape-2-*.png` (douze
+écrans, validées le 30/12/2026) :
+- Accueil : une seule liste, avec les tâches sans lien en haut, à part
+  (« À relier »), puis les autres (« Suivies »).
+- Un mail lié s'ouvre dans l'app, en texte ; un PDF s'ouvre dans le lecteur
+  du téléphone.
+- Une photo est rangée telle quelle, sans être transformée en PDF.
+- Relier une tâche : un panneau « Qui s'en occupe ? », où la boîte propose des
+  personnes, leur entreprise et le mot écrit, avec le nombre de mails de
+  chacun. Sur l'accueil, les mots du titre que la boîte connaît se touchent
+  directement.
+- Boîte mail : un formulaire à **trois champs** (adresse, mot de passe,
+  serveur), contre l'avis de Claude Code qui en proposait deux. Le reste
+  (identifiant, sécurité, port) est dans « Réglages avancés ».
+- Bouton « Ajouter » : une photo prise tout de suite, ou un fichier.
+- Les mails liés s'affichent par conversation.
+- Avec un contact et un mot-clé, les autres expéditeurs sortent des mails liés
+  mais restent proposés à rattacher.
+- Après un partage, l'app montre la tâche, avec le bandeau « Rangé dans … ».
+- Une tâche renommée garde son dossier d'origine dans `Assistant-IA/`.
+
+Écarts avec le cahier des charges, voulus par ces maquettes :
+- Le bouton flottant de la tâche dit « Ajouter » (photo ou fichier), pas
+  « Ajouter un PDF ».
+- « Contacts trouvés » s'appelle « Ils t'ont écrit là-dessus ».
+- « Écarter » porte sur une conversation entière, pas sur un mail. Ses
+  réponses futures ne reviennent pas non plus.
+- « Période de recherche » est rangée sous « Boîte mail » dans les réglages
+  (30 jours, 90 jours, 6 mois ou 1 an), en attendant la section « Passages »
+  de l'étape 4.
+- Sur l'accueil, le compte d'une tâche dit « 6 mails · 3 fichiers » : les
+  photos comptent aussi, « 3 PDF » aurait été faux.
+- Les liens restent sur le téléphone à cette étape. Leur copie dans la note de
+  la tâche arrive avec le bloc de l'étape 3.
+- La revue des mails avant le premier envoi à l'IA (mots-clés seuls) arrive
+  aussi à l'étape 3 : d'ici là, « Écarter » fait le tri.
+
+Par Claude Code (choix techniques, à reprendre aux étapes suivantes) :
+- Boîte mail lue avec le module IMAP d'Eclipse Angus (`org.eclipse.angus:imap`,
+  EPL 2.0 avec GPL en licence secondaire : compatible). Le module qui sait
+  envoyer n'est pas embarqué, et `verifierSansEnvoi` le vérifie toujours
+  (règle 1). Code repris de John McClean et adapté (`mail/`).
+- Lecture seule : dossiers ouverts en lecture (`EXAMINE`), `BODY.PEEK`, aucune
+  commande qui marque, déplace, copie, supprime ou dépose. Les essais relèvent
+  les commandes envoyées et le vérifient (règle 2).
+- Le nom du serveur est vérifié dans son certificat avant l'envoi du mot de
+  passe ; STARTTLS est exigé quand il est choisi ; TLS 1.2 ou 1.3.
+- Recherche faite par le serveur, jamais en téléchargeant la boîte : par
+  en-tête pour les personnes (puis revérifiée ici sur l'adresse exacte ou le
+  domaine), par objet et texte pour les mots. Limite connue : un nom écrit avec
+  des accents dans un en-tête peut échapper à la recherche par nom.
+- Liens : `liens/Liens.kt`. Un domaine partagé (gmail.com, orange.fr…) n'est
+  jamais accepté. Conversations regroupées par Message-ID, In-Reply-To et
+  References. Mots proposés : les trois plus longs mots du titre, hors mots
+  banals, et seulement ceux que la boîte connaît.
+- Ce que le téléphone garde par tâche (`taches/Suivi.kt`) : liens,
+  conversations écartées, dossier, mails liés, ceux qui ont écrit, fichiers.
+  Base Room en **version 2** : tables `suivi` et `mail`, contenus chiffrés
+  comme les tâches ; migration 1 → 2 écrite et essayée (`SuivisTest`).
+- Le passage (`taches/Enquete.kt`) : après la liste de tâches, les fichiers de
+  chaque dossier, puis une seule connexion à la boîte pour toutes les tâches.
+  20 mails au plus par tâche, texte gardé jusqu'à 20 000 caractères. Un mail
+  déjà lu n'est pas relu. En cas de panne, chaque tâche garde son dernier état
+  (règle 10).
+- Quand la boîte est relue : « Faire le point » relit tout ; à l'ouverture de
+  l'app, seulement si le dernier passage complet a plus de 6 heures ; une tâche
+  dont un lien vient de changer est relue tout de suite, seule.
+- Fichiers (`nextcloud/Fichiers.kt`) : WebDAV sous
+  `remote.php/dav/files/<compte>/Assistant-IA/` et nulle part ailleurs, même
+  avec un nom piégé (essayé). Jamais d'écrasement : `If-None-Match: *`, puis
+  « nom 2 », « nom 3 »… Seuls PROPFIND, MKCOL, PUT et GET sont utilisés. Le
+  dossier n'est créé qu'au premier rangement, pas à la lecture.
+- Dossier d'une tâche : son titre nettoyé, fixé au premier passage ; deux
+  tâches du même titre ont deux dossiers (« … 2 »).
+- Fichiers acceptés : PDF et images, 30 Mo au plus, en entier ou pas du tout.
+  Au-delà, rien n'est rangé et le bandeau le dit.
+- Photo : prise par l'appareil photo du téléphone, auquel l'app prête un
+  fichier vide. **Aucune permission ajoutée** : l'app ne demande toujours
+  qu'Internet (essayé).
+- Ouvrir un PDF : le fichier est posé dans le cache de l'app et prêté en
+  lecture seule au lecteur du téléphone (`FileProvider`, deux dossiers du
+  cache seulement). Rien n'en reste.
+- Partage : l'app n'accepte que `application/pdf` et `image/*`, et seulement
+  une adresse « content: » prêtée par Android, jamais un chemin de fichier.
+  L'activité passe en `singleTask` : un partage rouvre l'app déjà lancée.
+- Oublier la boîte efface son mot de passe et les mails gardés ; oublier le
+  compte Nextcloud efface les tâches et les fichiers vus. **Dans les deux cas
+  les liens restent** : à confirmer par l'utilisateur.
+- Coffre : `boite`, `envoyes`, `passage` s'ajoutent. Préférences : `periode`.
+- Essais : 238 tests sur l'ordinateur, face à une fausse boîte mail en TLS
+  (GreenMail, Apache 2.0, pour les essais seulement) et au faux Nextcloud.
+  `ParcoursEtape2Test` rejoue les gestes de l'étape.
+
+## Étape 2 : ce qui n'a pas pu être vérifié ici
+- Rien n'a été essayé sur un vrai téléphone, ni face à une vraie boîte mail :
+  la recherche dépend du serveur (GreenMail n'est pas Dovecot ni Gmail).
+- Les écrans n'ont pas été regardés à l'œil : les essais vérifient ce qui est
+  écrit et ce qui se touche, pas l'allure. À comparer aux maquettes.
+- L'appareil photo, le sélecteur de fichiers, le lecteur de PDF et le partage
+  depuis FairScan : les essais jouent ces apps à la main.
+- Les panneaux du bas avec le clavier ouvert, et le texte agrandi au maximum.
+- La durée d'un passage sur une grosse boîte.
+
+## Étape 3 : ce qui a été décidé (en cours)
+
+Par l'utilisateur, le 30/12/2026, avant le code :
+- Règle de conception, à tenir pour toute la suite : **un parcours qu'on ne
+  fait qu'une fois (la clé) peut être long et explicite ; un geste qui revient
+  tous les jours doit être court, avec des réponses à toucher.**
+- Les photos rangées dans une tâche partent vers Claude, comme les PDF.
+- Au plus 60 pages de PDF par tâche et par point (réglable). Un PDF laissé de
+  côté est nommé, avec la raison.
+- En attendant le dépôt de l'étape 4 : « Lire » et « Copier » sur un brouillon.
+- « Faire le point » annonce le nombre de tâches qui partent et attend un
+  accord la première fois seulement.
+- Retoucher un brouillon : « Plus court », « Plus ferme », « Plus aimable » et
+  « Autre… » sous le brouillon. Chaque retouche est un appel, compté dans la
+  limite du jour.
+- Maquettes `maquettes/07-etape-3-*.png` (seize écrans) validées.
+
+Conséquences de la règle, annoncées à l'utilisateur :
+- l'assistant doit presque toujours proposer des réponses à toucher, même pour
+  une date ; le champ libre reste derrière « Autre… » ;
+- ce qui manque dans un brouillon (`[À COMPLÉTER]`) arrive comme une question
+  dans « À toi ».
+
+Relevé dans la documentation de l'API (30/12/2026), à revérifier avant de coder
+l'appel : en-tête `anthropic-version: 2026-10-21` ; sortie JSON imposée par
+`output_config.format` (pas de longueur ni de nombre imposés dans le schéma :
+tout est revérifié dans l'app) ; arrêt `schema_enforcement_failed` ou `refusal`
+à traiter comme une réponse invalide ; PDF en base64 sans option particulière,
+600 pages et 128 Mo par demande, pas de PDF protégé par mot de passe, chaque
+page compte environ 3 000 à 4 500 unités ; images JPEG, PNG, GIF ou WebP,
+10 Mo et 8 000 points de côté au plus ; la clé se teste sans rien dépenser en
+demandant la liste des modèles.
+
 ## Écarts avec le kit, signalés à l'utilisateur
 - Le kit demande un ticket et une demande de fusion par changement ; le cahier
   des charges, une demande de fusion par étape. Le cahier des charges passe avant.
@@ -159,6 +303,8 @@ Par Claude Code (choix techniques, à reprendre aux étapes suivantes) :
   la case « Système » des sélecteurs. C'est à corriger dans le kit, pas ici.
 
 ## Questions en attente
+- Étape 2 : les liens d'une tâche restent quand on oublie la boîte ou le compte
+  Nextcloud. Est-ce bien ce que l'utilisateur veut ?
 - Modèle par défaut : Sonnet proposé pour la rédaction et les devis. À
   confirmer après les premiers essais (qualité et coût).
 - Recherche sur le Web : faut-il pouvoir la relancer d'office à chaque

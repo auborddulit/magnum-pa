@@ -45,6 +45,7 @@ private const val DEPOT = "https://github.com/auborddulit/magnum-pa"
 /** Les bibliothèques embarquées et leur licence. À tenir à jour avec app/build.gradle.kts. */
 private val BIBLIOTHEQUES = listOf(
     "OkHttp, Okio" to "Apache 2.0",
+    "Angus Mail (IMAP), Jakarta Mail, Jakarta Activation" to "EPL 2.0",
     "AndroidX, Jetpack Compose, Room" to "Apache 2.0",
     "Kotlin, kotlinx.coroutines" to "Apache 2.0",
     "Kit graphisme" to "MIT",
@@ -53,7 +54,7 @@ private val BIBLIOTHEQUES = listOf(
 
 /** À propos, dans l'ordre du guide du kit (§ 8). Maquette : maquettes/04-etape-1-b-*.png, écran 8. */
 @Composable
-fun EcranAPropos(serveur: String?, onRetour: () -> Unit) {
+fun EcranAPropos(serveur: String?, boite: String?, onRetour: () -> Unit) {
     val c = Kit.couleurs
     val liens = LocalUriHandler.current
     var bibliotheques by rememberSaveable { mutableStateOf(false) }
@@ -92,6 +93,11 @@ fun EcranAPropos(serveur: String?, onRetour: () -> Unit) {
                     Text(stringResource(R.string.a_propos_nextcloud), style = MaterialTheme.typography.bodyLarge, color = c.texte)
                     Text(
                         if (serveur != null) stringResource(R.string.a_propos_nextcloud_avec, serveur) else stringResource(R.string.a_propos_nextcloud_sans),
+                        style = MaterialTheme.typography.bodySmall, lineHeight = 18.sp, color = c.texteSecondaire,
+                    )
+                    Text(stringResource(R.string.a_propos_boite), style = MaterialTheme.typography.bodyLarge, color = c.texte, modifier = Modifier.padding(top = 10.dp))
+                    Text(
+                        if (boite != null) stringResource(R.string.a_propos_boite_avec, boite) else stringResource(R.string.a_propos_boite_sans),
                         style = MaterialTheme.typography.bodySmall, lineHeight = 18.sp, color = c.texteSecondaire,
                     )
                     Aide(stringResource(R.string.a_propos_rien_ailleurs), Modifier.padding(top = 4.dp))

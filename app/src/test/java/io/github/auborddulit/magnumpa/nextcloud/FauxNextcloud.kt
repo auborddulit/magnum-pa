@@ -41,6 +41,13 @@ class FauxNextcloud(nomDuCertificat: String = "localhost") : AutoCloseable {
     /** L'adresse que le guichet annonce pour le compte, à la place de la sienne. */
     var serveurAnnonce: String? = null
     private var remis = false
+
+    /** Les fichiers de « camille », par chemin : « Assistant-IA/Devis toiture/Devis.pdf ». Un dossier finit par « / ». */
+    val fichiers = java.util.TreeMap<String, ByteArray>()
+    /** Le serveur n'a plus de place : il refuse les nouveaux fichiers. */
+    var plein = false
+    /** Ce que le serveur a reçu en écriture dans les fichiers : « PUT Assistant-IA/… ». */
+    val ecritures = mutableListOf<String>()
     /** Pour chaque demande de connexion par le navigateur : le nom donné par l'app, et ce qu'elle a joint comme identifiants (rien). */
     val noms = mutableListOf<String?>()
     val identifiantsJoints = mutableListOf<String?>()
@@ -85,6 +92,7 @@ class FauxNextcloud(nomDuCertificat: String = "localhost") : AutoCloseable {
         autrement[chemin]?.let { return it }
         if (chemin.startsWith(CONNEXION)) return connexion(demande, chemin)
         if (demande.headers["Authorization"] != Credentials.basic(IDENTIFIANT, MOT_DE_PASSE, Charsets.UTF_8)) return MockResponse(code = 401)
+        if (chemin.startsWith("$FICHIERS/")) return fichiers(demande, demande.url.pathSegments.drop(4).joinToString("/"))
         val corps = demande.body?.utf8().orEmpty()
         return when {
             demande.method == "PROPFIND" && chemin == "/remote.php/dav/" ->
@@ -113,6 +121,55 @@ class FauxNextcloud(nomDuCertificat: String = "localhost") : AutoCloseable {
             demande.method == "REPORT" && chemin == "$LISTES/maison/" -> MockResponse(code = 500)
             else -> MockResponse(code = 404)
         }
+    }
+
+    /** Les fichiers, par WebDAV : lister un dossier, en créer un, y déposer un fichier, le relire. */
+    private fun fichiers(demande: RecordedRequest, chemin: String): MockResponse = synchronized(fichiers) {
+        val dossier = if (chemin.isEmpty() || chemin.endsWith("/")) chemin else "$chemin/"
+        fun existe(d: String) = d.isEmpty() || fichiers.containsKey(d)
+        when (demande.method) {
+            "PROPFIND" -> if (!existe(dossier)) MockResponse(code = 404) else plusieurs(
+                element("$FICHIERS/$dossier", "<d:resourcetype><d:collection/></d:resourcetype>"),
+                *fichiers.keys.filter { it != dossier && it.startsWith(dossier) && '/' !in it.removePrefix(dossier).trimEnd('/') }.map { nom ->
+                    val adresse = "$FICHIERS/" + nom.split('/').joinToString("/") { java.net.URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
+                    if (nom.endsWith("/")) element(adresse, "<d:resourcetype><d:collection/></d:resourcetype>")
+                    else element(adresse, "<d:resourcetype/><d:getcontentlength>${fichiers.getValue(nom).size}</d:getcontentlength>" +
+                        "<d:getlastmodified>${dates[nom] ?: "Mon, 04 Jan 2027 10:00:00 GMT"}</d:getlastmodified>" +
+                        "<d:getcontenttype>${if (nom.endsWith(".pdf")) "application/pdf" else "application/octet-stream"}</d:getcontenttype>")
+                }.toTypedArray(),
+            )
+            "MKCOL" -> {
+                ecritures += "MKCOL $chemin"
+                val parent = dossier.trimEnd('/').substringBeforeLast('/', "").let { if (it.isEmpty()) "" else "$it/" }
+                when {
+                    fichiers.containsKey(dossier) -> MockResponse(code = 405)
+                    !existe(parent) -> MockResponse(code = 409)
+                    else -> { fichiers[dossier] = ByteArray(0); MockResponse(code = 201) }
+                }
+            }
+            "PUT" -> {
+                ecritures += "PUT $chemin"
+                val parent = chemin.substringBeforeLast('/', "").let { if (it.isEmpty()) "" else "$it/" }
+                when {
+                    plein -> MockResponse(code = 507)
+                    !existe(parent) -> MockResponse(code = 409)
+                    fichiers.containsKey(chemin) && demande.headers["If-None-Match"] == "*" -> MockResponse(code = 412)
+                    else -> { fichiers[chemin] = demande.body?.toByteArray() ?: ByteArray(0); MockResponse(code = 201) }
+                }
+            }
+            "GET" -> fichiers[chemin]?.takeUnless { chemin.endsWith("/") }?.let { MockResponse.Builder().code(200).body(okio.Buffer().write(it)).build() } ?: MockResponse(code = 404)
+            else -> { ecritures += "${demande.method} $chemin"; MockResponse(code = 405) }
+        }
+    }
+
+    /** La date de dernière modification annoncée pour un fichier, s'il en faut une autre que celle par défaut. */
+    val dates = mutableMapOf<String, String>()
+
+    /** Dépose un fichier comme le ferait « camille » depuis son ordinateur, en créant ses dossiers. */
+    fun deposer(chemin: String, octets: ByteArray = ByteArray(10)) = synchronized(fichiers) {
+        val morceaux = chemin.split('/')
+        for (i in 1 until morceaux.size) fichiers.putIfAbsent(morceaux.take(i).joinToString("/") + "/", ByteArray(0))
+        fichiers[chemin] = octets
     }
 
     /** La connexion par le navigateur de Nextcloud : une page à ouvrir, puis un guichet qui remet le compte une seule fois. */
@@ -146,6 +203,7 @@ class FauxNextcloud(nomDuCertificat: String = "localhost") : AutoCloseable {
         const val MOI = "/remote.php/dav/principals/users/camille/"
         const val LISTES = "/remote.php/dav/calendars/camille"
         const val CONNEXION = "/index.php/login/v2"
+        const val FICHIERS = "/remote.php/dav/files/camille"
         const val JETON = "jeton-invente-0123456789"
         private const val ESPACES = """xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:cs="http://calendarserver.org/ns/""""
 

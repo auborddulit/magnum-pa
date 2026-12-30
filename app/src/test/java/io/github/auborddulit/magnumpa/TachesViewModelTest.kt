@@ -1,7 +1,10 @@
 package io.github.auborddulit.magnumpa
 
 import io.github.auborddulit.magnumpa.coffre.CoffreFort
+import io.github.auborddulit.magnumpa.mail.ConnexionImap
 import io.github.auborddulit.magnumpa.nextcloud.Dav
+import io.github.auborddulit.magnumpa.nextcloud.Fichiers
+import io.github.auborddulit.magnumpa.taches.Enquete
 import io.github.auborddulit.magnumpa.nextcloud.FauxNextcloud
 import io.github.auborddulit.magnumpa.nextcloud.FauxNextcloud.Companion.LISTES
 import io.github.auborddulit.magnumpa.nextcloud.FauxNextcloud.Companion.fiche
@@ -31,7 +34,9 @@ class TachesViewModelTest {
     private val stock = Essais.stock(base, coffre)
     private var heure = 1_000L
     private val tournee = Tournee(coffre, stock, Nextcloud(Dav(faux.client()))) { heure }
-    private fun modele() = TachesViewModel(Essais.app, { stock }, { tournee }, Dispatchers.Unconfined)
+    private val suivis = Essais.suivis(base, coffre)
+    private val enquete = Enquete(coffre, suivis, ConnexionImap(), Fichiers(Dav(faux.client()))) { 90 }
+    private fun modele() = TachesViewModel(Essais.app, { stock }, { tournee }, Dispatchers.Unconfined, { suivis }, { enquete }, reflexion = {})
 
     @After fun arreter() { faux.close(); base.close() }
 
@@ -56,7 +61,7 @@ class TachesViewModelTest {
         val m = modele().apply { ouverture() }
         assertEquals(listOf("Devis toiture de l'atelier"), m.taches?.map { it.titre })
         assertEquals(1_000L, m.luLe)
-        assertNull(m.relues)
+        assertNull(m.annonce)
     }
 
     @Test
@@ -67,11 +72,11 @@ class TachesViewModelTest {
         faux.repere = "repere-2"
         heure = 2_000L
         m.fairePoint()
-        assertEquals(2, m.relues)
+        assertEquals(Annonce.Relues(2, null), m.annonce)
         assertEquals(2, m.taches?.size)
         assertEquals(2_000L, m.luLe)
-        m.bandeauDit()
-        assertNull(m.relues)
+        m.annonceDite()
+        assertNull(m.annonce)
     }
 
     @Test
@@ -86,7 +91,7 @@ class TachesViewModelTest {
         assertEquals(listOf("Devis toiture de l'atelier"), m.taches?.map { it.titre })
         assertEquals(1_000L, m.luLe)
         m.fairePoint()
-        assertNull(m.relues)
+        assertNull(m.annonce)
         // Le serveur revient : la panne s'efface.
         faux.autrement.clear()
         m.fairePoint()
