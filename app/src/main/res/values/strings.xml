@@ -88,7 +88,7 @@
     <string name="compte_rien_enregistre">Nothing was saved.</string>
     <string name="compte_oublier">Forget this account</string>
     <string name="compte_oublier_question">Forget this account?</string>
-    <string name="compte_oublier_effet">The address, the username, the app password, the chosen list and the tasks kept on this phone will be erased. Your Nextcloud does not change.</string>
+    <string name="compte_oublier_effet">The address, the username, the app password, the chosen list and the tasks kept on this phone will be erased. Your tasks\' links stay. Your Nextcloud does not change.</string>
     <string name="compte_oublier_oui">Forget</string>
     <string name="compte_oublier_non">Cancel</string>
 
@@ -110,18 +110,13 @@
 
     <!-- One task -->
     <string name="tache">Task</string>
-    <string name="tache_echeance">Due date</string>
-    <string name="tache_sans_echeance">None</string>
-    <string name="tache_liste">List</string>
-    <string name="tache_note">Your note</string>
-    <string name="tache_lecture_seule">Read only: I change nothing in this task. Emails, PDFs and my review come next.</string>
 
     <!-- About -->
     <string name="a_propos_signature">On the case of your paperwork.</string>
     <string name="a_propos_version">%1$s · What\'s new</string>
     <string name="a_propos_nextcloud">Your Nextcloud</string>
-    <string name="a_propos_nextcloud_avec">%1$s · to read your task list, over an encrypted link. Nothing in it is changed.</string>
-    <string name="a_propos_nextcloud_sans">The one you add in the settings · to read your task list, over an encrypted link. Nothing in it is changed.</string>
+    <string name="a_propos_nextcloud_avec">%1$s · to read your task list, and to file the PDFs and photos you add in the Assistant-IA/ folder, over an encrypted link. Nothing else in it is changed.</string>
+    <string name="a_propos_nextcloud_sans">The one you add in the settings · to read your task list, and to file the PDFs and photos you add in the Assistant-IA/ folder, over an encrypted link. Nothing else in it is changed.</string>
     <string name="a_propos_rien_ailleurs">Nothing is sent anywhere else.</string>
     <string name="a_propos_non_officielle">A personal, unofficial app, with no link to the TV series its name plays on.</string>
 
@@ -172,4 +167,222 @@
     <string name="pb_place_texte">Your Nextcloud has no space left for this file. Free some space there, then try again.</string>
     <string name="pb_autre">Unexpected answer</string>
     <string name="pb_autre_texte">Your Nextcloud gave an answer I do not understand. Try again in a moment.</string>
+
+    <!-- Accueil, étape 2 -->
+    <string name="point_tache">Task %1$d of %2$d…</string>
+    <string name="boite_invitation">Add your mailbox</string>
+    <string name="boite_invitation_texte">I\'ll find the emails linked to each task. I change nothing there, and I mark nothing as read.</string>
+    <string name="boite_ajouter">Add my mailbox</string>
+    <string name="a_relier">To link · %1$d</string>
+    <string name="a_relier_seules">To link · %1$d · read %2$s</string>
+    <string name="suivies">Followed · %1$d · read %2$s</string>
+    <string name="ou_chercher">Where should I look?</string>
+    <string name="relier_je_regarde">Looking in your mailbox…</string>
+    <string name="ajouter_le_mot">+ %1$s · %2$s</string>
+    <string name="ajouter_le_mot_dit">Add the word %1$s, %2$s</string>
+    <string name="relier">Link…</string>
+    <string name="relier_dit">Link the task %1$s</string>
+    <string name="je_cherche">Searching your mailbox…</string>
+    <string name="rien_trouve">No email or file found</string>
+    <string name="pbm_devant">Mailbox · %1$s</string>
+    <string name="pbm_gardes">The linked emails shown are the earlier ones.</string>
+    <string name="pbm_voir_boite">Check the mailbox</string>
+    <string name="pbf_titre">Can\'t read the PDF folder</string>
+    <string name="pbf_gardes">The files shown are the earlier ones.</string>
+    <string name="annuler">Undo</string>
+    <string name="relues_sans_mail">%1$s · no linked email</string>
+    <string name="dit_contact">Contact attached</string>
+    <string name="dit_domaine">Company linked</string>
+    <string name="dit_mot">Keyword added</string>
+    <string name="dit_retire">Link removed</string>
+    <string name="dit_ecartee">Conversation set aside</string>
+    <string name="dit_range">Filed in %1$s/%2$s/</string>
+    <string name="echec_trop_gros">This file is over 30 MB, so I didn\'t file it. Make it smaller, then try again.</string>
+    <string name="echec_disparu">I can\'t find this file, or it\'s over 30 MB. Tap “Check in” to read the list again.</string>
+    <string name="echec_sans_lecteur">No app on your phone can open this file.</string>
+    <string name="echec_illisible">I couldn\'t read this file. I only file PDFs and photos.</string>
+    <string name="echec_sans_appareil_photo">No camera app found on your phone. Pick a file instead.</string>
+
+    <!-- Dates des mails et des fichiers -->
+    <string name="jour_aujourdhui">today</string>
+    <string name="jour_hier">yesterday</string>
+    <string name="dernier_jour">latest on %1$s</string>
+    <string name="dernier_date">latest on %1$s</string>
+
+    <!-- Une tâche, étape 2 -->
+    <string name="liens">Links</string>
+    <string name="sans_lien">Without a link, I don\'t look for any email for this task.</string>
+    <string name="lien_dit">Link: %1$s. Tap to remove it.</string>
+    <string name="puce_mot">“%1$s”</string>
+    <string name="lien_ajouter">+ Add</string>
+    <string name="lien_ajouter_dit">Add a link</string>
+    <string name="liens_sans_boite">Add your mailbox so I can look for this task\'s emails.</string>
+    <string name="liens_pas_cherche">I haven\'t looked yet. Tap “Check in” on the home screen.</string>
+    <string name="mails_aucun_sur">No email found over %1$s.</string>
+    <string name="periode_6_mois">6 months</string>
+    <string name="periode_1_an">1 year</string>
+    <string name="ils_ont_ecrit">They wrote to you about this</string>
+    <string name="rattacher">Attach</string>
+    <string name="rattacher_dit">Attach %1$s</string>
+    <string name="rattacher_aide">Attach the ones that matter: I\'ll then keep only their emails on this subject.</string>
+    <string name="pdf_et_photos">PDFs and photos</string>
+    <string name="fichiers_aucun">No PDF or photo</string>
+    <string name="fichiers_aucun_aide">Take a photo or pick a file with “Add”, or share it from another app.</string>
+    <string name="fichier_recu">Received from %1$s · %2$s</string>
+    <string name="fichier_envoye">Sent by you · %1$s</string>
+    <string name="fichier_ajoute">Added by you · %1$s</string>
+    <string name="fichiers_dossier">The ones you add are filed in %1$s/%2$s/, on your Nextcloud.</string>
+    <string name="mails_lies">Linked emails</string>
+    <string name="mails_relie_dabord">Link the task first.</string>
+    <string name="mail_sans_objet">(No subject)</string>
+    <string name="ajouter">Add</string>
+    <string name="ajouter_dit">Add a PDF or a photo</string>
+    <string name="ajouter_titre">Add to this task</string>
+    <string name="ajouter_photo">Take a photo</string>
+    <string name="ajouter_photo_aide">A letter or a paper quote</string>
+    <string name="ajouter_fichier">Pick a file</string>
+    <string name="ajouter_fichier_aide">A PDF or a photo already on the phone</string>
+    <string name="ajouter_note">Filed in %1$s/%2$s/, on your Nextcloud.</string>
+    <string name="travail_en_cours">One moment, I\'m on it…</string>
+    <string name="nom_photo">Photo %1$s</string>
+
+    <!-- Une conversation -->
+    <string name="toi">You</string>
+    <string name="mail_pas_lu">I haven\'t read this email yet. Tap “Check in” on the home screen.</string>
+    <string name="mail_sans_texte">This email has no text.</string>
+    <string name="ecarter">Set this conversation aside</string>
+    <string name="ecarter_aide">Setting aside deletes nothing: the emails stay in your mailbox, unread as before.</string>
+
+    <!-- Relier une tâche -->
+    <string name="relier_titre">Who\'s handling it?</string>
+    <string name="relier_aide">Tap a line: the task is linked. You can remove it afterwards.</string>
+    <string name="relier_champ">A name, an address or a word</string>
+    <string name="relier_exemple">insurance</string>
+    <string name="relier_dans_ta_boite">In your mailbox</string>
+    <string name="relier_a_ajouter">To add</string>
+    <string name="lien_domaine">The whole company %1$s</string>
+    <string name="lien_mot">The word “%1$s”</string>
+    <string name="relier_entreprise">The whole company</string>
+    <string name="relier_entreprise_mails">Every email at @%1$s</string>
+    <string name="relier_mot_aucun">No email mentions it for now</string>
+    <string name="relier_adresse">This exact address</string>
+    <string name="relier_cherche">Looking in your mailbox…</string>
+    <string name="relier_partage">Too many people share this address for it to mean one company. Write the person\'s full address instead.</string>
+    <string name="relier_trop_court">Write at least three letters.</string>
+    <string name="relier_vide">Write a name, an address or a word: I\'ll tell you what your mailbox knows about it.</string>
+    <string name="relier_vide_sans_boite">Write an address, a domain name or a word. I\'ll search once your mailbox is added.</string>
+    <string name="lien_retirer">Remove this link</string>
+    <string name="lien_retirer_aide">I\'ll stop searching with it. Nothing is deleted in your mailbox.</string>
+
+    <!-- Boîte mail -->
+    <string name="section_boite">Mailbox</string>
+    <string name="boite_titre">Mailbox</string>
+    <string name="boite_adresse">Email address</string>
+    <string name="boite_adresse_exemple">name@example.com</string>
+    <string name="boite_mot_de_passe">Password</string>
+    <string name="boite_serveur">IMAP server</string>
+    <string name="boite_serveur_exemple">imap.example.com</string>
+    <string name="boite_serveur_aide">Suggested from your address. Correct it if needed.</string>
+    <string name="boite_avances">Advanced settings</string>
+    <string name="boite_avances_aide">Username, security and port</string>
+    <string name="boite_identifiant_aide">Leave empty if it\'s your email address.</string>
+    <string name="boite_securite">Security</string>
+    <string name="boite_securite_aide">Both encrypt the connection. When in doubt, keep SSL/TLS.</string>
+    <string name="boite_port">Port</string>
+    <string name="boite_lecture_seule">I only read: I don\'t send, move or delete any email, and I don\'t mark any as read.</string>
+    <string name="boite_connectee">Connected</string>
+    <string name="boite_ligne_serveur">Server</string>
+    <string name="boite_chiffre">The password stays encrypted on your phone. If it changes, forget this mailbox then add it again: your links stay.</string>
+    <string name="boite_dossiers">Folders read</string>
+    <string name="boite_reception">Inbox</string>
+    <string name="boite_toujours">Always</string>
+    <string name="boite_envoyes">Sent folder</string>
+    <string name="boite_envoyes_trouve">Found on my own. Tap the line if I should use another one.</string>
+    <string name="boite_envoyes_choisi">Chosen by you. Tap the line to pick another one.</string>
+    <string name="boite_envoyes_manque">I couldn\'t find the folder where your mail app keeps sent emails. Tap the line to show me.</string>
+    <string name="boite_envoyes_question">The one where your mail app keeps the emails you send.</string>
+    <string name="boite_envoyes_note">I only read it, like the inbox.</string>
+    <string name="boite_envoyes_aucun">Your mailbox has no folder other than the inbox.</string>
+    <string name="boite_garde">Your mailbox stays saved on your phone.</string>
+    <string name="boite_oublier">Forget this mailbox</string>
+    <string name="boite_oublier_question">Forget this mailbox?</string>
+    <string name="boite_oublier_effet">The address, the password and the emails kept on this phone will be erased. Your tasks\' links stay. Your mailbox doesn\'t change.</string>
+    <string name="boite_reussite">Connected · mailbox saved</string>
+    <string name="pbm_adresse">Write your email address, for example name@example.com.</string>
+    <string name="pbm_mot_de_passe">Write your mailbox password.</string>
+    <string name="pbm_serveur">Write your mailbox\'s IMAP server, for example imap.example.com.</string>
+    <string name="pbm_port">Write a port number, usually 993.</string>
+    <string name="pbm_refusee">Sign-in refused</string>
+    <string name="pbm_refusee_texte">The address or the password is wrong. Check them. Some mailboxes need an app password, created in their settings.</string>
+    <string name="pbm_refusee_connectee">Your mailbox refuses the saved password. Tap “Forget this mailbox”, then add it again: your links stay.</string>
+    <string name="pbm_introuvable">Server not found</string>
+    <string name="pbm_introuvable_texte">I can\'t find this server. Check how it\'s written, and your connection.</string>
+    <string name="pbm_muet">No answer</string>
+    <string name="pbm_muet_texte">Your mailbox isn\'t answering. Check your connection, then try again in a moment.</string>
+    <string name="pbm_certificat_texte">I couldn\'t verify this server\'s identity, so I didn\'t give it your password. Check the server name.</string>
+    <string name="pbm_autre">Unexpected answer</string>
+    <string name="pbm_autre_texte">Your mailbox gave an answer I don\'t understand. Try again in a moment.</string>
+
+    <!-- Réglages, étape 2 -->
+    <string name="dossier_des_pdf">PDF folder</string>
+    <string name="dossier_des_pdf_aide">One subfolder per task. I write nowhere else in your files.</string>
+    <string name="periode">Search period</string>
+    <string name="periode_aide">I don\'t look at older emails.</string>
+    <string name="periode_question">How far back should I go in your mailbox?</string>
+    <string name="periode_note">The longer the period, the longer a check takes.</string>
+
+    <!-- Un fichier partagé depuis une autre app -->
+    <string name="partage_titre">For which task?</string>
+    <string name="partage_photo">Photo</string>
+    <string name="partage_depuis">from %1$s</string>
+    <string name="partage_recentes">Recent tasks</string>
+    <string name="partage_autres">Other tasks</string>
+    <string name="partage_taches">Your tasks</string>
+    <string name="partage_dernier">Latest email or file: %1$s</string>
+    <string name="partage_aide_photo">Tap a task: the photo is filed as it is in its folder, in %1$s/, on your Nextcloud.</string>
+    <string name="partage_aide_pdf">Tap a task: the PDF is filed in its folder, in %1$s/, on your Nextcloud.</string>
+    <string name="partage_illisible">File not supported</string>
+    <string name="partage_illisible_texte">I only file PDFs and photos. Nothing was filed.</string>
+    <string name="fermer">Close</string>
+    <string name="partage_pas_pret">No task list yet</string>
+    <string name="partage_pas_pret_texte">Add your Nextcloud and choose your task list, then share this file again. Nothing was filed.</string>
+    <string name="partage_aucune_tache">Your list has no task to do. Create the task first, then share this file again.</string>
+    <string name="a_propos_boite">Your mailbox</string>
+    <string name="a_propos_boite_avec">%1$s · to find the emails linked to your tasks, over an encrypted connection. I change nothing there, and I mark nothing as read.</string>
+    <string name="a_propos_boite_sans">The one you add in the settings · to find the emails linked to your tasks, over an encrypted connection. I change nothing there, and I mark nothing as read.</string>
+
+    <!-- Quantités, étape 2 -->
+    <plurals name="mails">
+        <item quantity="one">%1$d email</item>
+        <item quantity="other">%1$d emails</item>
+    </plurals>
+    <plurals name="fichiers">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+    <plurals name="mails_lies">
+        <item quantity="one">%1$d linked email</item>
+        <item quantity="other">%1$d linked emails</item>
+    </plurals>
+    <plurals name="mails_en_parlent">
+        <item quantity="one">%1$d email mentions it</item>
+        <item quantity="other">%1$d emails mention it</item>
+    </plurals>
+    <plurals name="mails_trouves_sur">
+        <item quantity="one">%1$d email found over %2$s.</item>
+        <item quantity="other">%1$d emails found over %2$s.</item>
+    </plurals>
+    <plurals name="periode_jours">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+
+    <!-- Sans mots : les mêmes dans toutes les langues. -->
+    <string name="puce_domaine" translatable="false">@%1$s</string>
+    <string name="mail_de_quand" translatable="false">%1$s · %2$s</string>
+    <string name="boite_securite_et_port" translatable="false">%1$s · %2$s</string>
+    <string name="relues_et" translatable="false">%1$s · %2$s</string>
+    <string name="partage_pdf" translatable="false">PDF</string>
+    <string name="nom_photo_seul" translatable="false">Photo.jpg</string>
+    <string name="nom_document_seul" translatable="false">Document.pdf</string>
 </resources>

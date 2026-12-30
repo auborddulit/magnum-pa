@@ -1,7 +1,13 @@
 package io.github.auborddulit.magnumpa
 
+import androidx.compose.foundation.layout.padding
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import io.github.auborddulit.kit.Aide
 import io.github.auborddulit.kit.Carte
 import io.github.auborddulit.kit.Kit
+import io.github.auborddulit.magnumpa.mail.PanneMail
 import io.github.auborddulit.magnumpa.nextcloud.Panne
 
 /** Ce qui s'est passé, quoi faire, puis ce qui reste intact. Lu tout de suite par le lecteur d'écran. */
@@ -33,6 +40,20 @@ fun Encadre(titre: String, texte: String, intact: String?, modifier: Modifier = 
         Text(titre, style = MaterialTheme.typography.titleMedium, color = c.erreur)
         Text(texte, style = MaterialTheme.typography.bodyMedium, color = c.texte)
         if (intact != null) Aide(intact)
+        boutons()
+    }
+}
+
+/** Une invitation, sans alarme : un titre, une phrase et un geste. Pour ce qui reste à brancher. */
+@Composable
+fun Invitation(titre: String, texte: String, modifier: Modifier = Modifier, boutons: @Composable ColumnScope.() -> Unit = {}) {
+    val c = Kit.couleurs
+    Column(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.accentDoux).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(titre, style = MaterialTheme.typography.titleMedium, color = c.texteAccentDoux)
+        Text(texte, style = MaterialTheme.typography.bodyMedium, color = c.texteAccentDoux)
         boutons()
     }
 }
@@ -79,6 +100,17 @@ fun textes(panne: Panne): Pair<Int, Int> = when (panne) {
     Panne.NAVIGATEUR_IMPOSSIBLE -> R.string.pb_navigateur to R.string.pb_navigateur_texte
     Panne.ACCORD_TROP_TARD -> R.string.pb_trop_tard to R.string.pb_trop_tard_texte
     Panne.REPONSE_ILLISIBLE, Panne.AUTRE -> R.string.pb_autre to R.string.pb_autre_texte
+}
+
+/** Le titre d'une panne de la boîte mail, et quoi faire. */
+fun textes(panne: PanneMail): Pair<Int, Int> = when (panne) {
+    PanneMail.IDENTIFIANTS_REFUSES -> R.string.pbm_refusee to R.string.pbm_refusee_texte
+    PanneMail.SERVEUR_INTROUVABLE -> R.string.pbm_introuvable to R.string.pbm_introuvable_texte
+    PanneMail.SERVEUR_MUET -> R.string.pbm_muet to R.string.pbm_muet_texte
+    PanneMail.CERTIFICAT_REFUSE -> R.string.pb_certificat to R.string.pbm_certificat_texte
+    PanneMail.CHIFFREMENT_IMPOSSIBLE -> R.string.pb_chiffrement to R.string.pb_chiffrement_texte
+    PanneMail.STOCKAGE -> R.string.pb_stockage to R.string.pb_stockage_texte
+    PanneMail.AUTRE -> R.string.pbm_autre to R.string.pbm_autre_texte
 }
 
 /** Sur l'accueil, les coupures de réseau se disent toutes de la même façon : « Nextcloud injoignable ». */

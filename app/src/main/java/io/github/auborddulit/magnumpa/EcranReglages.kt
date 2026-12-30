@@ -1,5 +1,11 @@
 package io.github.auborddulit.magnumpa
 
+import io.github.auborddulit.magnumpa.nextcloud.Fichiers
+import io.github.auborddulit.kit.Aide
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,9 +35,15 @@ import io.github.auborddulit.kit.base.R as KitR
 fun EcranReglages(
     serveur: String?,
     liste: String?,
+    /** L'adresse de la boîte mail, et son dossier des envoyés. */
+    boite: String?,
+    envoyes: String?,
+    periode: Int,
+    onPeriode: (Int) -> Unit,
     bandeau: SnackbarHostState,
     onCompte: () -> Unit,
     onListe: () -> Unit,
+    onBoite: () -> Unit,
     theme: ModeTheme,
     onTheme: (ModeTheme) -> Unit,
     accent: Accent,
@@ -41,6 +53,7 @@ fun EcranReglages(
     onAPropos: () -> Unit,
     onRetour: () -> Unit,
 ) {
+    var choisirPeriode by rememberSaveable { mutableStateOf(false) }
     Scaffold(snackbarHost = { Bandeau(bandeau) }) { marges ->
         Column(Modifier.fillMaxSize().padding(marges)) {
             EnTeteSecondaire(stringResource(KitR.string.kit_reglages), onRetour)
@@ -51,8 +64,23 @@ fun EcranReglages(
                     if (serveur != null) {
                         Separateur()
                         LigneValeur(stringResource(R.string.liste_de_taches), liste ?: stringResource(R.string.a_choisir), onClick = onListe)
+                        Separateur()
+                        LigneValeur(stringResource(R.string.dossier_des_pdf), Fichiers.DOSSIER)
                     }
                 }
+                if (serveur != null) Aide(stringResource(R.string.dossier_des_pdf_aide), Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp))
+
+                TitreSection(stringResource(R.string.section_boite))
+                Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
+                    LigneValeur(stringResource(R.string.compte), boite ?: stringResource(R.string.a_ajouter), onClick = onBoite)
+                    if (boite != null) {
+                        Separateur()
+                        LigneValeur(stringResource(R.string.boite_envoyes), envoyes ?: stringResource(R.string.a_choisir), onClick = onBoite)
+                    }
+                    Separateur()
+                    LigneValeur(stringResource(R.string.periode), nomDeLaPeriode(periode), onClick = { choisirPeriode = true })
+                }
+                Aide(stringResource(R.string.periode_aide), Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp))
                 SectionApparence(theme, onTheme, accent, onAccent)
                 TitreSection(stringResource(KitR.string.kit_section_langue))
                 Carte {
@@ -72,5 +100,13 @@ fun EcranReglages(
                 PiedDeVersion(stringResource(R.string.pied_de_version, BuildConfig.VERSION_NAME))
             }
         }
+    }
+
+    if (choisirPeriode) {
+        Panneau(
+            stringResource(R.string.periode), stringResource(R.string.periode_question),
+            Preferences.PERIODES.map { jours -> Choix(nomDeLaPeriode(jours), choisi = jours == periode) { onPeriode(jours) } },
+            note = stringResource(R.string.periode_note), onFermer = { choisirPeriode = false },
+        )
     }
 }

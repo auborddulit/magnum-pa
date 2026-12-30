@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Les deux seuls coins de l'app qu'une autre app peut lire ou écrire, et seulement le temps d'un geste :
+  le fichier confié au lecteur du téléphone, et la photo que l'appareil photo est en train de prendre.
+  Ils sont dans le cache : rien n'y reste.
+-->
+<paths>
+    <cache-path name="ouverts" path="ouverts/" />
+    <cache-path name="photos" path="photos/" />
+</paths>

@@ -81,7 +81,7 @@
     <string name="compte_rien_enregistre">Rien n\'a été enregistré.</string>
     <string name="compte_oublier">Oublier ce compte</string>
     <string name="compte_oublier_question">Oublier ce compte\u00A0?</string>
-    <string name="compte_oublier_effet">L\'adresse, l\'identifiant, le mot de passe d\'application, la liste choisie et les tâches gardées sur ce téléphone seront effacés. Ton Nextcloud ne change pas.</string>
+    <string name="compte_oublier_effet">L\'adresse, l\'identifiant, le mot de passe d\'application, la liste choisie et les tâches gardées sur ce téléphone seront effacés. Les liens de tes tâches restent. Ton Nextcloud ne change pas.</string>
     <string name="compte_oublier_oui">Oublier</string>
     <string name="compte_oublier_non">Annuler</string>
 
@@ -104,18 +104,13 @@
 
     <!-- Une tâche -->
     <string name="tache">Tâche</string>
-    <string name="tache_echeance">Échéance</string>
-    <string name="tache_sans_echeance">Aucune</string>
-    <string name="tache_liste">Liste</string>
-    <string name="tache_note">Ta note</string>
-    <string name="tache_lecture_seule">Lecture seule\u00A0: je ne modifie rien dans cette tâche. Les mails, les PDF et le point arrivent ensuite.</string>
 
     <!-- À propos -->
     <string name="a_propos_signature">Il mène l\'enquête sur ta paperasse.</string>
     <string name="a_propos_version">%1$s · Quoi de neuf</string>
     <string name="a_propos_nextcloud">Ton Nextcloud</string>
-    <string name="a_propos_nextcloud_avec">%1$s · pour lire ta liste de tâches, par une liaison chiffrée. Rien n\'y est modifié.</string>
-    <string name="a_propos_nextcloud_sans">Celui que tu ajoutes dans les réglages · pour lire ta liste de tâches, par une liaison chiffrée. Rien n\'y est modifié.</string>
+    <string name="a_propos_nextcloud_avec">%1$s · pour lire ta liste de tâches, et pour ranger dans le dossier Assistant-IA/ les PDF et photos que tu ajoutes, par une liaison chiffrée. Rien d\'autre n\'y est modifié.</string>
+    <string name="a_propos_nextcloud_sans">Celui que tu ajoutes dans les réglages · pour lire ta liste de tâches, et pour ranger dans le dossier Assistant-IA/ les PDF et photos que tu ajoutes, par une liaison chiffrée. Rien d\'autre n\'y est modifié.</string>
     <string name="a_propos_rien_ailleurs">Rien n\'est envoyé ailleurs.</string>
     <string name="a_propos_non_officielle">Application personnelle et non officielle, sans lien avec la série télévisée dont le nom s\'amuse.</string>
 
@@ -166,4 +161,219 @@
     <string name="pb_place_texte">Ton Nextcloud n\'a plus de place pour ce fichier. Fais-y un peu de place, puis réessaie.</string>
     <string name="pb_autre">Réponse inattendue</string>
     <string name="pb_autre_texte">Ton Nextcloud a donné une réponse que je ne comprends pas. Réessaie dans un moment.</string>
+
+    <!-- Accueil, étape 2 -->
+    <string name="point_tache">Tâche %1$d sur %2$d…</string>
+    <string name="boite_invitation">Ajoute ta boîte mail</string>
+    <string name="boite_invitation_texte">Je retrouverai les mails liés à chaque tâche. Je n\'y modifie rien, et je ne marque rien comme lu.</string>
+    <string name="boite_ajouter">Ajouter ma boîte mail</string>
+    <string name="a_relier">À relier · %1$d</string>
+    <string name="a_relier_seules">À relier · %1$d · relues %2$s</string>
+    <string name="suivies">Suivies · %1$d · relues %2$s</string>
+    <string name="ou_chercher">Où dois-je chercher\u00A0?</string>
+    <string name="relier_je_regarde">Je regarde dans ta boîte…</string>
+    <string name="ajouter_le_mot">+ %1$s · %2$s</string>
+    <string name="ajouter_le_mot_dit">Ajouter le mot %1$s, %2$s</string>
+    <string name="relier">Relier…</string>
+    <string name="relier_dit">Relier la tâche %1$s</string>
+    <string name="je_cherche">Je cherche dans ta boîte…</string>
+    <string name="rien_trouve">Aucun mail ni fichier trouvé</string>
+    <string name="pbm_devant">Boîte mail · %1$s</string>
+    <string name="pbm_gardes">Les mails liés affichés sont ceux d\'avant.</string>
+    <string name="pbm_voir_boite">Vérifier la boîte</string>
+    <string name="pbf_titre">Dossier des PDF illisible</string>
+    <string name="pbf_gardes">Les fichiers affichés sont ceux d\'avant.</string>
+    <string name="annuler">Annuler</string>
+    <string name="relues_sans_mail">%1$s · aucun mail lié</string>
+    <string name="dit_contact">Contact rattaché</string>
+    <string name="dit_domaine">Entreprise reliée</string>
+    <string name="dit_mot">Mot-clé ajouté</string>
+    <string name="dit_retire">Lien retiré</string>
+    <string name="dit_ecartee">Conversation écartée</string>
+    <string name="dit_range">Rangé dans %1$s/%2$s/</string>
+    <string name="echec_trop_gros">Ce fichier dépasse 30 Mo\u00A0: je ne l\'ai pas rangé. Allège-le, puis réessaie.</string>
+    <string name="echec_disparu">Je ne retrouve pas ce fichier, ou il dépasse 30 Mo. Touche «\u00A0Faire le point\u00A0» pour relire la liste.</string>
+    <string name="echec_sans_lecteur">Aucune app de ton téléphone ne sait ouvrir ce fichier.</string>
+    <string name="echec_illisible">Je n\'ai pas pu lire ce fichier. Je ne range que des PDF et des photos.</string>
+    <string name="echec_sans_appareil_photo">Aucun appareil photo trouvé sur ton téléphone. Choisis plutôt un fichier.</string>
+
+    <!-- Dates des mails et des fichiers -->
+    <string name="jour_aujourdhui">aujourd\'hui</string>
+    <string name="jour_hier">hier</string>
+    <string name="dernier_jour">dernier %1$s</string>
+    <string name="dernier_date">dernier le %1$s</string>
+
+    <!-- Une tâche, étape 2 -->
+    <string name="liens">Liens</string>
+    <string name="sans_lien">Sans lien, je ne cherche aucun mail pour cette tâche.</string>
+    <string name="lien_dit">Lien\u00A0: %1$s. Toucher pour le retirer.</string>
+    <string name="puce_mot">«\u00A0%1$s\u00A0»</string>
+    <string name="lien_ajouter">+ Ajouter</string>
+    <string name="lien_ajouter_dit">Ajouter un lien</string>
+    <string name="liens_sans_boite">Ajoute ta boîte mail pour que je cherche les mails de cette tâche.</string>
+    <string name="liens_pas_cherche">Je n\'ai pas encore cherché. Touche «\u00A0Faire le point\u00A0» sur l\'accueil.</string>
+    <string name="mails_aucun_sur">Aucun mail trouvé sur %1$s.</string>
+    <string name="periode_6_mois">6 mois</string>
+    <string name="periode_1_an">1 an</string>
+    <string name="ils_ont_ecrit">Ils t\'ont écrit là-dessus</string>
+    <string name="rattacher">Rattacher</string>
+    <string name="rattacher_dit">Rattacher %1$s</string>
+    <string name="rattacher_aide">Rattache ceux qui comptent\u00A0: je ne garderai alors que leurs mails sur ce sujet.</string>
+    <string name="pdf_et_photos">PDF et photos</string>
+    <string name="fichiers_aucun">Aucun PDF ni photo</string>
+    <string name="fichiers_aucun_aide">Prends une photo ou choisis un fichier avec «\u00A0Ajouter\u00A0», ou partage-le depuis une autre app.</string>
+    <string name="fichier_recu">Reçu de %1$s · %2$s</string>
+    <string name="fichier_envoye">Envoyé par toi · %1$s</string>
+    <string name="fichier_ajoute">Ajouté par toi · %1$s</string>
+    <string name="fichiers_dossier">Ceux que tu ajoutes sont rangés dans %1$s/%2$s/, sur ton Nextcloud.</string>
+    <string name="mails_lies">Mails liés</string>
+    <string name="mails_relie_dabord">Relie d\'abord la tâche.</string>
+    <string name="mail_sans_objet">(Sans objet)</string>
+    <string name="ajouter">Ajouter</string>
+    <string name="ajouter_dit">Ajouter un PDF ou une photo</string>
+    <string name="ajouter_titre">Ajouter à cette tâche</string>
+    <string name="ajouter_photo">Prendre une photo</string>
+    <string name="ajouter_photo_aide">Un courrier ou un devis papier</string>
+    <string name="ajouter_fichier">Choisir un fichier</string>
+    <string name="ajouter_fichier_aide">Un PDF ou une photo déjà sur le téléphone</string>
+    <string name="ajouter_note">Rangé dans %1$s/%2$s/, sur ton Nextcloud.</string>
+    <string name="travail_en_cours">Un instant, je m\'en occupe…</string>
+    <string name="nom_photo">Photo %1$s</string>
+
+    <!-- Une conversation -->
+    <string name="toi">Toi</string>
+    <string name="mail_pas_lu">Je n\'ai pas encore lu ce mail. Touche «\u00A0Faire le point\u00A0» sur l\'accueil.</string>
+    <string name="mail_sans_texte">Ce mail n\'a pas de texte.</string>
+    <string name="ecarter">Écarter cette conversation</string>
+    <string name="ecarter_aide">Écarter ne supprime rien\u00A0: les mails restent dans ta boîte, non lus comme avant.</string>
+
+    <!-- Relier une tâche -->
+    <string name="relier_titre">Qui s\'en occupe\u00A0?</string>
+    <string name="relier_aide">Touche une ligne\u00A0: la tâche est reliée. Tu peux l\'enlever ensuite.</string>
+    <string name="relier_champ">Un nom, une adresse ou un mot</string>
+    <string name="relier_exemple">assurance</string>
+    <string name="relier_dans_ta_boite">Dans ta boîte</string>
+    <string name="relier_a_ajouter">À ajouter</string>
+    <string name="lien_domaine">Toute l\'entreprise %1$s</string>
+    <string name="lien_mot">Le mot «\u00A0%1$s\u00A0»</string>
+    <string name="relier_entreprise">Toute l\'entreprise</string>
+    <string name="relier_entreprise_mails">Tous les mails en @%1$s</string>
+    <string name="relier_mot_aucun">Aucun mail n\'en parle pour l\'instant</string>
+    <string name="relier_adresse">Cette adresse exacte</string>
+    <string name="relier_cherche">Je regarde dans ta boîte…</string>
+    <string name="relier_partage">Cette adresse est partagée par trop de monde pour désigner une entreprise. Écris plutôt l\'adresse complète de la personne.</string>
+    <string name="relier_trop_court">Écris au moins trois lettres.</string>
+    <string name="relier_vide">Écris un nom, une adresse ou un mot\u00A0: je te dis ce que ta boîte en connaît.</string>
+    <string name="relier_vide_sans_boite">Écris une adresse, un nom de domaine ou un mot. Je chercherai quand ta boîte mail sera ajoutée.</string>
+    <string name="lien_retirer">Retirer ce lien</string>
+    <string name="lien_retirer_aide">Je ne chercherai plus avec lui. Rien n\'est supprimé dans ta boîte.</string>
+
+    <!-- Boîte mail -->
+    <string name="section_boite">Boîte mail</string>
+    <string name="boite_titre">Boîte mail</string>
+    <string name="boite_adresse">Adresse mail</string>
+    <string name="boite_adresse_exemple">prenom@exemple.fr</string>
+    <string name="boite_mot_de_passe">Mot de passe</string>
+    <string name="boite_serveur">Serveur IMAP</string>
+    <string name="boite_serveur_exemple">imap.exemple.fr</string>
+    <string name="boite_serveur_aide">Proposé d\'après ton adresse. Corrige-le si besoin.</string>
+    <string name="boite_avances">Réglages avancés</string>
+    <string name="boite_avances_aide">Identifiant, sécurité et port</string>
+    <string name="boite_identifiant_aide">Laisse vide si c\'est ton adresse mail.</string>
+    <string name="boite_securite">Sécurité</string>
+    <string name="boite_securite_aide">Les deux chiffrent la liaison. Dans le doute, garde SSL/TLS.</string>
+    <string name="boite_port">Port</string>
+    <string name="boite_lecture_seule">Je lis seulement\u00A0: je n\'envoie, ne déplace et ne supprime aucun mail, et je n\'en marque aucun comme lu.</string>
+    <string name="boite_connectee">Connectée</string>
+    <string name="boite_ligne_serveur">Serveur</string>
+    <string name="boite_chiffre">Le mot de passe reste chiffré sur ton téléphone. S\'il change, oublie cette boîte puis ajoute-la de nouveau\u00A0: tes liens restent.</string>
+    <string name="boite_dossiers">Dossiers lus</string>
+    <string name="boite_reception">Boîte de réception</string>
+    <string name="boite_toujours">Toujours</string>
+    <string name="boite_envoyes">Dossier des envoyés</string>
+    <string name="boite_envoyes_trouve">Trouvé tout seul. Touche la ligne s\'il faut en montrer un autre.</string>
+    <string name="boite_envoyes_choisi">Choisi par toi. Touche la ligne pour en montrer un autre.</string>
+    <string name="boite_envoyes_manque">Je n\'ai pas trouvé le dossier où ta messagerie range tes mails envoyés. Touche la ligne pour me le montrer.</string>
+    <string name="boite_envoyes_question">Celui où ta messagerie range les mails que tu envoies.</string>
+    <string name="boite_envoyes_note">Je le lis seulement, comme la boîte de réception.</string>
+    <string name="boite_envoyes_aucun">Ta boîte n\'a pas d\'autre dossier que la boîte de réception.</string>
+    <string name="boite_garde">Ta boîte reste enregistrée sur ton téléphone.</string>
+    <string name="boite_oublier">Oublier cette boîte</string>
+    <string name="boite_oublier_question">Oublier cette boîte\u00A0?</string>
+    <string name="boite_oublier_effet">L\'adresse, le mot de passe et les mails gardés sur ce téléphone seront effacés. Les liens de tes tâches restent. Ta boîte mail ne change pas.</string>
+    <string name="boite_reussite">Connexion réussie · boîte enregistrée</string>
+    <string name="pbm_adresse">Écris ton adresse mail, par exemple prenom@exemple.fr.</string>
+    <string name="pbm_mot_de_passe">Écris le mot de passe de ta boîte mail.</string>
+    <string name="pbm_serveur">Écris le serveur IMAP de ta boîte, par exemple imap.exemple.fr.</string>
+    <string name="pbm_port">Écris un numéro de port, en général 993.</string>
+    <string name="pbm_refusee">Connexion refusée</string>
+    <string name="pbm_refusee_texte">L\'adresse ou le mot de passe est incorrect. Vérifie-les. Certaines boîtes demandent un mot de passe d\'application, à créer dans leurs réglages.</string>
+    <string name="pbm_refusee_connectee">Ta boîte refuse le mot de passe enregistré. Touche «\u00A0Oublier cette boîte\u00A0», puis ajoute-la de nouveau\u00A0: tes liens restent.</string>
+    <string name="pbm_introuvable">Serveur introuvable</string>
+    <string name="pbm_introuvable_texte">Je ne trouve pas ce serveur. Vérifie comment il est écrit, et ta connexion.</string>
+    <string name="pbm_muet">Pas de réponse</string>
+    <string name="pbm_muet_texte">Ta boîte mail ne répond pas. Vérifie ta connexion, puis réessaie dans un moment.</string>
+    <string name="pbm_certificat_texte">Je n\'ai pas pu vérifier l\'identité de ce serveur, je ne lui ai donc pas donné ton mot de passe. Vérifie le nom du serveur.</string>
+    <string name="pbm_autre">Réponse inattendue</string>
+    <string name="pbm_autre_texte">Ta boîte mail a donné une réponse que je ne comprends pas. Réessaie dans un moment.</string>
+
+    <!-- Réglages, étape 2 -->
+    <string name="dossier_des_pdf">Dossier des PDF</string>
+    <string name="dossier_des_pdf_aide">Un sous-dossier par tâche. Je n\'écris nulle part ailleurs dans tes fichiers.</string>
+    <string name="periode">Période de recherche</string>
+    <string name="periode_aide">Je ne regarde pas les mails plus anciens.</string>
+    <string name="periode_question">Jusqu\'où dois-je remonter dans ta boîte\u00A0?</string>
+    <string name="periode_note">Plus la période est longue, plus le passage dure.</string>
+
+    <!-- Un fichier partagé depuis une autre app -->
+    <string name="partage_titre">Pour quelle tâche\u00A0?</string>
+    <string name="partage_photo">Photo</string>
+    <string name="partage_depuis">depuis %1$s</string>
+    <string name="partage_recentes">Tâches récentes</string>
+    <string name="partage_autres">Autres tâches</string>
+    <string name="partage_taches">Tes tâches</string>
+    <string name="partage_dernier">Dernier mail ou fichier\u00A0: %1$s</string>
+    <string name="partage_aide_photo">Touche une tâche\u00A0: la photo est rangée telle quelle dans son dossier, dans %1$s/, sur ton Nextcloud.</string>
+    <string name="partage_aide_pdf">Touche une tâche\u00A0: le PDF est rangé dans son dossier, dans %1$s/, sur ton Nextcloud.</string>
+    <string name="partage_illisible">Fichier non pris en charge</string>
+    <string name="partage_illisible_texte">Je ne range que des PDF et des photos. Rien n\'a été rangé.</string>
+    <string name="fermer">Fermer</string>
+    <string name="partage_pas_pret">Pas encore de liste de tâches</string>
+    <string name="partage_pas_pret_texte">Ajoute ton Nextcloud et choisis ta liste de tâches, puis partage de nouveau ce fichier. Rien n\'a été rangé.</string>
+    <string name="partage_aucune_tache">Ta liste n\'a aucune tâche à faire. Crée d\'abord la tâche, puis partage de nouveau ce fichier.</string>
+    <string name="a_propos_boite">Ta boîte mail</string>
+    <string name="a_propos_boite_avec">%1$s · pour retrouver les mails liés à tes tâches, par une liaison chiffrée. Je n\'y modifie rien, et je n\'y marque rien comme lu.</string>
+    <string name="a_propos_boite_sans">Celle que tu ajoutes dans les réglages · pour retrouver les mails liés à tes tâches, par une liaison chiffrée. Je n\'y modifie rien, et je n\'y marque rien comme lu.</string>
+
+    <!-- Quantités, étape 2 -->
+    <plurals name="mails">
+        <item quantity="one">%1$d mail</item>
+        <item quantity="many">%1$d mails</item>
+        <item quantity="other">%1$d mails</item>
+    </plurals>
+    <plurals name="fichiers">
+        <item quantity="one">%1$d fichier</item>
+        <item quantity="many">%1$d fichiers</item>
+        <item quantity="other">%1$d fichiers</item>
+    </plurals>
+    <plurals name="mails_lies">
+        <item quantity="one">%1$d mail lié</item>
+        <item quantity="many">%1$d mails liés</item>
+        <item quantity="other">%1$d mails liés</item>
+    </plurals>
+    <plurals name="mails_en_parlent">
+        <item quantity="one">%1$d mail en parle</item>
+        <item quantity="many">%1$d mails en parlent</item>
+        <item quantity="other">%1$d mails en parlent</item>
+    </plurals>
+    <plurals name="mails_trouves_sur">
+        <item quantity="one">%1$d mail trouvé sur %2$s.</item>
+        <item quantity="many">%1$d mails trouvés sur %2$s.</item>
+        <item quantity="other">%1$d mails trouvés sur %2$s.</item>
+    </plurals>
+    <plurals name="periode_jours">
+        <item quantity="one">%1$d jour</item>
+        <item quantity="many">%1$d jours</item>
+        <item quantity="other">%1$d jours</item>
+    </plurals>
 </resources>

@@ -19,8 +19,19 @@ class Preferences(contexte: Context) {
         get() = Accent.depuisCle(fichier.getString("accent", null))
         set(valeur) = fichier.edit().putString("accent", valeur.cle).apply()
 
+    /** Sur combien de jours je cherche les mails d'une tâche. Une valeur absente ou inconnue donne 90 jours. */
+    var periode: Int
+        get() = fichier.getInt("periode", PERIODE).takeIf { it in PERIODES } ?: PERIODE
+        set(valeur) = fichier.edit().putInt("periode", valeur).apply()
+
     /** Avant Android 13 seulement (voir Langue) : « », « fr » ou « en ». */
     var langue: String
         get() = fichier.getString("langue", null).orEmpty()
         set(valeur) { fichier.edit().putString("langue", valeur).commit() }
+
+    companion object {
+        const val PERIODE = 90
+        /** Les périodes proposées, en jours. */
+        val PERIODES = listOf(30, 90, 180, 365)
+    }
 }

@@ -67,6 +67,18 @@ class Enquete(
 
     fun envoyes(): Envoyes = Envoyes.depuisTexte(coffre.lire(CoffreFort.ENVOYES))
 
+    /** Vrai si un passage complet a réussi il y a moins de [FRAICHEUR] : inutile d'en refaire un à chaque ouverture de l'app. */
+    fun recent(): Boolean = (coffre.lire(CoffreFort.PASSAGE)?.toLongOrNull() ?: 0).let { it > 0 && horloge() - it in 0 until FRAICHEUR }
+
+    /** Toutes les tâches viennent d'être passées en revue, sans panne. */
+    fun passageFait() { coffre.ecrire(CoffreFort.PASSAGE, horloge().toString()) }
+
+    /** Ce qui a changé (liens, boîte, période) demande un nouveau passage complet à la prochaine occasion. */
+    fun perime() { coffre.effacer(CoffreFort.PASSAGE) }
+
+    /** Vrai si un Nextcloud est réglé. */
+    fun nextcloud(): Boolean = compte() != null
+
     private fun compte(): Compte? = coffre.lire(CoffreFort.COMPTE)?.let(Compte::depuisTexte)
 
     private fun depuis(): Long = horloge() - periode() * JOUR
@@ -120,7 +132,7 @@ class Enquete(
                 mails = complets.filterNot { Regles.ecarte(it, actuel.ecartes) }.map { it.cle },
                 jointes = complets.sumOf { it.pieces.size },
                 autres = Regles.aRattacher(complets + surLeSujet, liens, moi).take(AUTRES),
-                mots = emptyList(), cherche = horloge(),
+                mots = emptyList(), cherche = horloge(), dernierMail = complets.maxOfOrNull { it.date } ?: 0,
             )
         }?.mails?.size
     }
@@ -206,12 +218,12 @@ class Enquete(
         }
     }
 
-    /** Essaie [boite] ; si elle répond, note son dossier des envoyés. Rien d'autre n'est enregistré ici. */
-    fun essayer(boite: CompteMail): Releve<io.github.auborddulit.magnumpa.mail.Dossiers> = imap.tester(boite, envoyes().choisi)
 
     companion object {
         private val verrou = Any()
         const val JOUR = 24 * 3600 * 1000L
+        /** Entre deux passages faits d'office à l'ouverture de l'app. */
+        const val FRAICHEUR = 6 * 3600 * 1000L
         /** La période de recherche par défaut, en jours. */
         const val PERIODE = 90
         /** Le nombre de mails liés gardés par tâche, au plus. */

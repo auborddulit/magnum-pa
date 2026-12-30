@@ -46,6 +46,8 @@ class CoffreFort(contexte: Context, private val cle: () -> SecretKey = ::cleDuTe
         const val BOITE = "boite"
         /** Le dossier des envoyés : celui choisi à la main, et celui trouvé au dernier essai. */
         const val ENVOYES = "envoyes"
+        /** Quand le dernier passage complet (fichiers et mails) a réussi. */
+        const val PASSAGE = "passage"
         /** La clé qui chiffre le contenu des tâches gardées (voir Stock). */
         const val CLE_DES_CONTENUS = "cle-des-contenus"
     }

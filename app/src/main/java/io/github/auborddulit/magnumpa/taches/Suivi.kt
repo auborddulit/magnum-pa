@@ -38,15 +38,20 @@ data class Suivi(
     val fichiers: List<Fichier> = emptyList(),
     /** Quand la boîte a été lue pour cette tâche, ou 0. */
     val cherche: Long = 0,
+    /** La date du mail lié le plus récent, ou 0. */
+    val dernierMail: Long = 0,
 ) {
     /** Jamais le contenu d'un suivi dans un message technique ou un journal. */
     override fun toString() = "Suivi(…)"
+
+    /** Quand il s'est passé quelque chose pour cette tâche : son dernier mail, ou son dernier fichier. */
+    val activite: Long get() = maxOf(dernierMail, fichiers.maxOfOrNull { it.modifie } ?: 0)
 
     /** Vrai tant qu'aucun lien n'est posé : la tâche est « à relier ». */
     val aRelier: Boolean get() = liens.vide
 
     /** Ce que le passage a trouvé dans la boîte n'est plus valable : les liens ont changé, ou la boîte. */
-    fun sansMails(): Suivi = copy(mails = emptyList(), jointes = 0, autres = emptyList(), mots = emptyList(), cherche = 0)
+    fun sansMails(): Suivi = copy(mails = emptyList(), jointes = 0, autres = emptyList(), mots = emptyList(), cherche = 0, dernierMail = 0)
 
     internal fun versJson(): JSONObject = JSONObject()
         .put("liens", liens.versJson()).put("ecartes", JSONArray(ecartes.sorted())).putOpt("dossier", dossier)
@@ -54,7 +59,7 @@ data class Suivi(
         .put("autres", JSONArray(autres.map { JSONObject().put("nom", it.qui.nom).put("adresse", it.qui.adresse).put("mails", it.mails).put("dernier", it.dernier) }))
         .put("mots", JSONArray(mots.map { JSONObject().put("mot", it.mot).put("mails", it.mails) }))
         .put("fichiers", JSONArray(fichiers.map { JSONObject().put("nom", it.nom).put("taille", it.taille).put("modifie", it.modifie).put("type", it.type) }))
-        .put("cherche", cherche)
+        .put("cherche", cherche).put("dernierMail", dernierMail)
 
     internal companion object {
         fun depuisJson(cle: String, o: JSONObject): Suivi? = try {
@@ -67,7 +72,7 @@ data class Suivi(
                 autres = objets("autres").map { Trouve(Correspondant(it.getString("nom"), it.getString("adresse")), it.getInt("mails"), it.getLong("dernier")) },
                 mots = objets("mots").map { MotCompte(it.getString("mot"), it.getInt("mails")) },
                 fichiers = objets("fichiers").map { Fichier(it.getString("nom"), it.getLong("taille"), it.getLong("modifie"), it.getString("type")) },
-                cherche = o.optLong("cherche"),
+                cherche = o.optLong("cherche"), dernierMail = o.optLong("dernierMail"),
             )
         } catch (_: JSONException) {
             null
