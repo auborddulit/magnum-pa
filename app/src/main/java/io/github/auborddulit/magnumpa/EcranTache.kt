@@ -52,6 +52,10 @@ import io.github.auborddulit.kit.LigneReglage
 import io.github.auborddulit.kit.Pastille
 import io.github.auborddulit.kit.Separateur
 import io.github.auborddulit.kit.TitreSection
+import io.github.auborddulit.magnumpa.ia.Bloc
+import io.github.auborddulit.magnumpa.ia.Brouillon
+import io.github.auborddulit.magnumpa.ia.Lecture
+import io.github.auborddulit.magnumpa.ia.PasLu
 import io.github.auborddulit.magnumpa.liens.Conversation
 import io.github.auborddulit.magnumpa.liens.Lien
 import io.github.auborddulit.magnumpa.liens.Regles
@@ -62,12 +66,15 @@ import java.io.File
 
 /**
  * Une tâche : ce qu'elle dit, où je cherche, qui a écrit dessus, ses PDF et photos, ses mails liés.
- * Maquettes : maquettes/06-etape-2-b-*.png, écrans 6 et 8 ; maquettes/06-etape-2-c-*.png, écrans 10 et 12.
+ * Avec l'assistant, son point vient d'abord, puis ce qui attend l'utilisateur, les devis et les brouillons.
+ * Maquettes : maquettes/06-etape-2-b-*.png, écrans 6 et 8 ; maquettes/06-etape-2-c-*.png, écrans 10 et 12 ;
+ * maquettes/07-etape-3-c-*.png, écran 8 ; maquettes/07-etape-3-d-*.png, écran 12.
  */
 @Composable
 fun EcranTache(
     modele: TachesViewModel, tache: Tache, boite: Boolean, periode: Int, bandeau: SnackbarHostState,
     onRetour: () -> Unit, onBoite: () -> Unit, onConversation: (Conversation) -> Unit,
+    onBrouillon: (Brouillon) -> Unit = {}, onDevis: (Int) -> Unit = {}, pages: Int = Preferences.PAGES,
 ) {
     val c = Kit.couleurs
     val contexte = LocalContext.current
@@ -124,21 +131,103 @@ fun EcranTache(
                 }
                 // La marge du bas laisse passer la dernière ligne au-dessus du bouton flottant.
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 96.dp)) {
+                    val avis = suivi.avis
+                    val prepare = tache.cle in modele.enPoint
+                    modele.rates[tache.cle]?.let { panne ->
+                        val (quoi, faire) = textes(panne)
+                        Encadre(stringResource(quoi), stringResource(R.string.ia_rien_change, stringResource(faire)), null, Modifier.padding(top = 8.dp))
+                    }
+                    if (avis != null) {
+                        TitreSection(stringResource(R.string.point_du, jourLong(contexte, avis.quand)))
+                        Carte(espacement = 8.dp) {
+                            SelectionContainer { Text(avis.point, style = MaterialTheme.typography.bodyLarge, lineHeight = 24.sp, color = c.texte) }
+                            if (avis.prochaine.isNotBlank()) Aide(stringResource(R.string.prochaine_action, avis.prochaine))
+                            if (avis.terminee) Aide(stringResource(R.string.semble_terminee_texte))
+                            if (prepare) Aide(stringResource(R.string.je_prepare_la_suite))
+                        }
+                    } else if (prepare) {
+                        Carte(Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.je_prepare_la_suite), style = MaterialTheme.typography.bodyLarge, color = c.texte) }
+                    }
+                    if (suivi.aConfirmer) {
+                        TitreSection(stringResource(R.string.a_toi))
+                        CarteAConfirmer(null, suivi, onOuvrir = null) { modele.lireTout(tache.cle) }
+                        Aide(stringResource(R.string.a_confirmer_aide), Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp))
+                    } else if (avis != null && !prepare && (avis.ouvertes.isNotEmpty() || avis.prets.isNotEmpty())) {
+                        TitreSection(stringResource(R.string.a_toi))
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            avis.ouvertes.forEach { question -> CarteQuestion(null, question, null) { modele.repondre(tache.cle, question.id, it) } }
+                            avis.prets.forEach { brouillon ->
+                                CarteBrouillon(
+                                    null, brouillon, null, onLire = { onBrouillon(brouillon) },
+                                    onCopier = { if (copier(contexte, brouillon)) modele.copie(tache.cle, brouillon.id) else modele.dire(Raison.TELEPHONE) },
+                                )
+                            }
+                        }
+                    }
+                    if (avis != null && avis.devis.isNotEmpty()) {
+                        TitreSection(stringResource(R.string.devis))
+                        Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
+                            avis.devis.forEachIndexed { i, devis ->
+                                if (i > 0) Separateur()
+                                LigneReglage(
+                                    devis.fournisseur.ifBlank { devis.fichier },
+                                    sousTitre = listOf(devis.totalTtc, devis.validite.takeIf { it.isNotBlank() }?.let { stringResource(R.string.devis_valable, it) }.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "),
+                                    onClick = { onDevis(i) },
+                                )
+                            }
+                        }
+                        if (avis.comparaison.isNotBlank()) {
+                            Carte(Modifier.padding(top = 10.dp)) { Text(avis.comparaison, style = MaterialTheme.typography.bodyMedium, lineHeight = 22.sp, color = c.texte) }
+                        }
+                        Aide(stringResource(R.string.devis_a_verifier_sur_pdf), Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp))
+                    }
+                    if (avis != null && avis.brouillons.isNotEmpty()) {
+                        TitreSection(stringResource(R.string.brouillons))
+                        Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
+                            avis.brouillons.forEachIndexed { i, brouillon ->
+                                if (i > 0) Separateur()
+                                LigneReglage(
+                                    brouillon.objet.ifBlank { titreDe(brouillon) },
+                                    sousTitre = stringResource(if (brouillon.regle) R.string.brouillon_copie_pour else R.string.brouillon_pour, brouillon.destinataire),
+                                    onClick = { onBrouillon(brouillon) },
+                                )
+                            }
+                        }
+                    }
+
                     TitreSection(stringResource(R.string.tache))
                     Carte(espacement = 8.dp) {
                         // L'en-tête coupe un titre trop long : il est alors redonné ici en entier.
                         if (coupe) Text(titre, style = MaterialTheme.typography.titleMedium, color = c.texte)
-                        if (tache.note.isBlank()) {
+                        // Mon bloc, à la fin de la note, est montré plus bas : ici, seulement ce que l'utilisateur a écrit.
+                        val note = Bloc.lire(tache.note)
+                        if (note.deLUtilisateur.isBlank()) {
                             Text(stringResource(R.string.pas_de_note), style = MaterialTheme.typography.bodyMedium, color = c.texteSecondaire)
                         } else {
                             // La note se copie : pratique pour reprendre un numéro de dossier.
                             SelectionContainer {
-                                Text(tache.note.trim(), style = MaterialTheme.typography.bodyMedium, lineHeight = 22.sp, color = c.texte)
+                                Text(note.deLUtilisateur, style = MaterialTheme.typography.bodyMedium, lineHeight = 22.sp, color = c.texte)
                             }
                         }
                         tache.echeance?.let { echeance ->
                             val (texte, retard) = echeanceCourte(contexte, echeance)
                             Row { if (retard) PastilleRetard(texte) else Pastille(texte) }
+                        }
+                    }
+
+                    // Ce que j'écris, ou écrirais, à la fin de la note : mes liens, mon point, mes questions et tes réponses.
+                    val prevu = remember(suivi) { Bloc.composer(suivi.liens, suivi.avis, java.time.ZoneId.systemDefault()) }
+                    val abime = Bloc.lire(tache.note) is Bloc.Note.Abimee
+                    if (abime) {
+                        Encadre(stringResource(R.string.bloc_abime), stringResource(R.string.bloc_abime_texte, Bloc.DEBUT, Bloc.FIN), stringResource(R.string.bloc_abime_intact), Modifier.padding(top = 10.dp))
+                    } else if (modele.cleIa && prevu.isNotEmpty()) {
+                        TitreSection(stringResource(R.string.note_de_la_tache))
+                        Carte(espacement = 8.dp) {
+                            Aide(stringResource(if (modele.modeTest) R.string.bloc_mode_test else R.string.bloc_ecrit))
+                            Text(
+                                (listOf(Bloc.DEBUT) + prevu + Bloc.FIN).joinToString("\n"),
+                                style = MaterialTheme.typography.bodySmall, lineHeight = 20.sp, color = c.texte,
+                            )
                         }
                     }
 
@@ -209,15 +298,16 @@ fun EcranTache(
                             Aide(stringResource(R.string.fichiers_aucun_aide))
                         }
                     } else {
+                        val lectures = suivi.avis?.lectures.orEmpty().associateBy { it.ref }
                         Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
                             var premier = true
                             pieces.sortedByDescending { it.first.date }.forEach { (mail, piece) ->
                                 if (!premier) Separateur()
                                 premier = false
                                 val quand = jourRecent(contexte, mail.date)
+                                val origine = if (mail.envoye) stringResource(R.string.fichier_envoye, quand) else stringResource(R.string.fichier_recu, mail.de.nom.ifBlank { mail.de.adresse }, quand)
                                 LigneReglage(
-                                    piece.nom,
-                                    sousTitre = if (mail.envoye) stringResource(R.string.fichier_envoye, quand) else stringResource(R.string.fichier_recu, mail.de.nom.ifBlank { mail.de.adresse }, quand),
+                                    piece.nom, sousTitre = listOfNotNull(origine, lectures[Lecture.duMail(mail.cle, piece.chemin)]?.let { lecture(it, pages) }).joinToString(" · "),
                                     onClick = { modele.montrer(mail, piece) }, chevron = false,
                                 )
                             }
@@ -225,7 +315,8 @@ fun EcranTache(
                                 if (!premier) Separateur()
                                 premier = false
                                 LigneReglage(
-                                    fichier.nom, sousTitre = stringResource(R.string.fichier_ajoute, jourRecent(contexte, fichier.modifie)),
+                                    fichier.nom,
+                                    sousTitre = listOfNotNull(stringResource(R.string.fichier_ajoute, jourRecent(contexte, fichier.modifie)), lectures[Lecture.duDossier(fichier.nom)]?.let { lecture(it, pages) }).joinToString(" · "),
                                     onClick = { modele.montrer(tache.cle, fichier) }, chevron = false,
                                 )
                             }
@@ -276,6 +367,17 @@ fun EcranTache(
             onFermer = { ajouter = false },
         )
     }
+}
+
+/** « Lu · 2 pages », ou pourquoi le fichier n'est pas parti vers l'IA : rien n'est tronqué en silence. */
+@Composable
+fun lecture(lecture: Lecture, limite: Int): String = when (lecture.raison) {
+    null -> if (lecture.pages > 1) pluralStringResource(R.plurals.lu_pages, lecture.pages, lecture.pages) else stringResource(R.string.lu)
+    PasLu.TROP_DE_PAGES -> stringResource(R.string.pas_lu_pages, lecture.pages, limite)
+    PasLu.PLUS_DE_PLACE -> stringResource(R.string.pas_lu_place, limite)
+    PasLu.TROP_LOURD -> stringResource(R.string.pas_lu_lourd)
+    PasLu.ILLISIBLE -> stringResource(R.string.pas_lu_illisible)
+    PasLu.INTROUVABLE -> stringResource(R.string.pas_lu_introuvable)
 }
 
 /** « 90 jours », « 6 mois », « 1 an ». */

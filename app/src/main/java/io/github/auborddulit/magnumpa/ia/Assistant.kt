@@ -81,9 +81,20 @@ class Assistant(
      */
     fun partantes(taches: List<Tache>): List<Tache> {
         if (cle() == null) return emptyList()
-        val tous = suivis.tous()
         val consignes = consignes()
-        return taches.filter { t -> (tous[t.cle] ?: Suivi(t.cle)).let { it.prete && (it.avis == null || it.empreinte != empreinte(t, it, consignes)) } }
+        // Une réponse écrite à la main dans la note compte comme un changement : elle est reprise d'abord.
+        return taches.filter { t -> (relireLaNote(t) ?: Suivi(t.cle)).let { it.prete && (it.avis == null || it.empreinte != empreinte(t, it, consignes)) } }
+    }
+
+    /** Vrai si la note de la tâche porte déjà le bloc attendu : inutile d'interroger le serveur. */
+    fun aJour(tache: Tache, suivi: Suivi): Boolean {
+        val attendu = bloc(suivi)
+        return when (val note = Bloc.lire(tache.note)) {
+            is Bloc.Note.Sans -> attendu.isEmpty()
+            is Bloc.Note.Avec -> note.lignes == attendu
+            // Bloc abîmé : rien ne sera écrit, l'app le signale.
+            is Bloc.Note.Abimee -> true
+        }
     }
 
     /**
@@ -316,6 +327,21 @@ class Assistant(
     }
 
     companion object {
+        /** Celui du téléphone, avec les textes de l'app dans la langue choisie. */
+        fun duTelephone(contexte: android.content.Context): Assistant = Assistant(
+            CoffreFort(contexte), Suivis.duTelephone(contexte), Preferences(contexte),
+            textes = {
+                TextesDeLAssistant(
+                    contexte.getString(io.github.auborddulit.magnumpa.R.string.consignes_origine),
+                    contexte.getString(io.github.auborddulit.magnumpa.R.string.a_qui_ecrire),
+                    contexte.getString(io.github.auborddulit.magnumpa.R.string.a_qui_ecrire_contexte),
+                )
+            },
+        )
+
+        /** Les pannes qui ne touchent qu'une tâche : le passage continue avec les suivantes. */
+        val PAR_TACHE = setOf(PanneIa.REPONSE_INVALIDE, PanneIa.DEMANDE_REFUSEE, PanneIa.TROP_GROS)
+
         /** Le même pour tous : un seul appel à l'IA à la fois. */
         private val verrou = Any()
         private val ADRESSE = Regex("""[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@.<>,;]+""")

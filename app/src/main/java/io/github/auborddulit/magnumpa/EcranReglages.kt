@@ -1,5 +1,11 @@
 package io.github.auborddulit.magnumpa
 
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import io.github.auborddulit.kit.Kit
+import io.github.auborddulit.kit.LigneInterrupteur
+
 import io.github.auborddulit.magnumpa.nextcloud.Fichiers
 import io.github.auborddulit.kit.Aide
 import androidx.compose.runtime.setValue
@@ -16,6 +22,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.auborddulit.kit.Accent
@@ -52,8 +59,14 @@ fun EcranReglages(
     onLangue: (String) -> Unit,
     onAPropos: () -> Unit,
     onRetour: () -> Unit,
+    /** L'assistant : sa clé, son modèle, ses consignes, et ce qui borne ses passages. */
+    ia: ReglagesIa = ReglagesIa(),
 ) {
     var choisirPeriode by rememberSaveable { mutableStateOf(false) }
+    var choisirModele by rememberSaveable { mutableStateOf(false) }
+    var choisirAppels by rememberSaveable { mutableStateOf(false) }
+    var choisirPages by rememberSaveable { mutableStateOf(false) }
+    var quitterLeModeTest by rememberSaveable { mutableStateOf(false) }
     Scaffold(snackbarHost = { Bandeau(bandeau) }) { marges ->
         Column(Modifier.fillMaxSize().padding(marges)) {
             EnTeteSecondaire(stringResource(KitR.string.kit_reglages), onRetour)
@@ -81,6 +94,28 @@ fun EcranReglages(
                     LigneValeur(stringResource(R.string.periode), nomDeLaPeriode(periode), onClick = { choisirPeriode = true })
                 }
                 Aide(stringResource(R.string.periode_aide), Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp))
+
+                TitreSection(stringResource(R.string.section_ia))
+                Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
+                    LigneValeur(stringResource(R.string.cle_titre), stringResource(if (ia.cle) R.string.cle_enregistree else R.string.a_ajouter), onClick = ia.onCle)
+                    Separateur()
+                    LigneValeur(stringResource(R.string.modele), nomDuModele(ia.modele), onClick = { choisirModele = true })
+                    Separateur()
+                    LigneValeur(stringResource(R.string.consignes), stringResource(if (ia.consignesPerso) R.string.consignes_perso else R.string.consignes_dorigine), onClick = ia.onConsignes)
+                }
+
+                TitreSection(stringResource(R.string.section_passages))
+                Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
+                    LigneInterrupteur(
+                        stringResource(R.string.mode_test), ia.modeTest, { if (it) ia.onModeTest(true) else quitterLeModeTest = true },
+                        sousTitre = stringResource(if (ia.modeTest) R.string.mode_test_oui else R.string.mode_test_non),
+                    )
+                    Separateur()
+                    LigneValeur(stringResource(R.string.appels_par_jour), stringResource(R.string.au_plus, ia.appelsParJour), onClick = { choisirAppels = true })
+                    Separateur()
+                    LigneValeur(stringResource(R.string.pages_par_tache), stringResource(R.string.au_plus, ia.pagesParTache), onClick = { choisirPages = true })
+                }
+                if (ia.cle) Aide(pluralStringResource(R.plurals.appels_aujourdhui, ia.appels, ia.appels, ia.appelsParJour), Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp))
                 SectionApparence(theme, onTheme, accent, onAccent)
                 TitreSection(stringResource(KitR.string.kit_section_langue))
                 Carte {
@@ -102,6 +137,38 @@ fun EcranReglages(
         }
     }
 
+    if (choisirModele) {
+        Panneau(
+            stringResource(R.string.modele), null,
+            Modele.entries.map { modele -> Choix(nomDuModele(modele), aideDuModele(modele), choisi = modele == ia.modele) { ia.onModele(modele) } },
+            note = stringResource(R.string.modele_note), onFermer = { choisirModele = false },
+        )
+    }
+    if (choisirAppels) {
+        Panneau(
+            stringResource(R.string.appels_par_jour), stringResource(R.string.appels_question),
+            Preferences.APPELS_CHOIX.map { n -> Choix(stringResource(R.string.appels_choix, n), choisi = n == ia.appelsParJour) { ia.onAppels(n) } },
+            note = stringResource(R.string.appels_note), onFermer = { choisirAppels = false },
+        )
+    }
+    if (choisirPages) {
+        Panneau(
+            stringResource(R.string.pages_par_tache), stringResource(R.string.pages_question),
+            Preferences.PAGES_CHOIX.map { n -> Choix(stringResource(R.string.pages_choix, n), choisi = n == ia.pagesParTache) { ia.onPages(n) } },
+            note = stringResource(R.string.pages_note), onFermer = { choisirPages = false },
+        )
+    }
+    if (quitterLeModeTest) {
+        val c = Kit.couleurs
+        AlertDialog(
+            onDismissRequest = { quitterLeModeTest = false },
+            title = { Text(stringResource(R.string.quitter_mode_test)) },
+            text = { Text(stringResource(R.string.quitter_mode_test_effet)) },
+            confirmButton = { TextButton(onClick = { quitterLeModeTest = false; ia.onModeTest(false) }) { Text(stringResource(R.string.quitter_mode_test_oui), color = c.accent) } },
+            dismissButton = { TextButton(onClick = { quitterLeModeTest = false }) { Text(stringResource(R.string.quitter_mode_test_non), color = c.texte) } },
+            containerColor = c.fondFenetre, titleContentColor = c.texte, textContentColor = c.texte,
+        )
+    }
     if (choisirPeriode) {
         Panneau(
             stringResource(R.string.periode), stringResource(R.string.periode_question),
@@ -110,3 +177,29 @@ fun EcranReglages(
         )
     }
 }
+
+/** Ce que les réglages montrent de l'assistant, et les gestes qui le changent. */
+class ReglagesIa(
+    val cle: Boolean = false, val modele: Modele = Modele.SONNET, val consignesPerso: Boolean = false,
+    val modeTest: Boolean = true, val appelsParJour: Int = Preferences.APPELS, val pagesParTache: Int = Preferences.PAGES, val appels: Int = 0,
+    val onCle: () -> Unit = {}, val onModele: (Modele) -> Unit = {}, val onConsignes: () -> Unit = {},
+    val onModeTest: (Boolean) -> Unit = {}, val onAppels: (Int) -> Unit = {}, val onPages: (Int) -> Unit = {},
+)
+
+@Composable
+fun nomDuModele(modele: Modele): String = stringResource(
+    when (modele) {
+        Modele.SONNET -> R.string.modele_sonnet
+        Modele.HAIKU -> R.string.modele_haiku
+        Modele.OPUS -> R.string.modele_opus
+    },
+)
+
+@Composable
+private fun aideDuModele(modele: Modele): String = stringResource(
+    when (modele) {
+        Modele.SONNET -> R.string.modele_sonnet_aide
+        Modele.HAIKU -> R.string.modele_haiku_aide
+        Modele.OPUS -> R.string.modele_opus_aide
+    },
+)

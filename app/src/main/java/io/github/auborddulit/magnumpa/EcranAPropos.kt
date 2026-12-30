@@ -54,7 +54,7 @@ private val BIBLIOTHEQUES = listOf(
 
 /** À propos, dans l'ordre du guide du kit (§ 8). Maquette : maquettes/04-etape-1-b-*.png, écran 8. */
 @Composable
-fun EcranAPropos(serveur: String?, boite: String?, onRetour: () -> Unit) {
+fun EcranAPropos(serveur: String?, boite: String?, onRetour: () -> Unit, cle: Boolean = false) {
     val c = Kit.couleurs
     val liens = LocalUriHandler.current
     var bibliotheques by rememberSaveable { mutableStateOf(false) }
@@ -98,6 +98,11 @@ fun EcranAPropos(serveur: String?, boite: String?, onRetour: () -> Unit) {
                     Text(stringResource(R.string.a_propos_boite), style = MaterialTheme.typography.bodyLarge, color = c.texte, modifier = Modifier.padding(top = 10.dp))
                     Text(
                         if (boite != null) stringResource(R.string.a_propos_boite_avec, boite) else stringResource(R.string.a_propos_boite_sans),
+                        style = MaterialTheme.typography.bodySmall, lineHeight = 18.sp, color = c.texteSecondaire,
+                    )
+                    Text(stringResource(R.string.a_propos_claude), style = MaterialTheme.typography.bodyLarge, color = c.texte, modifier = Modifier.padding(top = 10.dp))
+                    Text(
+                        stringResource(if (cle) R.string.a_propos_claude_avec else R.string.a_propos_claude_sans),
                         style = MaterialTheme.typography.bodySmall, lineHeight = 18.sp, color = c.texteSecondaire,
                     )
                     Aide(stringResource(R.string.a_propos_rien_ailleurs), Modifier.padding(top = 4.dp))
