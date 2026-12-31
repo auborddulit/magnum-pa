@@ -1,5 +1,13 @@
 # Journal des changements · Changelog
 
+## 0.4 — 2026-12-31 · couleurs
+
+### Français
+- Six nouvelles couleurs d'accent, inspirées du Conflent : Grenat, Abricot, Genêt, Sapin, Torrent et Gentiane. La couleur que tu avais choisie devient celle qui la remplace.
+
+### English
+- Six new accent colours, inspired by the Conflent valley: Garnet, Apricot, Broom, Fir, Torrent and Gentian. The colour you had chosen becomes the one that replaces it.
+
 ## 0.4 — 2026-12-30 · étape 4, l'autonomie
 
 ### Français
