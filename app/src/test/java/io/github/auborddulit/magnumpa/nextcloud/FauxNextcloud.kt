@@ -1,11 +1,16 @@
 package io.github.auborddulit.magnumpa.nextcloud
 
+import io.github.auborddulit.kit.nextcloud.Http
+import io.github.auborddulit.kit.nextcloud.Reponse as ReponseHttp
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import okhttp3.Credentials
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 
@@ -36,10 +41,6 @@ class FauxNextcloud(nomDuCertificat: String = "localhost") : AutoCloseable {
     var navigateur = true
     /** Vrai dès que « camille » a touché « Autoriser l'accès » dans son navigateur. */
     var accorde = false
-    /** Un serveur mal réglé annonce sa page et son guichet sous une autre adresse que la sienne. */
-    var origineAnnoncee: String? = null
-    /** L'adresse que le guichet annonce pour le compte, à la place de la sienne. */
-    var serveurAnnonce: String? = null
     private var remis = false
 
     /** Le nombre de fois que chaque fiche a été réécrite : son repère de version en dépend. */
@@ -58,9 +59,6 @@ class FauxNextcloud(nomDuCertificat: String = "localhost") : AutoCloseable {
     var plein = false
     /** Ce que le serveur a reçu en écriture dans les fichiers : « PUT Assistant-IA/… ». */
     val ecritures = mutableListOf<String>()
-    /** Pour chaque demande de connexion par le navigateur : le nom donné par l'app, et ce qu'elle a joint comme identifiants (rien). */
-    val noms = mutableListOf<String?>()
-    val identifiantsJoints = mutableListOf<String?>()
 
     init {
         serveur.useHttps(HandshakeCertificates.Builder().heldCertificate(certificat).build().sslSocketFactory())
@@ -94,6 +92,19 @@ class FauxNextcloud(nomDuCertificat: String = "localhost") : AutoCloseable {
 
     fun nextcloud(): Nextcloud = Nextcloud(Dav(client()))
 
+    /** Ce qui porte les demandes de la connexion du kit jusqu'à ce serveur, avec le certificat d'essai. */
+    fun http(): Http {
+        val client = client()
+        return Http { r ->
+            val corps = (r.corps ?: "").toByteArray().toRequestBody(r.typeCorps?.toMediaTypeOrNull()).takeIf { r.methode == "POST" }
+            val demande = Request.Builder().url(r.url).method(r.methode, corps)
+            r.entetes.forEach { (nom, valeur) -> demande.header(nom, valeur) }
+            client.newCall(demande.build()).execute().use { recue ->
+                ReponseHttp(recue.code, recue.headers.toMap().mapKeys { it.key.lowercase() }, recue.body.string())
+            }
+        }
+    }
+
     override fun close() = serveur.close()
 
     private fun repondre(demande: RecordedRequest): MockResponse {
@@ -102,6 +113,8 @@ class FauxNextcloud(nomDuCertificat: String = "localhost") : AutoCloseable {
         autrement[chemin]?.let { return it }
         if (chemin.startsWith(CONNEXION)) return connexion(demande, chemin)
         if (demande.headers["Authorization"] != Credentials.basic(IDENTIFIANT, MOT_DE_PASSE, Charsets.UTF_8)) return MockResponse(code = 401)
+        if (chemin == CAPACITES) return json("""{"ocs":{"data":{"capabilities":{"dav":{}}}}}""")
+        if (demande.method == "DELETE" && chemin == ACCES) return MockResponse(code = 200)
         if (chemin.startsWith("$FICHIERS/")) return fichiers(demande, demande.url.pathSegments.drop(4).joinToString("/"))
         val corps = demande.body?.utf8().orEmpty()
         return when {
@@ -206,8 +219,7 @@ class FauxNextcloud(nomDuCertificat: String = "localhost") : AutoCloseable {
 
     /** La connexion par le navigateur de Nextcloud : une page à ouvrir, puis un guichet qui remet le compte une seule fois. */
     private fun connexion(demande: RecordedRequest, chemin: String): MockResponse {
-        synchronized(noms) { noms += demande.headers["User-Agent"]; identifiantsJoints += demande.headers["Authorization"] }
-        val origine = origineAnnoncee ?: adresse
+        val origine = adresse
         return when {
             !navigateur || demande.method != "POST" -> MockResponse(code = 404)
             chemin == CONNEXION -> json(
@@ -215,7 +227,7 @@ class FauxNextcloud(nomDuCertificat: String = "localhost") : AutoCloseable {
             )
             chemin == "$CONNEXION/poll" && demande.body?.utf8() == "token=$JETON" && accorde && !remis -> {
                 remis = true
-                json("""{"server":"${serveurAnnonce ?: adresse}","loginName":"$IDENTIFIANT","appPassword":"$MOT_DE_PASSE"}""")
+                json("""{"server":"$adresse","loginName":"$IDENTIFIANT","appPassword":"$MOT_DE_PASSE"}""")
             }
             else -> MockResponse(code = 404)
         }
@@ -235,6 +247,9 @@ class FauxNextcloud(nomDuCertificat: String = "localhost") : AutoCloseable {
         const val MOI = "/remote.php/dav/principals/users/camille/"
         const val LISTES = "/remote.php/dav/calendars/camille"
         const val CONNEXION = "/index.php/login/v2"
+        const val CAPACITES = "/ocs/v2.php/cloud/capabilities"
+        /** L'accès de l'app, qu'elle demande à retirer en se déconnectant. */
+        const val ACCES = "/ocs/v2.php/core/apppassword"
         const val FICHIERS = "/remote.php/dav/files/camille"
         const val JETON = "jeton-invente-0123456789"
         private const val ESPACES = """xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:cs="http://calendarserver.org/ns/""""

@@ -51,6 +51,8 @@ import androidx.compose.ui.unit.dp
 import io.github.auborddulit.kit.BoutonFlottant
 import io.github.auborddulit.kit.BoutonPrincipal
 import io.github.auborddulit.kit.Carte
+import io.github.auborddulit.kit.base.R as KitR
+import io.github.auborddulit.kit.CarteReconnexion
 import io.github.auborddulit.kit.EnTeteAccueil
 import io.github.auborddulit.kit.Kit
 import io.github.auborddulit.kit.KitIcones
@@ -75,6 +77,8 @@ import io.github.auborddulit.magnumpa.taches.Tache
 fun EcranAccueil(
     modele: TachesViewModel, connecte: Boolean, liste: String?, boite: Boolean, bandeau: SnackbarHostState,
     onReglages: () -> Unit, onCompte: () -> Unit, onListe: () -> Unit, onBoite: () -> Unit, onTache: (Tache) -> Unit,
+    /** Le Nextcloud refuse l'accès enregistré : se reconnecter au même compte. */
+    onReconnecter: () -> Unit = {},
     onCle: () -> Unit = {}, onBrouillon: (Tache, Brouillon) -> Unit = { _, _ -> },
     /** « Prochain passage lundi vers 12 h. », ou null quand aucun passage n'est prévu. */
     prochain: String? = null,
@@ -137,11 +141,11 @@ fun EcranAccueil(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     if (panne == null && modele.modeTest) item { ModeTest() }
-                    if (panne != null) item { PanneDeLecture(modele, panne, liste, onCompte, onListe) }
+                    if (panne != null) item { PanneDeLecture(modele, panne, liste, onCompte, onReconnecter, onListe) }
                     val panneBoite = modele.panneBoite
                     if (panne == null && boite && panneBoite != null) item { PanneDeBoite(modele, panneBoite, onBoite) }
                     val panneFichiers = modele.panneFichiers
-                    if (panne == null && panneFichiers != null) item { PanneDeFichiers(modele, panneFichiers, onCompte) }
+                    if (panne == null && panneFichiers != null) item { PanneDeFichiers(modele, panneFichiers, onReconnecter) }
                     val panneIa = modele.panneIa
                     if (panne == null && panneIa != null) item { PanneDeLAssistant(modele, panneIa, onCle, onReglages) }
                     if (taches == null) return@LazyColumn
@@ -441,17 +445,22 @@ private fun ModeTest() {
 
 /** La dernière lecture a raté : ce qui s'est passé, quoi faire, et ce qui reste affiché. */
 @Composable
-private fun PanneDeLecture(modele: TachesViewModel, panne: Panne, liste: String, onCompte: () -> Unit, onListe: () -> Unit) {
+private fun PanneDeLecture(modele: TachesViewModel, panne: Panne, liste: String, onCompte: () -> Unit, onReconnecter: () -> Unit, onListe: () -> Unit) {
     val (titre, texte) = textesAccueil(panne)
     val contexte = LocalContext.current
     val reste = if (modele.taches != null && modele.luLe > 0) stringResource(R.string.panne_gardees, quandLu(contexte, modele.luLe)) else stringResource(R.string.panne_rien_lu)
+    if (panne == Panne.IDENTIFIANTS_REFUSES) {
+        // La carte du kit : se reconnecter ne fait rien perdre.
+        CarteReconnexion(onReconnecter, sousTitre = reste)
+        return
+    }
     Encadre(stringResource(titre), stringResource(texte, liste), reste) {
         FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             when (panne) {
                 Panne.LISTE_INTROUVABLE -> PetitBouton(stringResource(R.string.panne_autre_liste), onListe)
                 else -> {
                     PetitBouton(stringResource(if (modele.enCours) R.string.point_en_cours else R.string.reessayer), modele::fairePoint, actif = !modele.enCours)
-                    if (panne == Panne.IDENTIFIANTS_REFUSES || panne == Panne.PAS_UN_NEXTCLOUD) PetitBouton(stringResource(R.string.panne_voir_compte), onCompte)
+                    if (panne == Panne.PAS_UN_NEXTCLOUD) PetitBouton(stringResource(R.string.panne_voir_compte), onCompte)
                 }
             }
         }
@@ -472,12 +481,12 @@ private fun PanneDeBoite(modele: TachesViewModel, panne: PanneMail, onBoite: () 
 
 /** Les tâches sont lues, mais pas le dossier des PDF : ceux déjà vus restent affichés. */
 @Composable
-private fun PanneDeFichiers(modele: TachesViewModel, panne: Panne, onCompte: () -> Unit) {
+private fun PanneDeFichiers(modele: TachesViewModel, panne: Panne, onReconnecter: () -> Unit) {
     val (_, texte) = textes(panne)
     Encadre(stringResource(R.string.pbf_titre), stringResource(texte, Fichiers.DOSSIER), stringResource(R.string.pbf_gardes)) {
         FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PetitBouton(stringResource(if (modele.enCours) R.string.point_en_cours else R.string.reessayer), modele::fairePoint, actif = !modele.enCours)
-            if (panne == Panne.IDENTIFIANTS_REFUSES) PetitBouton(stringResource(R.string.panne_voir_compte), onCompte)
+            if (panne == Panne.IDENTIFIANTS_REFUSES) PetitBouton(stringResource(KitR.string.kit_connexion_se_reconnecter), onReconnecter)
         }
     }
 }

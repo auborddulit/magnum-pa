@@ -28,7 +28,6 @@ import io.github.auborddulit.magnumpa.ia.Image
 import io.github.auborddulit.magnumpa.ia.TextesDeLAssistant
 import io.github.auborddulit.magnumpa.liens.Lien
 import io.github.auborddulit.magnumpa.mail.FauxServeurMail
-import io.github.auborddulit.magnumpa.nextcloud.ConnexionNavigateur
 import io.github.auborddulit.magnumpa.nextcloud.Dav
 import io.github.auborddulit.magnumpa.nextcloud.FauxNextcloud
 import io.github.auborddulit.magnumpa.nextcloud.FauxNextcloud.Companion.fiche
@@ -38,7 +37,6 @@ import io.github.auborddulit.magnumpa.taches.Enquete
 import io.github.auborddulit.magnumpa.taches.Envoyes
 import io.github.auborddulit.magnumpa.taches.Tournee
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.awaitCancellation
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -68,7 +66,6 @@ class ParcoursEtape4Test {
     private val stock = Essais.stock(base, coffre)
     private val suivis = Essais.suivis(base, coffre)
     private val nextcloud = Nextcloud(Dav(nuage.client()))
-    private val navigateur = ConnexionNavigateur(nuage.client())
     private val preferences = Preferences(Essais.app)
     private val verrou = Verrou()
     /** Le nombre de fois où l'app a demandé à Android de prévoir les passages autrement. */
@@ -106,10 +103,7 @@ class ParcoursEtape4Test {
     )
 
     private fun lancer() {
-        val compte = CompteViewModel(
-            Essais.app, coffre, { stock }, nextcloud::listes, Dispatchers.Unconfined,
-            navigateur::commencer, navigateur::demander, pause = { awaitCancellation() },
-        )
+        val compte = Essais.compte(coffre, stock, nuage)
         val enquete = Enquete(coffre, suivis, boite.connexion(), Fichiers(Dav(nuage.client())), { preferences.periode })
         val assistant = assistant()
         val taches = TachesViewModel(

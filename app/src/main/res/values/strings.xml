@@ -57,38 +57,20 @@
     <string name="a_choisir">To choose</string>
 
     <!-- Nextcloud account -->
-    <string name="compte_titre">Nextcloud account</string>
-    <string name="compte_adresse">Your Nextcloud address</string>
-    <string name="compte_adresse_exemple">cloud.example.org</string>
-    <string name="compte_adresse_aide">The address you type to open Nextcloud in your browser</string>
-    <string name="compte_connecter">Sign in</string>
-    <string name="compte_connecter_aide">Your browser opens on your Nextcloud. Your password never enters the app.</string>
-    <string name="compte_manuel_lien">Sign in with an app password</string>
-    <string name="attente_ecran">Sign in</string>
-    <string name="attente_titre">Finish signing in from your browser</string>
-    <string name="attente_texte">Sign in on the Nextcloud page that opened, then tap “Grant access”. This screen updates by itself.</string>
-    <string name="attente_rouvrir">Reopen the browser</string>
-    <string name="manuel_titre">Manual sign-in</string>
-    <string name="manuel_pour">For %1$s</string>
-    <string name="compte_connecte">Connected</string>
     <string name="compte_ligne_adresse">Address</string>
     <string name="compte_tester_connexion">Test the connection</string>
     <string name="compte_test_reussi">Connection works</string>
-    <string name="compte_garde">Your account stays saved on your phone.</string>
-    <string name="compte_retirer">To remove the access on the Nextcloud side: Settings, Security, “Devices &amp; sessions”, line “Magnum P.A.”.</string>
     <string name="compte_identifiant">Username</string>
-    <string name="compte_mot_de_passe">App password</string>
-    <string name="compte_mot_de_passe_aide">Create it in Nextcloud: Settings, Security, “Create new app password”. Do not use your account password.</string>
     <string name="compte_afficher">Show</string>
     <string name="compte_masquer">Hide</string>
     <string name="compte_tester">Save and test</string>
     <string name="compte_en_cours">Connecting…</string>
     <string name="compte_chiffre">The password stays encrypted on your phone.</string>
+    <string name="connexion_phrase">Magnum P.A. reads one task list from your Nextcloud server. Enter its address to start.</string>
+    <string name="connexion_app_serveur">Tasks</string>
+    <string name="deconnexion_effet">The chosen list and the tasks kept on this phone will be erased. The links of your tasks stay. Magnum P.A.\'s access will be removed from your Nextcloud; your tasks and files there do not change.</string>
     <string name="compte_reussite">Connected · account saved</string>
     <string name="compte_rien_enregistre">Nothing was saved.</string>
-    <string name="compte_oublier">Forget this account</string>
-    <string name="compte_oublier_question">Forget this account?</string>
-    <string name="compte_oublier_effet">The address, the username, the app password, the chosen list and the tasks kept on this phone will be erased. Your tasks\' links stay. Your Nextcloud does not change.</string>
     <string name="compte_oublier_oui">Forget</string>
     <string name="compte_oublier_non">Cancel</string>
 
@@ -122,23 +104,11 @@
 
     <!-- What went wrong, and what to do -->
     <string name="pb_champ">Something is missing</string>
-    <string name="pb_adresse">Enter your Nextcloud address, for example cloud.example.org.</string>
-    <string name="pb_non_chiffree">Unencrypted address</string>
-    <string name="pb_non_chiffree_texte">This address starts with http://. I only connect over an encrypted link: enter it with https://, or without anything in front.</string>
-    <string name="pb_identifiant">Enter your Nextcloud username.</string>
-    <string name="pb_mot_de_passe">Enter an app password.</string>
-    <string name="pb_mot_de_passe_retaper">You changed the address or the username: enter the app password again.</string>
     <string name="pb_enregistrement">Not saved</string>
     <string name="pb_enregistrement_texte">The connection works, but I could not save it on your phone. Try again.</string>
     <string name="pb_refusee">Connection refused</string>
-    <string name="pb_refusee_texte">The username or the app password is wrong. Check them, then try again.</string>
-    <string name="pb_refusee_connecte">Nextcloud refuses the saved access. Tap “Forget this account”, then sign in again.</string>
-    <string name="pb_navigateur">Cannot sign in with the browser</string>
-    <string name="pb_navigateur_texte">This Nextcloud does not offer it. Sign in with an app password instead.</string>
+    <string name="pb_refusee_texte">Nextcloud refuses the saved access. Sign in again from the home screen.</string>
     <string name="pb_sans_navigateur">No browser found</string>
-    <string name="pb_sans_navigateur_texte">Install a browser, or sign in with an app password.</string>
-    <string name="pb_trop_tard">Too late</string>
-    <string name="pb_trop_tard_texte">You had 20 minutes to grant access in the browser. Tap “Sign in” to start again.</string>
     <string name="pb_acces">Access denied</string>
     <string name="pb_acces_texte">Your Nextcloud will not let me read your tasks. Check that the Tasks app is enabled, then try again.</string>
     <string name="pb_introuvable">Server not found</string>

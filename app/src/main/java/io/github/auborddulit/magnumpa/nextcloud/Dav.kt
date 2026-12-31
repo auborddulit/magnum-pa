@@ -37,10 +37,6 @@ enum class Panne {
     STOCKAGE,
     /** Le Nextcloud n'a plus de place pour ranger un fichier. */
     PLUS_DE_PLACE,
-    /** Ce serveur ne propose pas la connexion par le navigateur. */
-    NAVIGATEUR_IMPOSSIBLE,
-    /** L'accord n'a pas été donné dans le navigateur avant la fin du délai. */
-    ACCORD_TROP_TARD,
     AUTRE,
 }
 
