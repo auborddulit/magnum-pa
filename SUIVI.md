@@ -447,9 +447,16 @@ Décidé seul pendant le code (bibliothèques, organisation, détails) :
 
 ## Passage au nouveau kit (ticket n° 2)
 En trois morceaux, un essai sur le téléphone après la connexion et après les écrans :
-- [ ] Connexion du kit — codée le 31/12/2026, **pas encore essayée sur le téléphone**.
-- [ ] Fabrication commune (`gradle/commun/app.gradle`).
-- [ ] Écrans et code communs (À propos, Quoi de neuf, langue, bandeaux, panneaux…).
+- [x] Connexion du kit — version 0.4.25, **validée sur le téléphone le 31/12/2026** (« Ça marche »).
+- [x] Fabrication commune (`gradle/commun/app.gradle`) : version, signature, journal, contrôle
+  des traductions. L'app d'essai s'appelle maintenant « ….magnumpa.dev ».
+- [ ] Écrans et code communs — codés le 31/12/2026, **pas encore essayés sur le téléphone** :
+  À propos, Quoi de neuf (`CHANGELOG.md`, titres « ## X.Y — date » seulement), langue, bandeau,
+  bouton flottant, écrans vides, fond des panneaux, dates, notifications.
+
+Gardé dans l'app, faute d'équivalent dans le kit : les panneaux de choix avec une phrase sous
+chaque choix et une note en bas (`Panneau.kt`), l'encadré de panne (`Encadre.kt`), le champ avec
+aide et bouton (`Champ.kt`), et le coffre (`CoffreFort.kt`, dont le format ne doit pas changer).
 
 Par l'utilisateur, le 31/12/2026 :
 - La connexion à la main (identifiant et mot de passe d'application) est retirée.

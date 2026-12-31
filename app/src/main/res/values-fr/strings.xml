@@ -89,11 +89,10 @@
 
     <!-- À propos -->
     <string name="a_propos_signature">Il mène l\'enquête sur ta paperasse.</string>
-    <string name="a_propos_version">%1$s · Quoi de neuf</string>
     <string name="a_propos_nextcloud">Ton Nextcloud</string>
     <string name="a_propos_nextcloud_avec">%1$s · pour lire ta liste de tâches, et pour ranger dans le dossier Assistant-IA/ les PDF et photos que tu ajoutes, par une liaison chiffrée. Rien d\'autre n\'y est modifié.</string>
     <string name="a_propos_nextcloud_sans">Celui que tu ajoutes dans les réglages · pour lire ta liste de tâches, et pour ranger dans le dossier Assistant-IA/ les PDF et photos que tu ajoutes, par une liaison chiffrée. Rien d\'autre n\'y est modifié.</string>
-    <string name="a_propos_rien_ailleurs">Rien n\'est envoyé ailleurs.</string>
+    <string name="a_propos_non_officielle_titre">Appli non officielle</string>
     <string name="a_propos_non_officielle">Application personnelle et non officielle, sans lien avec la série télévisée dont le nom s\'amuse.</string>
 
     <!-- Ce qui s'est passé, et quoi faire -->
@@ -169,7 +168,6 @@
 
     <!-- Dates des mails et des fichiers -->
     <string name="jour_aujourdhui">aujourd\'hui</string>
-    <string name="jour_hier">hier</string>
     <string name="dernier_jour">dernier %1$s</string>
     <string name="dernier_date">dernier le %1$s</string>
 

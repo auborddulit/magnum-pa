@@ -30,6 +30,8 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import java.util.concurrent.TimeUnit
 import org.junit.rules.ExternalResource
 import org.robolectric.annotation.Config
+import io.github.auborddulit.kit.LangueAppli
+import io.github.auborddulit.kit.Langue
 
 /** Les gestes de base sur le téléphone, avec la vraie app, rejoués à chaque fabrication. */
 @RunWith(RobolectricTestRunner::class)
@@ -79,7 +81,7 @@ class PremierLancementTest {
         // Depuis Android 13, c'est le téléphone qui garde la langue de chaque app et redessine l'écran.
         val gardee = regle.activity.getSystemService(android.app.LocaleManager::class.java).applicationLocales.toLanguageTags()
         assertEquals("en", gardee)
-        assertEquals("en", Langue.actuelle(regle.activity))
+        assertEquals(Langue.ANGLAIS, LangueAppli.actuelle(regle.activity))
     }
 
     @Test
@@ -141,11 +143,34 @@ class PremierLancementTest {
         regle.onNodeWithText("Il mène l'enquête sur ta paperasse.").assertIsDisplayed()
         regle.onNodeWithText("pour lire ta liste de tâches, et pour ranger dans le dossier Assistant-IA/ les PDF et photos que tu ajoutes, par une liaison chiffrée. Rien d'autre n'y est modifié.", substring = true).assertExists()
         regle.onNodeWithText("pour retrouver les mails liés à tes tâches, par une liaison chiffrée. Je n'y modifie rien, et je n'y marque rien comme lu.", substring = true).assertExists()
-        regle.onNodeWithText("Rien n'est envoyé ailleurs.").assertExists()
+        regle.onNodeWithText("Rien d'autre ne sort de ton téléphone.").assertExists()
+        regle.onNodeWithText("Appli non officielle").assertExists()
+        regle.onNodeWithText("Signaler un problème").assertExists()
         regle.onNodeWithText("GPL-3.0").assertExists()
         regle.onNodeWithText("Bibliothèques").performScrollTo().performClick()
         regle.onNodeWithText("OkHttp, Okio").assertExists()
         regle.onNodeWithText("Angus Mail (IMAP), Jakarta Mail, Jakarta Activation").assertExists()
+    }
+
+    @Test
+    fun `Quoi de neuf s'ouvre dans l'app, sans Internet`() {
+        regle.onNodeWithContentDescription("Réglages").performClick()
+        regle.onNodeWithText("À propos").performScrollTo().performClick()
+        regle.onNodeWithText("Quoi de neuf").performClick()
+        // Le journal du dépôt, embarqué à la fabrication.
+        regle.onNodeWithText("0.4 · 31 décembre 2026").assertIsDisplayed()
+        regle.onNodeWithContentDescription("Retour").performClick()
+        regle.onNodeWithText("Il mène l'enquête sur ta paperasse.").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(sdk = [32])
+    fun `avant Android 13, la langue choisie dans une ancienne version est reprise une fois`() {
+        val anciennes = regle.activity.getSharedPreferences("apparence", android.content.Context.MODE_PRIVATE)
+        anciennes.edit().putString("langue", "en").commit()
+        Preferences(regle.activity).confierLaLangue(regle.activity)
+        assertEquals(Langue.ANGLAIS, LangueAppli.actuelle(regle.activity))
+        assertFalse(anciennes.contains("langue"))
     }
 
     private fun partager(adresse: String) {

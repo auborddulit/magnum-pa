@@ -1,22 +1,12 @@
 package io.github.auborddulit.magnumpa
 
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarHost
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.github.auborddulit.kit.Kit
+import io.github.auborddulit.kit.BandeauHote
 
-/** Le bandeau du bas, aux couleurs inversées du thème. */
+/** Le bandeau du kit, pour un écran sans bouton flottant. Avec un bouton, `CadreEcran` le pose lui-même. */
 @Composable
-fun Bandeau(etat: SnackbarHostState) {
-    val c = Kit.couleurs
-    SnackbarHost(etat) {
-        Snackbar(
-            it, shape = RoundedCornerShape(14.dp), containerColor = c.texte, contentColor = c.fond,
-            // La couleur d'accent manquerait de contraste sur ce fond inversé, dans certains thèmes.
-            actionColor = c.fond,
-        )
-    }
-}
+fun Bandeau(etat: SnackbarHostState) = BandeauHote(etat, Modifier.padding(bottom = 16.dp))

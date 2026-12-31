@@ -63,6 +63,8 @@ import io.github.auborddulit.magnumpa.nextcloud.Fichiers
 import io.github.auborddulit.magnumpa.taches.Suivi
 import io.github.auborddulit.magnumpa.taches.Tache
 import java.io.File
+import io.github.auborddulit.kit.CadreEcran
+import io.github.auborddulit.kit.montrer
 
 /**
  * Une tâche : ce qu'elle dit, où je cherche, qui a écrit dessus, ses PDF et photos, ses mails liés.
@@ -111,12 +113,11 @@ fun EcranTache(
 
     val mesure = rememberTextMeasurer()
     val styleTitre = MaterialTheme.typography.titleLarge
-    Scaffold(
-        snackbarHost = { Bandeau(bandeau) },
-        floatingActionButton = {
-            val texte = stringResource(R.string.ajouter)
+    CadreEcran(
+        bandeau = bandeau,
+        boutonFlottant = {
             val dit = stringResource(R.string.ajouter_dit)
-            BoutonFlottant(texte, onClick = { ajouter = true }, modifier = Modifier.semantics { contentDescription = dit })
+            BoutonFlottant(stringResource(R.string.ajouter), onClick = { ajouter = true }, modifier = Modifier.semantics { contentDescription = dit })
         },
     ) { marges ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(marges)) {

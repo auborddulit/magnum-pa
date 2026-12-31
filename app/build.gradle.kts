@@ -4,12 +4,9 @@ plugins {
     id("com.google.devtools.ksp") // prépare la base de données Room
 }
 
-// Version façon commune (guide du kit, § 13) : X.Y décidé ici, N = numéro de fabrication GitHub.
-val numeroFabrication = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-
-// Clé de signature : fournie seulement par les secrets GitHub, sur la branche principale.
-// Sans elle, l'APK de release n'est pas signé et rien n'est publié.
-val fichierCle: String? = System.getenv("KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
+// Fabrication commune du kit graphisme : version X.Y.N, signature, journal « Quoi de neuf », contrôle des
+// traductions, Java 17, prête pour F-Droid (BRANCHER-LE-KIT.md, § 4).
+apply(from = rootProject.file("kit-graphisme-app/gradle/commun/app.gradle"))
 
 android {
     namespace = "io.github.auborddulit.magnumpa"
@@ -25,51 +22,14 @@ android {
         // 36 et non 37 : dès 37, Android bloque les serveurs du réseau local (un Nextcloud
         // à la maison, par exemple) sans une autorisation de plus.
         targetSdk = 36
-        versionCode = numeroFabrication
-        versionName = "0.4.$numeroFabrication"
+        versionName = "0.4" // X.Y : le numéro de fabrication s'ajoute tout seul
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    signingConfigs {
-        if (fichierCle != null) {
-            create("vraieCle") {
-                storeFile = file(fichierCle)
-                storePassword = System.getenv("KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("KEY_ALIAS")
-                keyPassword = System.getenv("KEY_PASSWORD")
-            }
-        }
-    }
-
     buildTypes {
-        release {
-            isMinifyEnabled = false
-            if (fichierCle != null) signingConfig = signingConfigs.getByName("vraieCle")
-        }
-        debug {
-            // L'app d'essai s'installe à côté de la vraie, sans jamais la remplacer.
-            applicationIdSuffix = ".essai"
-            versionNameSuffix = "-essai"
-        }
-    }
-
-    buildFeatures {
-        compose = true
-        buildConfig = true
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-    dependenciesInfo {
-        // Pas de bloc de dépendances chiffré par Google (exigence F-Droid).
-        includeInApk = false
-        includeInBundle = false
+        release { isMinifyEnabled = false }
     }
     lint {
-        // Un texte sans traduction, ou une vraie erreur, arrête la fabrication.
-        abortOnError = true
-        error += "MissingTranslation"
         // Les versions des bibliothèques sont choisies à la main.
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
     }

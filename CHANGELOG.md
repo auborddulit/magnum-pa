@@ -1,12 +1,13 @@
 # Journal des changements · Changelog
 
-## 0.4 — 2026-12-31 · couleurs et connexion
+## 0.4 — 2026-12-31
 
 ### Français
 - Six nouvelles couleurs d'accent, inspirées du Conflent : Grenat, Abricot, Genêt, Sapin, Torrent et Gentiane. La couleur que tu avais choisie devient celle qui la remplace.
 - Nouvelle icône : le même dessin au trait, sur fond rose, dans le style commun à toutes mes applis.
 - Connexion au Nextcloud commune à toutes mes applis. Si ton Nextcloud refuse l'accès, l'accueil propose de te reconnecter, sans rien perdre. Tu restes connecté après la mise à jour.
 - Le compte passe en tête des réglages. « Se déconnecter » retire aussi l'accès de l'app dans ton Nextcloud ; tes tâches et tes fichiers n'y changent pas.
+- À propos, « Quoi de neuf », les messages du bas et les écrans vides ont le style commun à toutes mes applis. Quand un message s'affiche, le bouton du bas remonte au-dessus de lui.
 - La connexion à la main, avec un identifiant et un mot de passe d'application, disparaît.
 - Les certificats installés à la main sur le téléphone sont acceptés.
 
@@ -15,10 +16,11 @@
 - New icon: the same line drawing, on a pink background, in the style shared by all my apps.
 - Nextcloud sign-in shared by all my apps. If your Nextcloud refuses the access, the home screen offers to sign in again, without losing anything. You stay signed in after the update.
 - The account moves to the top of the settings. Signing out also removes the app's access from your Nextcloud; your tasks and files there do not change.
+- About, “What's new”, the messages at the bottom and the empty screens have the style shared by all my apps. When a message shows, the bottom button moves above it.
 - Signing in by hand, with a username and an app password, is gone.
 - Certificates you installed on the phone yourself are accepted.
 
-## 0.4 — 2026-12-30 · étape 4, l'autonomie
+## 0.4 — 2026-12-30
 
 ### Français
 - « Déposer » met un brouillon dans le dossier Brouillons de ta boîte, d'un geste, depuis l'accueil ou après l'avoir lu. L'app n'envoie toujours rien : tu relis et tu envoies depuis ton app de mail. Un brouillon déposé n'est jamais remplacé ni supprimé ; après une retouche, « Déposer » en ajoute un nouveau, et le dit.
@@ -36,7 +38,7 @@
 - Web search for contacts, off at first: on a task, you write what you are looking for, the app shows exactly what will be sent (your request, the task's title, its keywords), then Claude looks for professionals. Every result is “to be checked”, with the page it comes from; nothing is attached without you. Five searches a day at most, adjustable.
 - New permissions: notifications (Android asks for your consent), and what is needed to resume check-ins after the phone restarts.
 
-## 0.3 — 2026-12-30 · étape 3, l'assistant
+## 0.3 — 2026-12-30
 
 ### Français
 - Tu ajoutes ta clé Claude dans les réglages. Avant, l'app dit ce qui sortira du téléphone et ce que ça coûte ; le test de la clé ne coûte rien. La clé reste chiffrée sur le téléphone et ne s'affiche plus jamais.
@@ -60,7 +62,7 @@
 - Settings: model, instructions (your trade, tone and signature), calls per day, PDF pages per task. A file that is too big is not sent, and the app says so.
 - Without a key, the app works as before, and nothing goes to Anthropic.
 
-## 0.2 — 2026-12-30 · étape 2, les mails et les PDF
+## 0.2 — 2026-12-30
 
 ### Français
 - Tu ajoutes ta boîte mail avec trois champs : adresse, mot de passe, serveur. L'app ne fait que lire : elle n'envoie, ne déplace et ne supprime aucun mail, et n'en marque aucun comme lu.
@@ -80,7 +82,7 @@
 - Settings: PDF folder, mailbox, sent folder, search period (30 days to 1 year).
 - Still no AI: nothing leaves the phone, except to your Nextcloud and your mailbox.
 
-## 0.1 — 2026-12-29 · étape 1, les tâches
+## 0.1 — 2026-12-29
 
 ### Français
 - Première version : tu écris l'adresse de ton Nextcloud et tu touches « Se connecter ». Ton navigateur s'ouvre sur ton Nextcloud, tu t'y connectes comme d'habitude et tu autorises l'accès : ton mot de passe n'entre jamais dans l'app. Tu choisis ensuite la liste de tâches à suivre.

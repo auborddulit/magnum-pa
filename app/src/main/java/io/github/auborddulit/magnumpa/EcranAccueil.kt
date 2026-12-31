@@ -30,7 +30,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,7 +44,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.auborddulit.kit.BoutonFlottant
@@ -65,6 +63,9 @@ import io.github.auborddulit.magnumpa.ia.Brouillon
 import io.github.auborddulit.magnumpa.ia.PanneIa
 import io.github.auborddulit.magnumpa.nextcloud.Panne
 import io.github.auborddulit.magnumpa.taches.Tache
+import io.github.auborddulit.kit.CadreEcran
+import io.github.auborddulit.kit.EcranVide
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 
 /**
  * L'accueil : sans Nextcloud, il propose d'en ajouter un ; sinon, les tâches de la liste suivie.
@@ -92,25 +93,16 @@ fun EcranAccueil(
     val defilement = rememberLazyListState()
     // Une panne s'affiche en haut de la liste : on y remonte, sinon elle passerait inaperçue.
     LaunchedEffect(panne) { if (panne != null) defilement.scrollToItem(0) }
-    Scaffold(
-        snackbarHost = { Bandeau(bandeau) },
-        floatingActionButton = {
-            if (connecte && liste != null) {
-                val avancement = modele.avancement
-                val texte = when {
-                    avancement != null -> stringResource(R.string.point_tache, avancement.first, avancement.second)
-                    modele.enCours -> stringResource(R.string.point_en_cours)
-                    else -> stringResource(R.string.faire_le_point)
-                }
-                BoutonFlottant(
-                    texte, onClick = modele::fairePoint,
-                    // Le bouton du kit n'a pas de nom pour le lecteur d'écran.
-                    modifier = Modifier.semantics { contentDescription = texte },
-                    icone = KitIcones.Chercher,
-                )
-            }
-        },
-    ) { marges ->
+    val faireLePoint: @Composable () -> Unit = {
+        val avancement = modele.avancement
+        val texte = when {
+            avancement != null -> stringResource(R.string.point_tache, avancement.first, avancement.second)
+            modele.enCours -> stringResource(R.string.point_en_cours)
+            else -> stringResource(R.string.faire_le_point)
+        }
+        BoutonFlottant(texte, onClick = modele::fairePoint, icone = KitIcones.Chercher)
+    }
+    CadreEcran(bandeau = bandeau, boutonFlottant = faireLePoint.takeIf { connecte && liste != null }) { marges ->
         Column(Modifier.fillMaxSize().padding(marges)) {
             EnTeteAccueil(
                 icone = painterResource(R.drawable.ic_trait),
@@ -120,11 +112,11 @@ fun EcranAccueil(
             )
             when {
                 !connecte -> AuCentre {
-                    TitreEtTexte(stringResource(R.string.accueil_vide_titre), stringResource(R.string.accueil_vide_texte))
+                    EcranVide(painterResource(R.drawable.ic_trait), stringResource(R.string.accueil_vide_titre), texte = stringResource(R.string.accueil_vide_texte))
                     BoutonPrincipal(stringResource(R.string.accueil_ajouter), onCompte, Modifier.padding(top = 16.dp))
                 }
                 liste == null -> AuCentre {
-                    TitreEtTexte(stringResource(R.string.accueil_sans_liste_titre), stringResource(R.string.accueil_sans_liste_texte))
+                    EcranVide(painterResource(R.drawable.ic_trait), stringResource(R.string.accueil_sans_liste_titre), texte = stringResource(R.string.accueil_sans_liste_texte))
                     BoutonPrincipal(stringResource(R.string.accueil_choisir), onListe, Modifier.padding(top = 16.dp))
                 }
                 taches == null && panne == null -> AuCentre {
@@ -166,7 +158,7 @@ fun EcranAccueil(
                     if (taches.isEmpty()) {
                         item {
                             Column(Modifier.fillParentMaxHeight(0.7f).fillMaxWidth(), Arrangement.Center, Alignment.CenterHorizontally) {
-                                TitreEtTexte(stringResource(R.string.liste_vide_titre, liste), stringResource(R.string.liste_vide_texte))
+                                EcranVide(rememberVectorPainter(KitIcones.Fait), stringResource(R.string.liste_vide_titre, liste), texte = stringResource(R.string.liste_vide_texte))
                             }
                         }
                         return@LazyColumn
@@ -191,9 +183,9 @@ fun EcranAccueil(
                         } else if (decisions.isEmpty()) {
                             item {
                                 Column(Modifier.fillParentMaxHeight(0.6f).fillMaxWidth(), Arrangement.Center, Alignment.CenterHorizontally) {
-                                    TitreEtTexte(
-                                        stringResource(R.string.rien_ne_tattend),
-                                        if (modele.enPoint.isNotEmpty()) stringResource(R.string.je_prepare_la_suite) else prochain ?: stringResource(R.string.rien_ne_tattend_texte),
+                                    EcranVide(
+                                        rememberVectorPainter(KitIcones.Fait), stringResource(R.string.rien_ne_tattend),
+                                        texte = if (modele.enPoint.isNotEmpty()) stringResource(R.string.je_prepare_la_suite) else prochain ?: stringResource(R.string.rien_ne_tattend_texte),
                                     )
                                 }
                             }
@@ -496,15 +488,5 @@ private fun AuCentre(contenu: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 96.dp),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally, content = contenu,
-    )
-}
-
-@Composable
-private fun TitreEtTexte(titre: String, texte: String) {
-    val c = Kit.couleurs
-    Text(titre, style = MaterialTheme.typography.titleMedium.copy(fontSize = MaterialTheme.typography.titleMedium.fontSize * 1.125f), color = c.texte, textAlign = TextAlign.Center)
-    Text(
-        texte, style = MaterialTheme.typography.bodyMedium, color = c.texteSecondaire, textAlign = TextAlign.Center,
-        modifier = Modifier.padding(top = 8.dp, start = 16.dp, end = 16.dp),
     )
 }
