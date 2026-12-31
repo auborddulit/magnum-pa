@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Icône de l'app : la bulle en blanc, la moustache en sarcelle, sans aplat. Dessin de branding/arcticons/magnum_pa.svg (grille de 48), réduit pour tenir dans la zone sûre, même en rond. -->
+<!-- Fabriqué par kit-graphisme-app/outils/icones.py : ne pas modifier à la main. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -10,18 +10,16 @@
         android:scaleY="1.25"
         android:translateX="24"
         android:translateY="24">
-        <!-- Bulle -->
         <path
-            android:pathData="M10.5 7.5H37.5A5 5 0 0 1 42.5 12.5V28.5A5 5 0 0 1 37.5 33.5H22.5L14.5 41.5V33.5H10.5A5 5 0 0 1 5.5 28.5V12.5A5 5 0 0 1 10.5 7.5Z"
-            android:strokeColor="#FFFFFF"
-            android:strokeWidth="1.35"
+            android:pathData="M 10.5 7.5 H 37.5 A 5 5 0 0 1 42.5 12.5 V 28.5 A 5 5 0 0 1 37.5 33.5 H 22.5 L 14.5 41.5 V 33.5 H 10.5 A 5 5 0 0 1 5.5 28.5 V 12.5 A 5 5 0 0 1 10.5 7.5 Z"
+            android:strokeColor="#14181A"
+            android:strokeWidth="1.6"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
-        <!-- Moustache -->
         <path
-            android:pathData="M24 15.5C20.5 12.5 13 13 8.5 21.5C8 24.5 9.5 27 11.5 26.5C16 25.5 20.5 24 24 21.5C27.5 24 32 25.5 36.5 26.5C38.5 27 40 24.5 39.5 21.5C35 13 27.5 12.5 24 15.5Z"
-            android:strokeColor="#4FD1C1"
-            android:strokeWidth="1.35"
+            android:pathData="M 24 15.5 C 20.5 12.5 13 13 8.5 21.5 C 8 24.5 9.5 27 11.5 26.5 C 16 25.5 20.5 24 24 21.5 C 27.5 24 32 25.5 36.5 26.5 C 38.5 27 40 24.5 39.5 21.5 C 35 13 27.5 12.5 24 15.5 Z"
+            android:strokeColor="#14181A"
+            android:strokeWidth="1.6"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
     </group>
