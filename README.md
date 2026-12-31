@@ -23,9 +23,7 @@ Il faut Android 10 ou plus récent. Aucun service Google n'est nécessaire.
 
 1. Ouvre la page [Releases](https://github.com/auborddulit/magnum-pa/releases/latest) du dépôt.
 2. Télécharge `MagnumPA.apk`, puis ouvre-le pour l'installer.
-3. Dans l'app, touche « Ajouter mon Nextcloud », écris l'adresse de ton Nextcloud, puis touche « Se connecter ». Ton navigateur s'ouvre : connecte-toi, puis touche « Autoriser l'accès ». L'app revient toute seule.
-
-Si ton Nextcloud ne propose pas cette connexion, touche « Se connecter avec un mot de passe d'application ». Ce mot de passe se crée dans Nextcloud : Paramètres, Sécurité, « Créer un nouveau mot de passe d'application ».
+3. Dans l'app, touche « Ajouter mon Nextcloud », écris l'adresse de ton Nextcloud, puis touche « Se connecter ». Ton navigateur s'ouvre : connecte-toi, puis touche « Autoriser l'accès ». Reviens ensuite dans l'app.
 
 Tant qu'aucune version n'est publiée, cette page est vide.
 
@@ -51,7 +49,7 @@ Les mails liés, les liens que tu poses, les points et les brouillons sont gard�
 
 Un passage automatique ne fait rien de plus que « Faire le point » : il n'appelle Claude qu'après ton premier accord, ne dépose aucun brouillon et ne lance aucune recherche sur le Web. La notification ne montre que des chiffres, jamais un nom ni un objet de mail.
 
-Pour te connecter à Nextcloud, elle ouvre la page de ton Nextcloud dans ton navigateur : le mot de passe de ton compte n'entre jamais dans l'app. Nextcloud lui remet un mot de passe d'application, que tu peux retirer quand tu veux (Paramètres, Sécurité, « Appareils et sessions », ligne « Magnum P.A. »). Ce mot de passe d'application, celui de ta boîte mail, ta clé Claude, tes consignes et tout ce qui est gardé sur le téléphone sont chiffrés, et ne font partie d'aucune sauvegarde.
+Pour te connecter à Nextcloud, elle ouvre la page de ton Nextcloud dans ton navigateur : le mot de passe de ton compte n'entre jamais dans l'app. Nextcloud lui remet un mot de passe d'application, retiré quand tu touches « Se déconnecter » (tu peux aussi le retirer toi-même : Paramètres, Sécurité, « Appareils et sessions », ligne « Magnum P.A. »). Ce mot de passe d'application, celui de ta boîte mail, ta clé Claude, tes consignes et tout ce qui est gardé sur le téléphone sont chiffrés, et ne font partie d'aucune sauvegarde.
 
 La clé Claude est stockée sur le téléphone : c'est acceptable pour un usage personnel, pas pour une application distribuée à d'autres.
 
