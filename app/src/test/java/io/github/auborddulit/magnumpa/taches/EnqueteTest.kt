@@ -161,6 +161,40 @@ class EnqueteTest {
         assertEquals(1, suivis.mails(avant.mails).size)
     }
 
+    @Test fun `une recherche refusée pour une tâche ne prive pas les autres de leurs mails`() {
+        brancher()
+        relier(toiture, Lien.Mot("toiture"))
+        relier(assurance, Lien.Mot("assurance"))
+        boite.recu("contact@couverture.example", "Devis toiture", jours = 2)
+        boite.recu("n.leroy@assur-pro.example", "Votre assurance", jours = 1)
+        boite.refus = "toiture"
+        assertEquals(Constat(1, mail = PanneMail.RECHERCHE_REFUSEE, ratees = setOf(toiture.cle)), enquete.passer(listOf(toiture, assurance)))
+        assertEquals(1, suivis.lire(assurance.cle).mails.size)
+        assertEquals(0L, suivis.lire(toiture.cle).cherche)
+    }
+
+    @Test fun `une liaison coupée pendant une tâche reprend à la suivante`() {
+        brancher()
+        relier(toiture, Lien.Mot("toiture"))
+        relier(assurance, Lien.Mot("assurance"))
+        boite.recu("n.leroy@assur-pro.example", "Votre assurance", jours = 1)
+        boite.coupure = "toiture"
+        val constat = enquete.passer(listOf(toiture, assurance))
+        assertEquals(Constat(1, mail = PanneMail.SERVEUR_MUET, ratees = setOf(toiture.cle)), constat)
+        assertFalse(constat.bloque)
+        assertEquals(1, suivis.lire(assurance.cle).mails.size)
+    }
+
+    @Test fun `une boîte qui coupe sans cesse n'est pas relancée sans fin`() {
+        brancher()
+        val taches = (1..6).map { Essais.tache("t$it", "Dossier numéro $it") }
+        taches.forEach { relier(it, Lien.Mot("facture")) }
+        boite.recu("n.leroy@assur-pro.example", "Votre facture", jours = 1)
+        boite.coupure = "facture"
+        assertEquals(taches.map { it.cle }.toSet(), enquete.passer(taches).ratees)
+        assertEquals(2, boite.demandes.count { "facture" in it })
+    }
+
     @Test fun `un Nextcloud en panne n'empêche pas de lire la boîte`() {
         brancher()
         coffre.ecrire(CoffreFort.COMPTE, nuage.compte.copy(motDePasse = "changé").versTexte())
@@ -208,6 +242,18 @@ class EnqueteTest {
         boite.recu("contact@couverture.example", "Devis toiture", pieces = listOf(Jointe("Devis.pdf", "application/pdf", devis)))
         enquete.passer(listOf(toiture))
         val mail = suivis.mails(suivis.lire(toiture.cle).mails).single()
+        assertArrayEquals(devis, (enquete.piece(mail, mail.pieces.single()) as Releve.Reussi).valeur)
+        assertFalse(boite.marques())
+    }
+
+    @Test fun `un mail archivé est lié à sa tâche, et sa pièce jointe se rouvre`() {
+        brancher()
+        relier(toiture, Lien.Mot("toiture"))
+        val devis = FauxServeurMail.pdf(6000)
+        boite.recu("contact@couverture.example", "Devis toiture", pieces = listOf(Jointe("Devis.pdf", "application/pdf", devis)), dossier = "Archives")
+        assertEquals(Constat(1), enquete.passer(listOf(toiture)))
+        val mail = suivis.mails(suivis.lire(toiture.cle).mails).single()
+        assertEquals("Archives", mail.dossier)
         assertArrayEquals(devis, (enquete.piece(mail, mail.pieces.single()) as Releve.Reussi).valeur)
         assertFalse(boite.marques())
     }

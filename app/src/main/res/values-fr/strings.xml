@@ -282,6 +282,8 @@
     <string name="pbm_muet">Pas de réponse</string>
     <string name="pbm_muet_texte">Ta boîte mail ne répond pas. Vérifie ta connexion, puis réessaie dans un moment.</string>
     <string name="pbm_certificat_texte">Je n\'ai pas pu vérifier l\'identité de ce serveur, je ne lui ai donc pas donné ton mot de passe. Vérifie le nom du serveur.</string>
+    <string name="pbm_recherche">Recherche refusée</string>
+    <string name="pbm_recherche_texte">Ta boîte accepte ton mot de passe, mais elle refuse de chercher dans tes mails. Réessaie dans un moment.</string>
     <string name="pbm_autre">Réponse inattendue</string>
     <string name="pbm_autre_texte">Ta boîte mail a donné une réponse que je ne comprends pas. Réessaie dans un moment.</string>
 

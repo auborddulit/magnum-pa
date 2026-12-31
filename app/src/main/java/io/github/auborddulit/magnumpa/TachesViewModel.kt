@@ -124,7 +124,7 @@ class TachesViewModel(
 
     init {
         // Un passage vient de se faire sans écran, app ouverte : on montre ce qu'il a trouvé.
-        viewModelScope.launch { verrou.faits.drop(1).collect { passer(annoncer = false) } }
+        viewModelScope.launch { verrou.faits.drop(1).collect { if (aReprendre) reprendre() else passer(annoncer = false) } }
     }
 
     /** Null tant que la liste n'a jamais été lue. */
@@ -211,6 +211,10 @@ class TachesViewModel(
         private set
 
     private var charge = false
+    /** Un réglage a changé pendant un passage : ce passage ne l'a pas vu, un autre doit suivre. */
+    private var aReprendre = false
+    /** Les tâches dont les mails n'ont pas pu être lus au dernier passage : leur point ne se refait pas. */
+    private var nonLues: Set<String> = emptySet()
     private var question: Job? = null
     private val suites = mutableMapOf<String, Job>()
 
@@ -241,8 +245,13 @@ class TachesViewModel(
             panneFichiers = null
             suivi = withContext(fond) { suivis().tous() }
             recharger()
-            passer(annoncer = false)
+            passer(annoncer = false, tenir = true)
         }
+    }
+
+    private fun reprendre() {
+        aReprendre = false
+        relancer()
     }
 
     fun annonceDite() { annonce = null }
@@ -284,9 +293,11 @@ class TachesViewModel(
 
     fun dire(raison: Raison) { annonce = Annonce.Echec(raison) }
 
-    private fun passer(annoncer: Boolean) {
-        if (enCours) return
+    /** [tenir] : si un passage est déjà en cours, en refaire un juste après, au lieu d'y renoncer. */
+    private fun passer(annoncer: Boolean, tenir: Boolean = false) {
+        if (enCours) { if (tenir) aReprendre = true; return }
         if (!verrou.prendre()) {
+            if (tenir) aReprendre = true
             if (annoncer) annonce = Annonce.Occupe
             return
         }
@@ -299,6 +310,7 @@ class TachesViewModel(
                 avancement = null
                 enCours = false
             }
+            if (aReprendre) reprendre()
         }
     }
 
@@ -320,7 +332,7 @@ class TachesViewModel(
                     panne = null
                     val mails = enqueter(bilan.taches, tout = annoncer)
                     // L'IA n'est appelée que par « Faire le point » : jamais d'office à l'ouverture de l'app.
-                    val points = if (annoncer && panneBoite == null && panneFichiers == null) lancerLesPoints(bilan.taches) else null
+                    val points = if (annoncer && panneFichiers == null && (panneBoite == null || nonLues.isNotEmpty())) lancerLesPoints(bilan.taches.filterNot { it.cle in nonLues }) else null
                     if (annoncer && depart == null) annonce = if (points != null) Annonce.Points(points) else Annonce.Relues(bilan.taches.size, mails)
                 }
                 is Bilan.Rate -> panne = bilan.panne
@@ -344,6 +356,7 @@ class TachesViewModel(
             val constat = withContext(fond) { enquete().passer(aFaire) { fait, sur -> if (aLaBoite) avancement = fait to sur } }
             suivi = withContext(fond) { suivis().tous() }
             panneBoite = constat.mail
+            nonLues = constat.ratees
             panneFichiers = constat.fichiers
             // Seul un passage complet et sans panne compte comme « récent ».
             if (aFaire.size == lues.size && constat.mail == null && constat.fichiers == null) withContext(fond) { enquete().passageFait() }
@@ -620,6 +633,7 @@ class TachesViewModel(
         val constat = withContext(fond) { enquete().passer(listOf(tache)) }
         suivi = withContext(fond) { suivis().tous() }
         panneBoite = constat.mail
+        nonLues = nonLues - cle + constat.ratees
         enRecherche = enRecherche - cle
         recharger()
     }

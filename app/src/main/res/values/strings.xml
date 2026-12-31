@@ -286,6 +286,8 @@
     <string name="pbm_muet">No answer</string>
     <string name="pbm_muet_texte">Your mailbox isn\'t answering. Check your connection, then try again in a moment.</string>
     <string name="pbm_certificat_texte">I couldn\'t verify this server\'s identity, so I didn\'t give it your password. Check the server name.</string>
+    <string name="pbm_recherche">Search refused</string>
+    <string name="pbm_recherche_texte">Your mailbox accepts your password, but refuses to search your mail. Try again in a while.</string>
     <string name="pbm_autre">Unexpected answer</string>
     <string name="pbm_autre_texte">Your mailbox gave an answer I don\'t understand. Try again in a moment.</string>
 

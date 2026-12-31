@@ -95,6 +95,7 @@ fun textes(panne: PanneMail): Pair<Int, Int> = when (panne) {
     PanneMail.CERTIFICAT_REFUSE -> R.string.pb_certificat to R.string.pbm_certificat_texte
     PanneMail.CHIFFREMENT_IMPOSSIBLE -> R.string.pb_chiffrement to R.string.pb_chiffrement_texte
     PanneMail.STOCKAGE -> R.string.pb_stockage to R.string.pb_stockage_texte
+    PanneMail.RECHERCHE_REFUSEE -> R.string.pbm_recherche to R.string.pbm_recherche_texte
     PanneMail.AUTRE -> R.string.pbm_autre to R.string.pbm_autre_texte
 }
 

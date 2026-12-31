@@ -14,6 +14,7 @@ import io.github.auborddulit.magnumpa.nextcloud.Fichiers
 import io.github.auborddulit.magnumpa.nextcloud.Nextcloud
 import io.github.auborddulit.magnumpa.nextcloud.Panne
 import io.github.auborddulit.magnumpa.nextcloud.FauxNextcloud.Companion.fiche
+import io.github.auborddulit.magnumpa.passage.Verrou
 import io.github.auborddulit.magnumpa.taches.Enquete
 import io.github.auborddulit.magnumpa.taches.Tournee
 import kotlinx.coroutines.Dispatchers
@@ -45,8 +46,8 @@ class TachesViewModelEtape2Test {
     private val enquete = Enquete(coffre, suivis, boite.connexion(), Fichiers(Dav(nuage.client())), { 90 }) { System.currentTimeMillis() + heure - 10 * Enquete.JOUR }
     /** Ce que le sélecteur de fichiers ou le partage donnerait pour chaque adresse. */
     private val partages = mutableMapOf<Uri, Lu>()
-    private fun modele() = TachesViewModel(
-        Essais.app, { stock }, { tournee }, Dispatchers.Unconfined, { suivis }, { enquete }, reflexion = {}, lecteur = { partages[it] ?: Lu.Illisible },
+    private fun modele(verrou: Verrou = Verrou()) = TachesViewModel(
+        Essais.app, { stock }, { tournee }, Dispatchers.Unconfined, { suivis }, { enquete }, reflexion = {}, lecteur = { partages[it] ?: Lu.Illisible }, verrou = verrou,
     )
 
     @After fun arreter() { nuage.close(); boite.close(); base.close() }
@@ -78,6 +79,23 @@ class TachesViewModelEtape2Test {
         assertNull(m.avancement)
         assertFalse(m.enCours)
         assertFalse(boite.marques())
+    }
+
+    @Test fun `une boîte ajoutée pendant un passage est lue juste après`() {
+        brancher(mail = false)
+        desMails()
+        val verrou = Verrou()
+        val m = modele(verrou).apply { ouverture() }
+        // Un passage automatique est en cours : il a commencé sans la boîte.
+        assertTrue(verrou.prendre())
+        coffre.ecrire(CoffreFort.BOITE, boite.compte().versTexte())
+        m.relancer()
+        assertEquals(0L, m.suivi[m.cle("Devis")]?.cherche ?: 0L)
+        enquete.passageFait()
+        verrou.rendre()
+        verrou.faits.value++
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        assertTrue(m.suivi[m.cle("Devis")]!!.cherche > 0)
     }
 
     @Test fun `un mot ajouté s'applique tout de suite, la boîte est relue, et le geste s'annule`() {

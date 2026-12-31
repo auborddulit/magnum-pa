@@ -173,8 +173,10 @@ Des mots-clés seuls peuvent ramener des mails sans rapport. Avant le premier
 envoi à l'IA pour une telle tâche, montrer les mails trouvés et laisser
 l'utilisateur en écarter. Un mail écarté ne revient plus pour cette tâche.
 
-Recherche IMAP dans la boîte de réception et les Envoyés, sur 90 jours par
-défaut (réglable), 20 mails au plus par tâche, les plus récents d'abord.
+Recherche IMAP dans toute la boîte (réception, Envoyés, archives et dossiers),
+sauf la corbeille, les indésirables et les brouillons (décidé le 01/01/2027),
+sur 90 jours par défaut (réglable), 20 mails au plus par tâche, les plus récents
+d'abord.
 Regrouper par conversation (Message-ID, In-Reply-To, References). Sans aucun
 lien, la tâche s'affiche « À relier » et rien ne part vers l'IA pour elle.
 

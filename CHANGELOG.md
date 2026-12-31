@@ -1,5 +1,21 @@
 # Journal des changements · Changelog
 
+## 0.4 — 2027-01-01
+
+### Français
+- « Connexion réussie » dit maintenant vrai : l'app essaie aussi de chercher dans ta boîte, pas seulement de l'ouvrir.
+- Si ta boîte refuse une recherche, l'app le dit, au lieu d'afficher « Aucun mail ni fichier trouvé ».
+- Une recherche ratée pour une tâche n'empêche plus de lire les mails des autres.
+- Les mails archivés ou classés dans un dossier sont retrouvés. La corbeille, les indésirables et les brouillons ne sont jamais regardés.
+- Une boîte ajoutée pendant un passage est lue juste après.
+
+### English
+- “Connected” now means it: the app also tries a search in your mailbox, instead of only opening it.
+- If your mailbox refuses a search, the app says so, instead of showing that no mail was found.
+- A failed search for one task no longer stops the mail of the others from being read.
+- Mail you archived or filed in a folder is found. Trash, junk and drafts are never searched.
+- A mailbox added while a round is running is read right after it.
+
 ## 0.4 — 2026-12-31
 
 ### Français

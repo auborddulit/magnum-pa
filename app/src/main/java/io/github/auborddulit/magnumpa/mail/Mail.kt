@@ -17,7 +17,7 @@ data class Correspondant(val nom: String, val adresse: String) {
 data class Piece(val nom: String, val type: String, val taille: Int, val chemin: String)
 
 /**
- * Un mail lu sur le serveur, jamais modifié. [envoye] : il vient du dossier des envoyés.
+ * Un mail lu sur le serveur, jamais modifié. [envoye] : c'est l'utilisateur qui l'a écrit.
  * [texte] vaut null tant que seuls les en-têtes ont été lus.
  */
 data class Mail(
@@ -34,12 +34,14 @@ data class Mail(
     val date: Long,
     val texte: String? = null,
     val pieces: List<Piece> = emptyList(),
+    /** Le dossier où il est rangé, ou null s'il est dans la réception (ou dans les envoyés, si [envoye]). */
+    val dossier: String? = null,
 ) {
     /** Jamais le contenu d'un mail dans un message technique ou un journal. */
     override fun toString() = "Mail(…)"
 
     /** Désigne le mail dans l'app sans rien dire de lui. */
-    val cle: String = empreinte(identifiant.ifEmpty { "${if (envoye) "envoyes" else "reception"}/$validite/$uid" })
+    val cle: String = empreinte(identifiant.ifEmpty { "${dossier ?: if (envoye) "envoyes" else "reception"}/$validite/$uid" })
 
     /** Ceux d'en face : l'expéditeur d'un mail reçu, les destinataires d'un mail envoyé. */
     val autres: List<Correspondant> get() = if (envoye) pour else listOf(de)
@@ -47,7 +49,7 @@ data class Mail(
     fun versJson(): JSONObject = JSONObject()
         .put("envoye", envoye).put("uid", uid).put("validite", validite).put("identifiant", identifiant)
         .put("cites", JSONArray(cites)).put("de", de.versJson()).put("pour", JSONArray(pour.map { it.versJson() }))
-        .put("objet", objet).put("date", date).putOpt("texte", texte)
+        .put("objet", objet).put("date", date).putOpt("texte", texte).putOpt("dossier", dossier)
         .put("pieces", JSONArray(pieces.map { JSONObject().put("nom", it.nom).put("type", it.type).put("taille", it.taille).put("chemin", it.chemin) }))
 
     companion object {
@@ -59,6 +61,7 @@ data class Mail(
                 objet = o.getString("objet"), date = o.getLong("date"),
                 texte = if (o.has("texte")) o.getString("texte") else null,
                 pieces = o.getJSONArray("pieces").objets().map { Piece(it.getString("nom"), it.getString("type"), it.getInt("taille"), it.getString("chemin")) },
+                dossier = if (o.has("dossier")) o.getString("dossier") else null,
             )
         } catch (_: JSONException) {
             null

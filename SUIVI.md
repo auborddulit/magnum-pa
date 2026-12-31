@@ -477,6 +477,36 @@ Par Claude Code :
   les liaisons de l'app (décision de l'utilisateur du 30/12/2026, pour toutes ses apps).
 - L'adresse du compte est maintenant celle que le Nextcloud annonce lui-même.
 
+## Retours du premier essai (01/01/2027)
+L'utilisateur, après avoir essayé l'app : la boîte dit « Connexion réussie » mais ses mails
+n'arrivent pas (« aucun mail » ou un message d'erreur, il ne sait plus lequel) ; on ne comprend
+pas où en est chaque tâche, ni que l'IA travaille, ni s'il y a quelque chose à faire.
+
+Décidé par l'utilisateur :
+- Chercher les mails **partout**, sauf la corbeille, les indésirables et les brouillons.
+- Accueil en **une seule liste**, rangée par état (à toi, je m'en occupe, on attend), sans onglets.
+- L'IA se met au travail **à l'ouverture de l'app aussi**, si quelque chose a changé pour une tâche,
+  dans la limite d'appels du jour.
+
+- [x] La boîte mail — corrigée le 01/01/2027, **pas encore essayée sur le téléphone**.
+- [ ] Les écrans et l'IA à l'ouverture — maquettes `09-clarte-*` montrées à l'utilisateur, à valider
+  avant le code. L'IA à l'ouverture attend ces écrans : sans eux, elle travaillerait sans se voir.
+
+La boîte mail, ce qui n'allait pas et ce qui a changé (Claude Code) :
+- Une recherche refusée par le serveur passait pour « aucun mail ». Elle se dit maintenant
+  (`PanneMail.RECHERCHE_REFUSEE`), et « Enregistrer et tester » fait une vraie recherche.
+- Une recherche ratée ou trop lente arrêtait la lecture de toutes les tâches suivantes. La lecture
+  reprend à la suivante, et s'arrête après deux coupures de suite. Seules les tâches non lues
+  (`Constat.ratees`) gardent leur dernier point ; les autres ont le leur.
+- Chaque recherche se limite aux mails de la période, pour ne pas fouiller le texte de toute la
+  boîte. L'attente d'une réponse passe de 45 à 60 secondes.
+- Une boîte ajoutée pendant un passage n'était pas lue avant plusieurs heures : un passage suit.
+- Autres dossiers : ouverts un par un, car une boîte n'accepte qu'une dizaine de liaisons. Un dossier
+  de classement qui ne s'ouvre pas ou refuse la recherche est sauté sans le dire. Chez Gmail, seul
+  « Tous les messages » est regardé en plus. Les dossiers à éviter se reconnaissent à leur rôle,
+  sinon à leur nom.
+- Non vérifié : la cause exacte chez l'utilisateur. Rien n'a été essayé face à une vraie boîte.
+
 ## Écarts avec le kit, signalés à l'utilisateur
 - Le kit demande un ticket et une demande de fusion par changement ; le cahier
   des charges, une demande de fusion par étape. Le cahier des charges passe avant.
@@ -489,7 +519,7 @@ Par Claude Code :
   la case « Système » des sélecteurs. C'est à corriger dans le kit, pas ici.
 
 ## Questions en attente
-- Étapes 2, 3 et 4 : aucune n'a encore été essayée sur le téléphone.
+- Étapes 2, 3 et 4 : premier essai sur le téléphone fait, voir « Retours du premier essai ».
 - La règle du destinataire est stricte : si trop de brouillons deviennent
   « À qui dois-je écrire ? », la revoir avec l'utilisateur.
 - Étape 2 : les liens d'une tâche restent quand on oublie la boîte ou le compte
