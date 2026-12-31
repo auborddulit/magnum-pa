@@ -6,6 +6,7 @@ import android.content.Intent
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -121,35 +122,16 @@ class PremierLancementTest {
     }
 
     @Test
-    fun `l'ecran Compte dit ce qui manque, et refuse une adresse non chiffree`() {
+    fun `l'ecran de connexion refuse une adresse non chiffree, et se quitte sans rien garder`() {
         regle.onNodeWithText("Ajouter mon Nextcloud").performClick()
-        regle.onNodeWithText("Ton mot de passe n'entre jamais dans l'app.", substring = true).assertIsDisplayed()
+        regle.onNodeWithText("Ton mot de passe n'est pas gardé par l'app.", substring = true).assertIsDisplayed()
+        // Sans adresse, le bouton ne sert à rien.
+        regle.onNodeWithText("Se connecter").assertIsNotEnabled()
+        regle.onNodeWithContentDescription("Adresse du serveur").performTextInput("http://cloud.exemple.fr")
         regle.onNodeWithText("Se connecter").performClick()
-        regle.onNodeWithText("Écris l'adresse de ton Nextcloud, par exemple cloud.exemple.fr.").assertExists()
-        regle.onNodeWithContentDescription("Adresse de ton Nextcloud").performTextInput("http://cloud.exemple.fr")
-        regle.onNodeWithText("Se connecter").performClick()
-        regle.onNodeWithText("Adresse non chiffrée").assertExists()
-        regle.onNodeWithText("Rien n'a été enregistré.").assertExists()
-        // Avec une adresse non chiffrée, la connexion manuelle ne s'ouvre pas non plus.
-        regle.onNodeWithText("Se connecter avec un mot de passe d'application").performScrollTo().performClick()
-        regle.onNodeWithText("Connexion manuelle").assertDoesNotExist()
-        regle.onNodeWithText("Adresse non chiffrée").assertExists()
-        regle.onNodeWithContentDescription("Retour").performClick()
-        regle.onNodeWithText("Aucun Nextcloud").assertIsDisplayed()
-    }
-
-    @Test
-    fun `la connexion manuelle demande un mot de passe d'application, pas celui du compte`() {
-        regle.onNodeWithText("Ajouter mon Nextcloud").performClick()
-        regle.onNodeWithContentDescription("Adresse de ton Nextcloud").performTextInput("cloud.exemple.fr/index.php/login")
-        regle.onNodeWithText("Se connecter avec un mot de passe d'application").performScrollTo().performClick()
-        regle.onNodeWithText("Connexion manuelle").assertIsDisplayed()
-        regle.onNodeWithText("Pour cloud.exemple.fr").assertIsDisplayed()
-        regle.onNodeWithText("Ne mets pas le mot de passe de ton compte.", substring = true).assertExists()
-        regle.onNodeWithText("Enregistrer et tester").performScrollTo().performClick()
-        regle.onNodeWithText("Écris ton identifiant Nextcloud.", substring = true).assertExists()
+        regle.onNodeWithText("Seules les adresses en https:// sont acceptées", substring = true).assertExists()
         regle.runOnUiThread { regle.activity.onBackPressedDispatcher.onBackPressed() }
-        regle.onNodeWithText("Compte Nextcloud").assertIsDisplayed()
+        regle.onNodeWithText("Aucun Nextcloud").assertIsDisplayed()
     }
 
     @Test

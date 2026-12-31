@@ -64,7 +64,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val preferences = Preferences(this)
-        compte.surAccord = ::revenirDevant
         // Après une rotation, le partage déjà traité ne doit pas revenir.
         if (savedInstanceState == null) accueillir(intent)
         // Les passages automatiques sont confiés à Android : on s'assure qu'ils sont prévus, sans rien changer s'ils le sont déjà.
@@ -95,28 +94,9 @@ class MainActivity : ComponentActivity() {
             null
         }
     }
-
-    override fun onDestroy() {
-        compte.surAccord = {}
-        super.onDestroy()
-    }
-
-    /**
-     * L'accord vient d'être donné dans le navigateur, qui est encore devant : l'app repasse devant.
-     * Android peut refuser ce retour d'office ; l'utilisateur ferme alors le navigateur lui-même,
-     * et trouve l'app déjà connectée.
-     */
-    private fun revenirDevant() {
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
-        try {
-            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-        } catch (_: RuntimeException) {
-            // Refusé : rien de grave, l'app est connectée quand même.
-        }
-    }
 }
 
-private enum class Ecran { ACCUEIL, REGLAGES, COMPTE, MANUEL, LISTE, BOITE, TACHE, CONVERSATION, A_PROPOS, ACCORD, CLE, CONSIGNES, BROUILLON, DEVIS, ACCORD_WEB, RECHERCHE }
+private enum class Ecran { ACCUEIL, REGLAGES, COMPTE, LISTE, BOITE, TACHE, CONVERSATION, A_PROPOS, ACCORD, CLE, CONSIGNES, BROUILLON, DEVIS, ACCORD_WEB, RECHERCHE }
 
 @Composable
 internal fun AppMagnumPA(
@@ -152,7 +132,7 @@ internal fun AppMagnumPA(
     var langue by remember { mutableStateOf(Langue.actuelle(contexte)) }
     // Les écrans ouverts, du premier au dernier : le retour enlève le dernier.
     // Une connexion par le navigateur attendait quand l'app a été fermée : on rouvre sur elle.
-    var pile by rememberSaveable { mutableStateOf(listOf(Ecran.ACCUEIL) + if (compte.attente != null) listOf(Ecran.COMPTE) else emptyList()) }
+    var pile by rememberSaveable { mutableStateOf(listOf(Ecran.ACCUEIL) + if (compte.seConnecte) listOf(Ecran.COMPTE) else emptyList()) }
     var ouverte by rememberSaveable { mutableStateOf<String?>(null) }
     var conversation by rememberSaveable { mutableStateOf<String?>(null) }
     var periode by remember { mutableStateOf(preferences.periode) }
@@ -174,10 +154,12 @@ internal fun AppMagnumPA(
     var proposerDePrevenir by rememberSaveable { mutableStateOf(false) }
     fun aller(ecran: Ecran) { pile = pile + ecran }
     fun retour() {
-        // Pendant l'attente du navigateur, revenir en arrière abandonne la connexion commencée.
-        if (pile.last() == Ecran.COMPTE && compte.attente != null) compte.abandonner() else if (pile.size > 1) pile = pile.dropLast(1)
+        // Quitter l'écran de connexion abandonne celle qui est commencée.
+        if (pile.last() == Ecran.COMPTE) compte.pilote.annuler()
+        if (pile.size > 1) pile = pile.dropLast(1)
     }
-    fun versCompte() { compte.ouvrir(); aller(Ecran.COMPTE) }
+    fun versCompte() { aller(Ecran.COMPTE) }
+    fun seReconnecter() { compte.reconnecter(); aller(Ecran.COMPTE) }
     fun versBoite() { boite.ouvrir(); aller(Ecran.BOITE) }
     // Sans clé encore, on dit d'abord ce qui sortira du téléphone ; avec une clé, on va droit à son écran.
     /** « Chercher sur le Web » : la première fois, et tant que la recherche est coupée, l'accord d'abord. */
@@ -200,25 +182,16 @@ internal fun AppMagnumPA(
         if (!compte.reussite) return@LaunchedEffect
         compte.reussiteDite()
         // Le compte marche : on passe au choix de la liste s'il reste à faire, sinon on revient d'où l'on vient.
-        if (pile.last() == Ecran.COMPTE || pile.last() == Ecran.MANUEL) {
-            pile = pile.dropLastWhile { it == Ecran.COMPTE || it == Ecran.MANUEL } + if (compte.liste == null) listOf(Ecran.LISTE) else emptyList()
-        }
+        if (pile.last() == Ecran.COMPTE) pile = pile.dropLast(1) + if (compte.liste == null) listOf(Ecran.LISTE) else emptyList()
         dire(textes.getString(R.string.compte_reussite))
     }
-    // Un souci s'affiche : le bandeau d'avant (« Connexion réussie ») ne doit pas le contredire.
-    LaunchedEffect(compte.souci) { if (compte.souci != null) bandeau.currentSnackbarData?.dismiss() }
-    LaunchedEffect(compte.testReussi) {
-        if (!compte.testReussi) return@LaunchedEffect
-        compte.testDit()
-        dire(textes.getString(R.string.compte_test_reussi))
+    // La connexion a abouti pendant que l'app était fermée : son écran n'a plus rien à demander.
+    LaunchedEffect(Unit) { if (pile.last() == Ecran.COMPTE && compte.serveur != null && !compte.seConnecte) retour() }
+    LaunchedEffect(compte.pasGarde) {
+        if (!compte.pasGarde) return@LaunchedEffect
+        compte.pasGardeDit()
+        dire(textes.getString(R.string.pb_enregistrement_texte))
     }
-    // La page de connexion s'ouvre dans le navigateur, par-dessus l'app.
-    LaunchedEffect(compte.aOuvrir) {
-        val page = compte.aOuvrir ?: return@LaunchedEffect
-        if (ouvrir(activite ?: contexte, page)) compte.navigateurOuvert() else compte.sansNavigateur()
-    }
-    // De retour du navigateur : on regarde tout de suite si l'accord est donné.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { compte.regarder() }
     LaunchedEffect(compte.choisie) {
         val choisie = compte.choisie ?: return@LaunchedEffect
         compte.choixDit()
@@ -374,12 +347,14 @@ internal fun AppMagnumPA(
             Ecran.ACCUEIL -> EcranAccueil(
                 modele = taches, connecte = compte.serveur != null, liste = compte.liste?.nom, boite = boite.adresse != null, bandeau = bandeau,
                 onReglages = { aller(Ecran.REGLAGES) }, onCompte = ::versCompte, onListe = { aller(Ecran.LISTE) }, onBoite = ::versBoite,
+                onReconnecter = ::seReconnecter,
                 onTache = { ouverte = it.cle; aller(Ecran.TACHE) }, onCle = ::versCle,
                 onBrouillon = { tache, b -> ouverte = tache.cle; brouillon = b.id; aller(Ecran.BROUILLON) },
                 prochain = prochainPassage(contexte, rythme, jour, heure),
             )
             Ecran.REGLAGES -> EcranReglages(
-                serveur = compte.serveur, liste = compte.liste?.nom, bandeau = bandeau,
+                serveur = compte.serveur, identifiant = compte.identifiant, onDeconnecter = compte::deconnecter,
+                liste = compte.liste?.nom, bandeau = bandeau,
                 boite = boite.adresse, brouillons = boite.brouillons.nom,
                 periode = periode, onPeriode = { if (it != periode) { periode = it; preferences.periode = it; taches.relancer() } },
                 onCompte = ::versCompte, onListe = { aller(Ecran.LISTE) }, onBoite = ::versBoite,
@@ -410,8 +385,7 @@ internal fun AppMagnumPA(
                     onPages = { pagesParTache = it; preferences.pagesParTache = it },
                 ),
             )
-            Ecran.COMPTE -> EcranCompte(compte, bandeau, onManuel = { aller(Ecran.MANUEL) }, onRetour = ::retour)
-            Ecran.MANUEL -> EcranManuel(compte, bandeau, onRetour = ::retour)
+            Ecran.COMPTE -> EcranCompte(compte, bandeau, onFermer = ::retour)
             Ecran.LISTE -> EcranListe(compte, bandeau, onRetour = ::retour)
             Ecran.BOITE -> EcranBoite(boite, bandeau, onRetour = ::retour)
             Ecran.TACHE -> {

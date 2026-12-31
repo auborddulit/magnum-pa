@@ -32,7 +32,9 @@ import io.github.auborddulit.kit.EnTeteSecondaire
 import io.github.auborddulit.kit.LigneReglage
 import io.github.auborddulit.kit.ModeTheme
 import io.github.auborddulit.kit.PiedDeVersion
+import io.github.auborddulit.kit.BoiteDeconnexion
 import io.github.auborddulit.kit.SectionApparence
+import io.github.auborddulit.kit.SectionCompte
 import io.github.auborddulit.kit.Selecteur
 import io.github.auborddulit.kit.Separateur
 import io.github.auborddulit.kit.TitreSection
@@ -42,6 +44,8 @@ import io.github.auborddulit.kit.base.R as KitR
 @Composable
 fun EcranReglages(
     serveur: String?,
+    identifiant: String?,
+    onDeconnecter: () -> Unit,
     liste: String?,
     /** L'adresse de la boîte mail, et son dossier des envoyés. */
     boite: String?,
@@ -49,6 +53,7 @@ fun EcranReglages(
     periode: Int,
     onPeriode: (Int) -> Unit,
     bandeau: SnackbarHostState,
+    /** Ajouter le Nextcloud, tant qu'il n'y en a pas. */
     onCompte: () -> Unit,
     onListe: () -> Unit,
     onBoite: () -> Unit,
@@ -76,15 +81,17 @@ fun EcranReglages(
     var choisirRecherches by rememberSaveable { mutableStateOf(false) }
     var choisirRequetes by rememberSaveable { mutableStateOf(false) }
     var quitterLeModeTest by rememberSaveable { mutableStateOf(false) }
+    var seDeconnecter by rememberSaveable { mutableStateOf(false) }
     Scaffold(snackbarHost = { Bandeau(bandeau) }) { marges ->
         Column(Modifier.fillMaxSize().padding(marges)) {
             EnTeteSecondaire(stringResource(KitR.string.kit_reglages), onRetour)
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                if (serveur != null) SectionCompte(serveur, identifiant.orEmpty(), onDeconnecter = { seDeconnecter = true })
                 TitreSection(stringResource(R.string.section_nextcloud))
                 Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
-                    LigneValeur(stringResource(R.string.compte), serveur ?: stringResource(R.string.a_ajouter), onClick = onCompte)
-                    if (serveur != null) {
-                        Separateur()
+                    if (serveur == null) {
+                        LigneValeur(stringResource(R.string.compte), stringResource(R.string.a_ajouter), onClick = onCompte)
+                    } else {
                         LigneValeur(stringResource(R.string.liste_de_taches), liste ?: stringResource(R.string.a_choisir), onClick = onListe)
                         Separateur()
                         LigneValeur(stringResource(R.string.dossier_des_pdf), Fichiers.DOSSIER)
@@ -170,6 +177,11 @@ fun EcranReglages(
         }
     }
 
+    if (seDeconnecter) {
+        BoiteDeconnexion(
+            stringResource(R.string.deconnexion_effet), onDeconnecter = { seDeconnecter = false; onDeconnecter() }, onAnnuler = { seDeconnecter = false },
+        )
+    }
     if (choisirRythme) PanneauRythme(passages) { choisirRythme = false }
     if (choisirModele) {
         Panneau(

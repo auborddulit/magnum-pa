@@ -1,14 +1,22 @@
 # Journal des changements · Changelog
 
-## 0.4 — 2026-12-31 · couleurs
+## 0.4 — 2026-12-31 · couleurs et connexion
 
 ### Français
 - Six nouvelles couleurs d'accent, inspirées du Conflent : Grenat, Abricot, Genêt, Sapin, Torrent et Gentiane. La couleur que tu avais choisie devient celle qui la remplace.
 - Nouvelle icône : le même dessin au trait, sur fond rose, dans le style commun à toutes mes applis.
+- Connexion au Nextcloud commune à toutes mes applis. Si ton Nextcloud refuse l'accès, l'accueil propose de te reconnecter, sans rien perdre. Tu restes connecté après la mise à jour.
+- Le compte passe en tête des réglages. « Se déconnecter » retire aussi l'accès de l'app dans ton Nextcloud ; tes tâches et tes fichiers n'y changent pas.
+- La connexion à la main, avec un identifiant et un mot de passe d'application, disparaît.
+- Les certificats installés à la main sur le téléphone sont acceptés.
 
 ### English
 - Six new accent colours, inspired by the Conflent valley: Garnet, Apricot, Broom, Fir, Torrent and Gentian. The colour you had chosen becomes the one that replaces it.
 - New icon: the same line drawing, on a pink background, in the style shared by all my apps.
+- Nextcloud sign-in shared by all my apps. If your Nextcloud refuses the access, the home screen offers to sign in again, without losing anything. You stay signed in after the update.
+- The account moves to the top of the settings. Signing out also removes the app's access from your Nextcloud; your tasks and files there do not change.
+- Signing in by hand, with a username and an app password, is gone.
+- Certificates you installed on the phone yourself are accepted.
 
 ## 0.4 — 2026-12-30 · étape 4, l'autonomie
 

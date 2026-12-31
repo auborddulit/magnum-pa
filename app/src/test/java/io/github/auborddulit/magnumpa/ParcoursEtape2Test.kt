@@ -21,7 +21,6 @@ import io.github.auborddulit.magnumpa.liens.Liens
 import io.github.auborddulit.magnumpa.mail.CompteMail
 import io.github.auborddulit.magnumpa.mail.FauxServeurMail
 import io.github.auborddulit.magnumpa.mail.Jointe
-import io.github.auborddulit.magnumpa.nextcloud.ConnexionNavigateur
 import io.github.auborddulit.magnumpa.nextcloud.Dav
 import io.github.auborddulit.magnumpa.nextcloud.FauxNextcloud
 import io.github.auborddulit.magnumpa.nextcloud.FauxNextcloud.Companion.fiche
@@ -30,7 +29,6 @@ import io.github.auborddulit.magnumpa.nextcloud.Nextcloud
 import io.github.auborddulit.magnumpa.taches.Enquete
 import io.github.auborddulit.magnumpa.taches.Tournee
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.awaitCancellation
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -62,7 +60,6 @@ class ParcoursEtape2Test {
     private val stock = Essais.stock(base, coffre)
     private val suivis = Essais.suivis(base, coffre)
     private val nextcloud = Nextcloud(Dav(nuage.client()))
-    private val navigateur = ConnexionNavigateur(nuage.client())
 
     /** La clé de la tâche « Devis toiture de l'atelier », telle que l'app la calcule en lisant la liste. */
     private fun cleDuDevis(): String {
@@ -98,10 +95,7 @@ class ParcoursEtape2Test {
     }
 
     private fun lancer() {
-        val compte = CompteViewModel(
-            Essais.app, coffre, { stock }, nextcloud::listes, Dispatchers.Unconfined,
-            navigateur::commencer, navigateur::demander, pause = { awaitCancellation() },
-        )
+        val compte = Essais.compte(coffre, stock, nuage)
         val enquete = Enquete(coffre, suivis, boite.connexion(), Fichiers(Dav(nuage.client())), { Preferences(Essais.app).periode })
         val taches = TachesViewModel(
             Essais.app, { stock }, { Tournee(coffre, stock, nextcloud) }, Dispatchers.Unconfined, { suivis }, { enquete },

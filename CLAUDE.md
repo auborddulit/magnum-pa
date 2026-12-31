@@ -94,7 +94,8 @@ mails depuis son app de messagerie.
    liste dédiée, et le dossier `Assistant-IA/`. Elle ne lit aucune autre liste
    une fois la liste choisie, et ne crée, ne coche ni ne renomme aucune tâche.
    Elle peut proposer « Cette tâche semble terminée » ; c'est l'utilisateur
-   qui la coche.
+   qui la coche. Seule exception, décidée le 31/12/2026 : « Se déconnecter »
+   demande au Nextcloud de retirer l'accès de l'app elle-même.
 4. Dans la note d'une tâche, elle n'écrit que dans son propre bloc, entre deux
    repères (voir « Note de la tâche »). Le texte de l'utilisateur, hors du
    bloc, n'est jamais modifié. Si la tâche a changé sur le serveur entre la
@@ -138,7 +139,8 @@ mails depuis son app de messagerie.
   PDF dans la documentation : https://docs.claude.com)
 
 ### Tâches (CalDAV)
-- Réglages : adresse du Nextcloud, identifiant, mot de passe d'application.
+- Connexion : celle du kit (`kit-nextcloud`), par la page du serveur dans le
+  navigateur. Aucune saisie d'identifiant ni de mot de passe dans l'app.
   Trouver les listes par la découverte CalDAV, ne proposer que celles qui
   contiennent des tâches, et faire choisir la liste dédiée.
 - Lire les tâches non terminées de cette liste. Ne relire qu'en cas de
@@ -381,7 +383,7 @@ jour. La carte affiche « Je prépare la suite… » pendant ce temps.
 3. **Pour quelle tâche ?** : à l'arrivée d'un PDF partagé, le fichier en haut,
    puis les tâches, les plus récentes d'abord. Toucher une tâche range le PDF
    et ferme l'écran, avec le bandeau « Rangé dans … ».
-4. **Réglages** : Nextcloud (compte, avec « Enregistrer et tester » ; liste de
+4. **Réglages** : Compte (la section du kit, en tête), Nextcloud (liste de
    tâches ; dossier), Boîte mail (compte ; dossier Brouillons), Intelligence
    artificielle (clé API, modèle, consignes), Passages (mode test, rythme,
    jour et heure, période de recherche, notification), puis les sections

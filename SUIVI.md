@@ -445,6 +445,31 @@ Décidé seul pendant le code (bibliothèques, organisation, détails) :
   vrai outil, ni son prix réel, ni la qualité des résultats.
 - Les étapes 2 et 3 n'ont toujours pas été essayées sur le téléphone.
 
+## Passage au nouveau kit (ticket n° 2)
+En trois morceaux, un essai sur le téléphone après la connexion et après les écrans :
+- [ ] Connexion du kit — codée le 31/12/2026, **pas encore essayée sur le téléphone**.
+- [ ] Fabrication commune (`gradle/commun/app.gradle`).
+- [ ] Écrans et code communs (À propos, Quoi de neuf, langue, bandeaux, panneaux…).
+
+Par l'utilisateur, le 31/12/2026 :
+- La connexion à la main (identifiant et mot de passe d'application) est retirée.
+- « Se déconnecter » retire aussi l'accès « Magnum P.A. » du Nextcloud.
+
+Par Claude Code :
+- `nextcloud/Connexion.kt` branche le pilote du kit sur le coffre de l'app : mêmes
+  noms, même format, même clé. Le compte d'avant reste bon, et les passages
+  automatiques le lisent comme toujours. Remplace `ConnexionNavigateur.kt`.
+- L'écran « Compte Nextcloud » disparaît : la section « Compte » du kit est en tête
+  des réglages. « Tester la connexion » part avec lui : l'accueil relit la liste à
+  chaque ouverture et dit ce qui ne va pas.
+- Accès refusé (401) : la carte « Se reconnecter » du kit, sur l'accueil. Le même
+  compte garde sa liste et ses tâches.
+- Le navigateur du téléphone s'ouvre à part, et non plus par-dessus l'app : on y
+  revient soi-même après « Autoriser l'accès ».
+- Les certificats installés à la main sur le téléphone sont acceptés, pour toutes
+  les liaisons de l'app (décision de l'utilisateur du 30/12/2026, pour toutes ses apps).
+- L'adresse du compte est maintenant celle que le Nextcloud annonce lui-même.
+
 ## Écarts avec le kit, signalés à l'utilisateur
 - Le kit demande un ticket et une demande de fusion par changement ; le cahier
   des charges, une demande de fusion par étape. Le cahier des charges passe avant.

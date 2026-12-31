@@ -5,18 +5,20 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import io.github.auborddulit.kit.nextcloud.PiloteConnexion
 import io.github.auborddulit.magnumpa.coffre.CoffreFort
 import io.github.auborddulit.magnumpa.nextcloud.Compte
-import io.github.auborddulit.magnumpa.nextcloud.ConnexionNavigateur
 import io.github.auborddulit.magnumpa.mail.ConnexionImap
 import io.github.auborddulit.magnumpa.nextcloud.Dav
 import io.github.auborddulit.magnumpa.nextcloud.Fichiers
 import io.github.auborddulit.magnumpa.taches.Enquete
 import io.github.auborddulit.magnumpa.nextcloud.FauxNextcloud
+import io.github.auborddulit.magnumpa.nextcloud.FauxNextcloud.Companion.ACCES
 import io.github.auborddulit.magnumpa.nextcloud.FauxNextcloud.Companion.CONNEXION
 import io.github.auborddulit.magnumpa.nextcloud.FauxNextcloud.Companion.LISTES
 import io.github.auborddulit.magnumpa.nextcloud.FauxNextcloud.Companion.fiche
@@ -25,7 +27,8 @@ import io.github.auborddulit.magnumpa.taches.Tournee
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import mockwebserver3.MockResponse
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -35,6 +38,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 
@@ -42,6 +46,7 @@ import org.robolectric.annotation.ConscryptMode
  * Le parcours de l'étape 1, geste par geste, face à un faux Nextcloud : ajouter le compte,
  * choisir la liste, voir les tâches, en ouvrir une. Toutes les données sont fictives.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "fr-w412dp-h915dp-xxhdpi")
 @ConscryptMode(ConscryptMode.Mode.OFF)
@@ -57,44 +62,28 @@ class ParcoursTest {
 
     @After fun arreter() { faux.close(); base.close() }
 
-    private val navigateur = ConnexionNavigateur(faux.client())
-    private lateinit var compte: CompteViewModel
-    /** Les pages que l'app a fait ouvrir dans le navigateur. */
-    private val ouvertes = mutableListOf<String>()
-    /** Faux : un téléphone sans navigateur. */
-    private var aUnNavigateur = true
+    /** Le temps de l'attente du navigateur : l'essai l'avance lui-même. */
+    private val temps = TestCoroutineScheduler()
+
+    /** Les pages que l'app a fait ouvrir dans le navigateur, depuis la dernière fois. */
+    private fun ouvertes(): List<String> = generateSequence { shadowOf(Essais.app).nextStartedActivity }.mapNotNull { it.dataString }.toList()
 
     private fun lancer() {
-        // Pendant l'attente, l'app ne redemande rien d'elle-même : l'essai dit quand l'utilisateur revient du navigateur.
-        compte = CompteViewModel(
-            Essais.app, coffre, { stock }, nextcloud::listes, Dispatchers.Unconfined,
-            navigateur::commencer, navigateur::demander, pause = { awaitCancellation() },
-        )
+        val compte = Essais.compte(coffre, stock, faux, temps)
         val suivis = Essais.suivis(base, coffre)
         val enquete = Enquete(coffre, suivis, ConnexionImap(), Fichiers(Dav(faux.client()))) { 90 }
         val taches = TachesViewModel(Essais.app, { stock }, { Tournee(coffre, stock, nextcloud) }, Dispatchers.Unconfined, { suivis }, { enquete }, reflexion = {})
         // Aucune boîte mail dans ce parcours : la connexion ne sert jamais.
         val boite = BoiteViewModel(Essais.app, coffre, { suivis }, ConnexionImap()::tester, Dispatchers.Unconfined)
-        regle.setContent { AppMagnumPA(Preferences(Essais.app), compte, taches, ouvrir = { _, page -> ouvertes += page; aUnNavigateur }, boite = boite) }
+        regle.setContent { AppMagnumPA(Preferences(Essais.app), compte, taches, boite = boite) }
     }
 
-    private fun ecrireAdresse() = regle.onNodeWithContentDescription("Adresse de ton Nextcloud").performTextInput("localhost:${faux.serveur.port}")
+    private fun ecrireAdresse() = regle.onNodeWithContentDescription("Adresse du serveur").performTextInput("localhost:${faux.serveur.port}")
 
-    /** La connexion manuelle, en secours : l'adresse, puis l'identifiant et un mot de passe d'application. */
-    private fun remplirLeCompte(motDePasse: String = FauxNextcloud.MOT_DE_PASSE) {
-        ecrireAdresse()
-        regle.onNodeWithText("Se connecter avec un mot de passe d'application").performScrollTo().performClick()
-        regle.onNodeWithText("Connexion manuelle").assertIsDisplayed()
-        regle.onNodeWithText("Pour localhost:${faux.serveur.port}").assertIsDisplayed()
-        regle.onNodeWithContentDescription("Identifiant").performTextInput(FauxNextcloud.IDENTIFIANT)
-        regle.onNodeWithContentDescription("Mot de passe d'application").performTextInput(motDePasse)
-        regle.onNodeWithText("Enregistrer et tester").performScrollTo().performClick()
-    }
-
-    /** « camille » se connecte dans son navigateur, touche « Autoriser l'accès », puis revient dans l'app. */
+    /** « camille » se connecte dans son navigateur et touche « Autoriser l'accès » ; l'app le voit à sa demande suivante. */
     private fun accorderDansLeNavigateur() {
         faux.accorde = true
-        regle.runOnIdle { compte.regarder() }
+        regle.runOnIdle { temps.advanceTimeBy(PiloteConnexion.PAUSE_SONDAGE + 1) }
     }
 
     private fun desTaches() {
@@ -113,7 +102,19 @@ class ParcoursTest {
         lancer()
         regle.onNodeWithText("Aucun Nextcloud").assertIsDisplayed()
         regle.onNodeWithText("Ajouter mon Nextcloud").performClick()
-        remplirLeCompte()
+        // Une adresse, et rien d'autre : ni identifiant, ni mot de passe.
+        regle.onNodeWithText("Indique son adresse pour commencer.", substring = true).assertIsDisplayed()
+        ecrireAdresse()
+        regle.onNodeWithText("Se connecter").performClick()
+
+        // La page de connexion du Nextcloud s'ouvre dans le navigateur, et l'app attend.
+        regle.onNodeWithText("Termine la connexion sur la page de ton serveur", substring = true).assertIsDisplayed()
+        assertEquals(listOf("${faux.adresse}$CONNEXION/flow/page-inventee"), ouvertes())
+        regle.onNodeWithText("Rouvrir la page").performClick()
+        regle.waitForIdle()
+        assertEquals(1, ouvertes().size)
+        assertNull(coffre.empreinte(CoffreFort.COMPTE))
+        accorderDansLeNavigateur()
 
         // Le compte marche : l'app passe au choix de la liste et le dit dans le bandeau.
         regle.onNodeWithText("Connexion réussie · compte enregistré").assertIsDisplayed()
@@ -146,153 +147,98 @@ class ParcoursTest {
         regle.onNodeWithContentDescription("Retour").performClick()
 
         // Le compte est rangé chiffré, avec une adresse en https.
-        assertEquals(faux.adresse, Compte.depuisTexte(coffre.lire(CoffreFort.COMPTE)!!)!!.adresse)
-        // Et du début à la fin, l'app n'a fait que lire.
-        assertEquals(setOf("PROPFIND", "REPORT"), faux.methodes)
+        assertEquals(faux.compte, Compte.depuisTexte(coffre.lire(CoffreFort.COMPTE)!!))
+        assertNull(coffre.empreinte(CoffreFort.CONNEXION))
+        // Et du début à la fin, à part la connexion elle-même, l'app n'a fait que lire.
+        assertEquals(setOf("POST", "GET", "PROPFIND", "REPORT"), faux.methodes)
+        assertTrue(faux.recues.filter { it.startsWith("POST") }.all { it.startsWith("POST $CONNEXION") })
     }
 
     @Test
-    fun `un mauvais mot de passe est dit sous les champs, et rien n'est enregistre`() {
+    fun `pendant l'attente, Annuler abandonne, et un accord tardif n'enregistre rien`() {
         lancer()
         regle.onNodeWithText("Ajouter mon Nextcloud").performClick()
-        remplirLeCompte(motDePasse = "mauvais")
-        regle.onNodeWithText("Connexion refusée").assertIsDisplayed()
-        regle.onNodeWithText("Rien n'a été enregistré.").assertIsDisplayed()
-        assertEquals(null, coffre.empreinte(CoffreFort.COMPTE))
-        // La flèche ramène à l'adresse, puis à l'accueil.
-        regle.onNodeWithContentDescription("Retour").performClick()
-        regle.onNodeWithText("Compte Nextcloud").assertIsDisplayed()
-        regle.onNodeWithContentDescription("Retour").performClick()
+        ecrireAdresse()
+        regle.onNodeWithText("Se connecter").performClick()
+        regle.onNodeWithText("Annuler").performScrollTo().performClick()
+        regle.onNodeWithText("Se connecter").assertIsDisplayed()
+        assertNull(coffre.empreinte(CoffreFort.CONNEXION))
+        accorderDansLeNavigateur()
+        assertNull(coffre.empreinte(CoffreFort.COMPTE))
+        // Un second « Annuler » ramène à l'accueil.
+        regle.onNodeWithText("Annuler").performScrollTo().performClick()
         regle.onNodeWithText("Aucun Nextcloud").assertIsDisplayed()
     }
 
     @Test
-    fun `se connecter par le navigateur, sans ecrire aucun mot de passe dans l'app`() {
-        desTaches()
-        lancer()
-        regle.onNodeWithText("Ajouter mon Nextcloud").performClick()
-        regle.onNodeWithText("L'adresse que tu tapes pour ouvrir Nextcloud dans le navigateur").assertIsDisplayed()
-        // Aucun champ d'identifiant ni de mot de passe sur cet écran.
-        regle.onNodeWithContentDescription("Identifiant").assertDoesNotExist()
-        regle.onNodeWithContentDescription("Mot de passe d'application").assertDoesNotExist()
-        ecrireAdresse()
-        regle.onNodeWithText("Se connecter").performClick()
-
-        // La page de connexion du Nextcloud s'ouvre dans le navigateur, et l'app attend.
-        regle.onNodeWithText("Termine la connexion dans le navigateur").assertIsDisplayed()
-        assertEquals(listOf("${faux.adresse}$CONNEXION/flow/page-inventee"), ouvertes)
-        regle.onNodeWithText("Rouvrir le navigateur").performClick()
-        regle.waitForIdle()
-        assertEquals(2, ouvertes.size)
-        assertNull(coffre.empreinte(CoffreFort.COMPTE))
-
-        // L'accord donné, l'app passe toute seule au choix de la liste.
-        accorderDansLeNavigateur()
-        regle.onNodeWithText("Connexion réussie · compte enregistré").assertIsDisplayed()
-        regle.onNodeWithText("Tes listes").assertIsDisplayed()
-        regle.onNodeWithText("Paperasse").performClick()
-        regle.onNodeWithText("Devis toiture de l'atelier").assertExists()
-
-        // Le compte rangé est celui que Nextcloud a remis, et la demande de connexion n'est plus gardée.
-        assertEquals(faux.compte, Compte.depuisTexte(coffre.lire(CoffreFort.COMPTE)!!))
-        assertNull(coffre.empreinte(CoffreFort.CONNEXION))
-        // À part la connexion elle-même, l'app n'a fait que lire.
-        assertEquals(setOf("POST", "PROPFIND", "REPORT"), faux.methodes)
-        assertTrue(faux.recues.filter { it.startsWith("POST") }.all { it.startsWith("POST $CONNEXION") })
-        assertEquals(setOf<String?>("Magnum P.A."), faux.noms.toSet())
-    }
-
-    @Test
-    fun `pendant l'attente, la fleche abandonne et rend l'adresse`() {
-        lancer()
-        regle.onNodeWithText("Ajouter mon Nextcloud").performClick()
-        ecrireAdresse()
-        regle.onNodeWithText("Se connecter").performClick()
-        regle.onNodeWithText("Termine la connexion dans le navigateur").assertIsDisplayed()
-        regle.onNodeWithContentDescription("Retour").performClick()
-        regle.onNodeWithText("Compte Nextcloud").assertIsDisplayed()
-        regle.onNodeWithText("localhost:${faux.serveur.port}").assertIsDisplayed()
-        assertNull(coffre.empreinte(CoffreFort.CONNEXION))
-        // Un accord donné après coup n'enregistre rien.
-        accorderDansLeNavigateur()
-        assertNull(coffre.empreinte(CoffreFort.COMPTE))
-        regle.onNodeWithText("Se connecter").assertIsDisplayed()
-    }
-
-    @Test
-    fun `sans navigateur sur le telephone, l'app le dit et propose la connexion manuelle`() {
-        aUnNavigateur = false
-        lancer()
-        regle.onNodeWithText("Ajouter mon Nextcloud").performClick()
-        ecrireAdresse()
-        regle.onNodeWithText("Se connecter").performClick()
-        regle.onNodeWithText("Aucun navigateur trouvé").assertIsDisplayed()
-        regle.onNodeWithText("Rien n'a été enregistré.").assertIsDisplayed()
-        regle.onNodeWithText("Se connecter avec un mot de passe d'application").assertIsDisplayed()
-        assertNull(coffre.empreinte(CoffreFort.CONNEXION))
-    }
-
-    @Test
-    fun `un Nextcloud sans connexion par le navigateur le dit, et la connexion manuelle marche`() {
+    fun `un serveur qui n'est pas un Nextcloud est dit sous le champ, et rien n'est enregistre`() {
         faux.navigateur = false
         lancer()
         regle.onNodeWithText("Ajouter mon Nextcloud").performClick()
         ecrireAdresse()
         regle.onNodeWithText("Se connecter").performClick()
-        regle.onNodeWithText("Connexion par le navigateur impossible").assertIsDisplayed()
-        assertTrue(ouvertes.isEmpty())
-        regle.onNodeWithText("Se connecter avec un mot de passe d'application").performScrollTo().performClick()
-        regle.onNodeWithContentDescription("Identifiant").performTextInput(FauxNextcloud.IDENTIFIANT)
-        regle.onNodeWithContentDescription("Mot de passe d'application").performTextInput(FauxNextcloud.MOT_DE_PASSE)
-        regle.onNodeWithText("Enregistrer et tester").performScrollTo().performClick()
-        regle.onNodeWithText("Tes listes").assertIsDisplayed()
+        regle.onNodeWithText("Cette adresse ne répond pas comme un serveur Nextcloud", substring = true).assertIsDisplayed()
+        assertTrue(ouvertes().isEmpty())
+        assertNull(coffre.empreinte(CoffreFort.COMPTE))
     }
 
     @Test
     fun `une connexion commencee avant la fermeture de l'app reprend a l'ouverture`() {
-        coffre.ecrire(CoffreFort.CONNEXION, navigateur.commencer(faux.adresse).let { (it as io.github.auborddulit.magnumpa.nextcloud.Resultat.Reussi).valeur.versTexte() })
+        // L'app d'avant a demandé une page, puis Android l'a fermée.
+        Essais.compte(coffre, stock, faux).pilote.demarrer("localhost:${faux.serveur.port}")
         lancer()
-        regle.onNodeWithText("Termine la connexion dans le navigateur").assertIsDisplayed()
+        regle.onNodeWithText("Termine la connexion sur la page de ton serveur", substring = true).assertIsDisplayed()
         // Le navigateur n'est pas rouvert d'office.
-        assertTrue(ouvertes.isEmpty())
+        assertTrue(ouvertes().isEmpty())
         accorderDansLeNavigateur()
         regle.onNodeWithText("Tes listes").assertIsDisplayed()
     }
 
     @Test
-    fun `le compte connecte se teste et s'oublie depuis les reglages`() {
+    fun `l'acces retire du Nextcloud, l'accueil propose de se reconnecter, sans rien perdre`() {
+        desTaches()
+        coffre.ecrire(CoffreFort.COMPTE, faux.compte.versTexte())
+        coffre.ecrire(CoffreFort.LISTE, faux.paperasse.versTexte())
+        Tournee(coffre, stock, nextcloud).relire()
+        coffre.ecrire(CoffreFort.COMPTE, faux.compte.copy(motDePasse = "retiré").versTexte())
+        lancer()
+        regle.onNodeWithText("Ton serveur refuse la connexion").assertIsDisplayed()
+        regle.onNodeWithText("Devis toiture de l'atelier").assertExists()
+        regle.onNodeWithText("Se reconnecter").performClick()
+        // La connexion commence tout de suite, avec l'adresse du compte.
+        regle.onNodeWithText("Termine la connexion sur la page de ton serveur", substring = true).assertIsDisplayed()
+        assertEquals(1, ouvertes().size)
+        accorderDansLeNavigateur()
+        // Retour à l'accueil, avec la même liste.
+        regle.onNodeWithText("Ton serveur refuse la connexion").assertDoesNotExist()
+        regle.onNodeWithText("Devis toiture de l'atelier").assertExists()
+        assertEquals(faux.compte, Compte.depuisTexte(coffre.lire(CoffreFort.COMPTE)!!))
+        assertTrue(coffre.empreinte(CoffreFort.LISTE) != null)
+    }
+
+    @Test
+    fun `se deconnecter depuis les reglages efface le telephone et retire l'acces du Nextcloud`() {
         coffre.ecrire(CoffreFort.COMPTE, faux.compte.versTexte())
         coffre.ecrire(CoffreFort.LISTE, faux.paperasse.versTexte())
         lancer()
         regle.onNodeWithContentDescription("Réglages").performClick()
-        // Deux lignes « Compte » dans les réglages : celle du Nextcloud vient en premier.
-        regle.onAllNodesWithText("Compte")[0].performClick()
-        regle.onNodeWithText("Connecté").assertIsDisplayed()
-        regle.onNodeWithText("localhost:${faux.serveur.port}").assertIsDisplayed()
-        regle.onNodeWithText(FauxNextcloud.IDENTIFIANT).assertIsDisplayed()
-        // Plus aucun champ ici : le mot de passe d'application ne se retape pas.
-        regle.onNodeWithContentDescription("Mot de passe d'application").assertDoesNotExist()
-        regle.onNodeWithText("Tester la connexion").performClick()
-        regle.onNodeWithText("Connexion réussie").assertIsDisplayed()
-        // Tester n'ouvre aucune autre liste que celle qui est suivie (règle 3).
-        assertEquals(0, faux.recues("REPORT $LISTES/idees/"))
+        regle.onNodeWithText("localhost:${faux.serveur.port} · connecté en tant que ${FauxNextcloud.IDENTIFIANT}").assertIsDisplayed()
+        regle.onNodeWithText("Se déconnecter").performClick()
+        regle.onNodeWithText("Se déconnecter\u00A0?").assertIsDisplayed()
+        regle.onNodeWithText("Annuler").performClick()
+        assertTrue(coffre.empreinte(CoffreFort.COMPTE) != null)
 
-        // L'accès retiré côté Nextcloud : l'app le dit, et garde le compte tant que l'utilisateur ne l'oublie pas.
-        faux.autrement["/remote.php/dav/"] = MockResponse(code = 401)
-        regle.onNodeWithText("Tester la connexion").performClick()
-        regle.onNodeWithText("Connexion refusée").assertIsDisplayed()
-        regle.onNodeWithText("Nextcloud refuse l'accès enregistré", substring = true).assertIsDisplayed()
-        regle.onNodeWithText("Ton compte reste enregistré sur ton téléphone.").assertIsDisplayed()
-        // Le bandeau « Connexion réussie » du premier essai ne reste pas à contredire l'encadré.
-        regle.onNodeWithText("Connexion réussie").assertDoesNotExist()
-
-        regle.onNodeWithText("Oublier ce compte").performScrollTo().performClick()
-        regle.onNodeWithText("Oublier").performClick()
-        regle.onNodeWithText("Se connecter").assertIsDisplayed()
+        regle.onNodeWithText("Se déconnecter").performClick()
+        regle.onAllNodesWithText("Se déconnecter").onLast().performClick()
+        regle.waitForIdle()
         assertNull(coffre.empreinte(CoffreFort.COMPTE))
         assertNull(coffre.empreinte(CoffreFort.LISTE))
-        // Oublier n'a rien demandé au Nextcloud : l'app n'y supprime rien.
-        assertEquals(setOf("PROPFIND", "REPORT"), faux.methodes)
+        assertTrue(stock.taches().isEmpty())
+        regle.onNodeWithText("Se déconnecter").assertDoesNotExist()
+        // Seul l'accès de l'app est retiré : ni tâche, ni fichier.
+        assertEquals(listOf("DELETE $ACCES"), faux.recues.filter { it.startsWith("DELETE") })
+        regle.onNodeWithContentDescription("Retour").performClick()
+        regle.onNodeWithText("Aucun Nextcloud").assertIsDisplayed()
     }
 
     @Test
@@ -351,7 +297,7 @@ class ParcoursTest {
         coffre.ecrire(CoffreFort.LISTE, faux.paperasse.versTexte())
         lancer()
         regle.onNodeWithContentDescription("Réglages").performClick()
-        regle.onNodeWithText("localhost:${faux.serveur.port}").assertIsDisplayed()
+        regle.onNodeWithText("localhost:${faux.serveur.port}", substring = true).assertIsDisplayed()
         regle.onNodeWithText("Paperasse").assertIsDisplayed()
         regle.onNodeWithText("Liste de tâches").performClick()
         regle.onNodeWithText("Paperasse").assertIsSelected()

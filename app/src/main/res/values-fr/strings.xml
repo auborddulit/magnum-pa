@@ -50,38 +50,20 @@
     <string name="a_choisir">À choisir</string>
 
     <!-- Compte Nextcloud -->
-    <string name="compte_titre">Compte Nextcloud</string>
-    <string name="compte_adresse">Adresse de ton Nextcloud</string>
-    <string name="compte_adresse_exemple">cloud.exemple.fr</string>
-    <string name="compte_adresse_aide">L\'adresse que tu tapes pour ouvrir Nextcloud dans le navigateur</string>
-    <string name="compte_connecter">Se connecter</string>
-    <string name="compte_connecter_aide">Ton navigateur s\'ouvre sur ton Nextcloud. Ton mot de passe n\'entre jamais dans l\'app.</string>
-    <string name="compte_manuel_lien">Se connecter avec un mot de passe d\'application</string>
-    <string name="attente_ecran">Se connecter</string>
-    <string name="attente_titre">Termine la connexion dans le navigateur</string>
-    <string name="attente_texte">Connecte-toi sur la page Nextcloud qui s\'est ouverte, puis touche «\u00A0Autoriser l\'accès\u00A0». Cet écran se met à jour tout seul.</string>
-    <string name="attente_rouvrir">Rouvrir le navigateur</string>
-    <string name="manuel_titre">Connexion manuelle</string>
-    <string name="manuel_pour">Pour %1$s</string>
-    <string name="compte_connecte">Connecté</string>
     <string name="compte_ligne_adresse">Adresse</string>
     <string name="compte_tester_connexion">Tester la connexion</string>
     <string name="compte_test_reussi">Connexion réussie</string>
-    <string name="compte_garde">Ton compte reste enregistré sur ton téléphone.</string>
-    <string name="compte_retirer">Pour retirer l\'accès côté Nextcloud\u00A0: Paramètres, Sécurité, «\u00A0Appareils et sessions\u00A0», ligne «\u00A0Magnum P.A.\u00A0».</string>
     <string name="compte_identifiant">Identifiant</string>
-    <string name="compte_mot_de_passe">Mot de passe d\'application</string>
-    <string name="compte_mot_de_passe_aide">Crée-le dans Nextcloud\u00A0: Paramètres, Sécurité, «\u00A0Créer un nouveau mot de passe d\'application\u00A0». Ne mets pas le mot de passe de ton compte.</string>
     <string name="compte_afficher">Afficher</string>
     <string name="compte_masquer">Masquer</string>
     <string name="compte_tester">Enregistrer et tester</string>
     <string name="compte_en_cours">Connexion en cours…</string>
     <string name="compte_chiffre">Le mot de passe reste chiffré sur ton téléphone.</string>
+    <string name="connexion_phrase">Magnum P.A. lit une liste de tâches de ton serveur Nextcloud. Indique son adresse pour commencer.</string>
+    <string name="connexion_app_serveur">Tâches</string>
+    <string name="deconnexion_effet">La liste choisie et les tâches gardées sur ce téléphone seront effacées. Les liens de tes tâches restent. L\'accès de Magnum P.A. sera retiré de ton Nextcloud\u00A0; tes tâches et tes fichiers n\'y changent pas.</string>
     <string name="compte_reussite">Connexion réussie · compte enregistré</string>
     <string name="compte_rien_enregistre">Rien n\'a été enregistré.</string>
-    <string name="compte_oublier">Oublier ce compte</string>
-    <string name="compte_oublier_question">Oublier ce compte\u00A0?</string>
-    <string name="compte_oublier_effet">L\'adresse, l\'identifiant, le mot de passe d\'application, la liste choisie et les tâches gardées sur ce téléphone seront effacés. Les liens de tes tâches restent. Ton Nextcloud ne change pas.</string>
     <string name="compte_oublier_oui">Oublier</string>
     <string name="compte_oublier_non">Annuler</string>
 
@@ -116,23 +98,11 @@
 
     <!-- Ce qui s'est passé, et quoi faire -->
     <string name="pb_champ">Il manque quelque chose</string>
-    <string name="pb_adresse">Écris l\'adresse de ton Nextcloud, par exemple cloud.exemple.fr.</string>
-    <string name="pb_non_chiffree">Adresse non chiffrée</string>
-    <string name="pb_non_chiffree_texte">Cette adresse commence par http://. Je ne me connecte que par une liaison chiffrée\u00A0: écris-la avec https://, ou sans rien devant.</string>
-    <string name="pb_identifiant">Écris ton identifiant Nextcloud.</string>
-    <string name="pb_mot_de_passe">Écris un mot de passe d\'application.</string>
-    <string name="pb_mot_de_passe_retaper">Tu as changé l\'adresse ou l\'identifiant\u00A0: retape le mot de passe d\'application.</string>
     <string name="pb_enregistrement">Pas enregistré</string>
     <string name="pb_enregistrement_texte">La connexion marche, mais je n\'ai pas pu l\'enregistrer sur ton téléphone. Réessaie.</string>
     <string name="pb_refusee">Connexion refusée</string>
-    <string name="pb_refusee_texte">L\'identifiant ou le mot de passe d\'application est incorrect. Vérifie-les, puis réessaie.</string>
-    <string name="pb_refusee_connecte">Nextcloud refuse l\'accès enregistré. Touche «\u00A0Oublier ce compte\u00A0», puis reconnecte-toi.</string>
-    <string name="pb_navigateur">Connexion par le navigateur impossible</string>
-    <string name="pb_navigateur_texte">Ce Nextcloud ne la propose pas. Connecte-toi plutôt avec un mot de passe d\'application.</string>
+    <string name="pb_refusee_texte">Nextcloud refuse l\'accès enregistré. Reconnecte-toi depuis l\'accueil.</string>
     <string name="pb_sans_navigateur">Aucun navigateur trouvé</string>
-    <string name="pb_sans_navigateur_texte">Installe un navigateur, ou connecte-toi avec un mot de passe d\'application.</string>
-    <string name="pb_trop_tard">Délai dépassé</string>
-    <string name="pb_trop_tard_texte">Tu avais 20 minutes pour autoriser l\'accès dans le navigateur. Touche «\u00A0Se connecter\u00A0» pour recommencer.</string>
     <string name="pb_acces">Accès refusé</string>
     <string name="pb_acces_texte">Ton Nextcloud ne me laisse pas lire tes tâches. Vérifie que l\'application Tâches y est activée, puis réessaie.</string>
     <string name="pb_introuvable">Serveur introuvable</string>
