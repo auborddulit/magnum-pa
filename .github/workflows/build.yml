@@ -1,5 +1,6 @@
 # Fabrication de Magnum P.A. : la fabrication commune du kit graphisme (guide de style, § 13).
 # - Demande de fusion : essais + APK d'essai (artefact « apk-essai »), sans la vraie clé.
+#   C'est une autre app (« ….magnumpa.dev »), qui s'installe à côté de la vraie.
 # - Fusion dans main : APK signé, publié en vX.Y.N et sous « latest ».
 # Le nom de ce fichier ne change pas : le numéro de fabrication (N, et le versionCode) continue.
 name: Fabrication
@@ -26,16 +27,9 @@ jobs:
       nom: Magnum P.A.
       fichier: MagnumPA.apk
       java: "21"
-      # La vraie version est compilée aussi, pour qu'une erreur se voie avant la fusion.
-      essais: lintDebug testDebugUnitTest assembleRelease
-      # Sans clé, la vraie version n'est pas signée : l'APK d'essai est celui de debug.
-      tache-essai: assembleDebug
-      sortie-essai: app/build/outputs/apk/debug/app-debug.apk
-      signature: |
-        KEYSTORE_FILE=fichier
-        KEYSTORE_PASSWORD=mot-de-passe
-        KEY_ALIAS=alias
-        KEY_PASSWORD=mot-de-passe-cle
+      essais: lintDebug testDebugUnitTest
+      # Empreinte de la vraie clé (publique) : un APK signé autrement n'est jamais publié.
+      empreinte-certificat: 037e1776cf8ffec9c09a4085216108fa152331c418c275a9749813e4e6047228
     # Sans KEY_ALIAS, la fabrication prend la première clé du fichier ;
     # sans KEY_PASSWORD, le mot de passe du fichier.
     secrets:

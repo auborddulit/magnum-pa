@@ -5,6 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import io.github.auborddulit.kit.Kit
 import io.github.auborddulit.kit.LigneInterrupteur
+import io.github.auborddulit.kit.SectionLangue
 
 import io.github.auborddulit.magnumpa.nextcloud.Fichiers
 import io.github.auborddulit.kit.Aide
@@ -61,8 +62,6 @@ fun EcranReglages(
     onTheme: (ModeTheme) -> Unit,
     accent: Accent,
     onAccent: (Accent) -> Unit,
-    langue: String,
-    onLangue: (String) -> Unit,
     onAPropos: () -> Unit,
     onRetour: () -> Unit,
     /** La recherche de contacts sur le Web : coupée au départ. */
@@ -157,17 +156,7 @@ fun EcranReglages(
                     if (web.actif) Aide(pluralStringResource(R.plurals.web_compte, web.faites, web.faites, web.parJour), Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp))
                 }
                 SectionApparence(theme, onTheme, accent, onAccent)
-                TitreSection(stringResource(KitR.string.kit_section_langue))
-                Carte {
-                    Selecteur(
-                        listOf(
-                            "" to stringResource(KitR.string.kit_langue_systeme),
-                            "fr" to stringResource(R.string.langue_fr),
-                            "en" to stringResource(R.string.langue_en),
-                        ),
-                        langue, onLangue,
-                    )
-                }
+                SectionLangue()
                 TitreSection(stringResource(KitR.string.kit_section_l_appli))
                 Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
                     LigneReglage(stringResource(KitR.string.kit_a_propos), onClick = onAPropos)

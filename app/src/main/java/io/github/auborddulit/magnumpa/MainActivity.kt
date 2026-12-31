@@ -11,16 +11,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.compose.rememberLauncherForActivityResult
-import android.os.Build
-import android.Manifest
 import android.content.Intent
 import android.os.Bundle
 import android.content.pm.PackageManager
 import android.net.Uri
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarResult
 import androidx.core.content.IntentCompat
 import io.github.auborddulit.magnumpa.liens.Lien
 import io.github.auborddulit.magnumpa.liens.Regles
@@ -50,6 +44,10 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.auborddulit.kit.KitTheme
 import kotlinx.coroutines.launch
+import io.github.auborddulit.kit.EcranQuoiDeNeuf
+import io.github.auborddulit.kit.LangueAppli
+import io.github.auborddulit.kit.montrer
+import io.github.auborddulit.kit.rememberDemandeNotifications
 
 class MainActivity : ComponentActivity() {
     private val compte: CompteViewModel by viewModels()
@@ -58,7 +56,10 @@ class MainActivity : ComponentActivity() {
     private var partage by mutableStateOf<Uri?>(null)
     private var source by mutableStateOf<String?>(null)
 
-    override fun attachBaseContext(base: Context) = super.attachBaseContext(Langue.habiller(base))
+    override fun attachBaseContext(base: Context) {
+        Preferences(base).confierLaLangue(base)
+        super.attachBaseContext(LangueAppli.habiller(base))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -96,7 +97,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Ecran { ACCUEIL, REGLAGES, COMPTE, LISTE, BOITE, TACHE, CONVERSATION, A_PROPOS, ACCORD, CLE, CONSIGNES, BROUILLON, DEVIS, ACCORD_WEB, RECHERCHE }
+private enum class Ecran { ACCUEIL, REGLAGES, COMPTE, LISTE, BOITE, TACHE, CONVERSATION, A_PROPOS, QUOI_DE_NEUF, ACCORD, CLE, CONSIGNES, BROUILLON, DEVIS, ACCORD_WEB, RECHERCHE }
 
 @Composable
 internal fun AppMagnumPA(
@@ -129,7 +130,6 @@ internal fun AppMagnumPA(
 
     var theme by remember { mutableStateOf(preferences.theme) }
     var accent by remember { mutableStateOf(preferences.accent) }
-    var langue by remember { mutableStateOf(Langue.actuelle(contexte)) }
     // Les écrans ouverts, du premier au dernier : le retour enlève le dernier.
     // Une connexion par le navigateur attendait quand l'app a été fermée : on rouvre sur elle.
     var pile by rememberSaveable { mutableStateOf(listOf(Ecran.ACCUEIL) + if (compte.seConnecte) listOf(Ecran.COMPTE) else emptyList()) }
@@ -171,11 +171,8 @@ internal fun AppMagnumPA(
     val portee = rememberCoroutineScope()
     fun dire(texte: String, action: String? = null, surAction: () -> Unit = {}) {
         portee.launch {
-            bandeau.currentSnackbarData?.dismiss()
             // Un bandeau qui se défait (« Annuler ») ou qui explique une panne reste plus longtemps.
-            val long = action != null || texte.length > 60
-            val suite = bandeau.showSnackbar(texte, actionLabel = action, duration = if (long) SnackbarDuration.Long else SnackbarDuration.Short)
-            if (suite == SnackbarResult.ActionPerformed) surAction()
+            if (bandeau.montrer(texte, action, long = action != null || texte.length > 60)) surAction()
         }
     }
     LaunchedEffect(compte.reussite) {
@@ -232,21 +229,12 @@ internal fun AppMagnumPA(
         dire(textes.getString(if (rate) R.string.pb_stockage_texte else R.string.consignes_enregistrees))
     }
     fun noterPrevenir(oui: Boolean) { prevenir = oui; preferences.prevenir = oui }
-    val autorisation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { accordee ->
-        noterPrevenir(accordee && rappel.permis())
-        if (!prevenir) dire(textes.getString(R.string.notifs_bloquees))
+    // Android demande son accord la première fois ; s'il a été refusé pour de bon, le kit ouvre les réglages du téléphone.
+    val demanderAPrevenir = rememberDemandeNotifications { oui ->
+        noterPrevenir(oui)
+        if (!oui) dire(textes.getString(R.string.notifs_bloquees))
     }
-    /** « Me prévenir » : Android demande son accord à l'utilisateur la première fois. */
-    fun vouloirPrevenir(oui: Boolean) {
-        when {
-            !oui -> noterPrevenir(false)
-            rappel.permis() -> noterPrevenir(true)
-            Build.VERSION.SDK_INT >= 33 && contexte.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED ->
-                autorisation.launch(Manifest.permission.POST_NOTIFICATIONS)
-            // Les notifications sont coupées dans les réglages du téléphone : l'app ne peut pas les rouvrir.
-            else -> dire(textes.getString(R.string.notifs_bloquees))
-        }
-    }
+    fun vouloirPrevenir(oui: Boolean) { if (oui) demanderAPrevenir() else noterPrevenir(false) }
     // Ce que le modèle des tâches a à dire, une fois : un geste fait, avec « Annuler », ou ce qui l'a empêché.
     LaunchedEffect(taches.annonce) {
         val annonce = taches.annonce ?: return@LaunchedEffect
@@ -360,7 +348,6 @@ internal fun AppMagnumPA(
                 onCompte = ::versCompte, onListe = { aller(Ecran.LISTE) }, onBoite = ::versBoite,
                 theme = theme, onTheme = { theme = it; preferences.theme = it },
                 accent = accent, onAccent = { accent = it; preferences.accent = it },
-                langue = langue, onLangue = { code -> langue = code; activite?.let { Langue.choisir(it, code) } },
                 onAPropos = { aller(Ecran.A_PROPOS) }, onRetour = ::retour,
                 web = ReglagesWeb(
                     rechercheWeb, recherchesParJour, requetesParRecherche, taches.recherches,
@@ -448,7 +435,8 @@ internal fun AppMagnumPA(
                     onEcarter = { ouverte?.let { taches.ecarter(it, montree) }; retour() },
                 )
             }
-            Ecran.A_PROPOS -> EcranAPropos(compte.serveur, boite.adresse, onRetour = ::retour, cle = ia.enregistree, web = rechercheWeb)
+            Ecran.QUOI_DE_NEUF -> Fond { EcranQuoiDeNeuf(onRetour = ::retour) }
+            Ecran.A_PROPOS -> EcranAProposMagnum(compte.serveur, boite.adresse, onRetour = ::retour, onQuoiDeNeuf = { aller(Ecran.QUOI_DE_NEUF) }, cle = ia.enregistree, web = rechercheWeb)
         }
 
         // Après le premier point : je repasserai tout seul, et je peux prévenir. Proposé une seule fois.

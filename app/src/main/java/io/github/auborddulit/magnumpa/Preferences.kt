@@ -4,6 +4,9 @@ import android.content.Context
 import java.time.DayOfWeek
 import io.github.auborddulit.kit.Accent
 import io.github.auborddulit.kit.ModeTheme
+import io.github.auborddulit.kit.LangueAppli
+import io.github.auborddulit.kit.Langue
+import android.os.Build
 
 /** Les modèles de Claude proposés. Le premier est celui du cahier des charges. */
 enum class Modele(val id: String) {
@@ -138,10 +141,15 @@ class Preferences(contexte: Context) {
         if (faites > 0) fichier.edit().putString("recherches", "$jour|${faites - 1}").commit()
     }
 
-    /** Avant Android 13 seulement (voir Langue) : « », « fr » ou « en ». */
-    var langue: String
-        get() = fichier.getString("langue", null).orEmpty()
-        set(valeur) { fichier.edit().putString("langue", valeur).commit() }
+    /**
+     * Avant Android 13, l'app gardait elle-même la langue choisie : elle est confiée au kit, une seule fois.
+     * Depuis Android 13, c'est le téléphone qui la garde.
+     */
+    fun confierLaLangue(contexte: Context) {
+        val ancienne = fichier.getString("langue", null) ?: return
+        if (Build.VERSION.SDK_INT < 33) LangueAppli.garder(contexte, Langue.depuisCle(ancienne))
+        fichier.edit().remove("langue").apply()
+    }
 
     companion object {
         const val HEURE = 12

@@ -6,8 +6,6 @@
     <string name="nom_debut" translatable="false">"Magnum "</string>
     <string name="nom_fin" translatable="false">P.A.</string>
     <string name="pied_de_version" translatable="false">Magnum P.A. %1$s · GPL-3.0</string>
-    <string name="langue_fr" translatable="false">Français</string>
-    <string name="langue_en" translatable="false">English</string>
 
     <!-- Home -->
     <string name="accueil_vide_titre">No Nextcloud yet</string>
@@ -95,11 +93,10 @@
 
     <!-- About -->
     <string name="a_propos_signature">On the case of your paperwork.</string>
-    <string name="a_propos_version">%1$s · What\'s new</string>
     <string name="a_propos_nextcloud">Your Nextcloud</string>
     <string name="a_propos_nextcloud_avec">%1$s · to read your task list, and to file the PDFs and photos you add in the Assistant-IA/ folder, over an encrypted link. Nothing else in it is changed.</string>
     <string name="a_propos_nextcloud_sans">The one you add in the settings · to read your task list, and to file the PDFs and photos you add in the Assistant-IA/ folder, over an encrypted link. Nothing else in it is changed.</string>
-    <string name="a_propos_rien_ailleurs">Nothing is sent anywhere else.</string>
+    <string name="a_propos_non_officielle_titre">Unofficial app</string>
     <string name="a_propos_non_officielle">A personal, unofficial app, with no link to the TV series its name plays on.</string>
 
     <!-- What went wrong, and what to do -->
@@ -175,7 +172,6 @@
 
     <!-- Dates des mails et des fichiers -->
     <string name="jour_aujourdhui">today</string>
-    <string name="jour_hier">yesterday</string>
     <string name="dernier_jour">latest on %1$s</string>
     <string name="dernier_date">latest on %1$s</string>
 
