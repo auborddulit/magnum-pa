@@ -26,9 +26,12 @@ class ConnexionImapTest {
         val f = demarrer()
         f.envoye("contact@couverture.example", "Demande de devis")
         f.dossier("Archives")
-        assertEquals(Releve.Reussi(Dossiers("Sent", listOf("Sent", "Archives"))), f.connexion().tester(f.compte()).let { r ->
-            (r as Releve.Reussi).copy(valeur = r.valeur.copy(autres = r.valeur.autres.filter { it == "Sent" || it == "Archives" }))
-        })
+        val dossiers = (f.connexion().tester(f.compte()) as Releve.Reussi).valeur
+        assertEquals(Dossiers("Sent", listOf("Sent", "Archives")), dossiers.copy(autres = dossiers.autres.filter { it == "Sent" || it == "Archives" }, vue = null))
+        // L'essai cherche aussi pour de bon, partout où la recherche ira : une connexion seule ne prouve rien.
+        val vue = dossiers.vue!!
+        assertEquals(1, vue.mails)
+        assertEquals(listOf("INBOX", "Sent", "Archives"), vue.dossiers)
     }
 
     @Test fun `le dossier des envoyés choisi à la main passe avant celui trouvé tout seul`() {

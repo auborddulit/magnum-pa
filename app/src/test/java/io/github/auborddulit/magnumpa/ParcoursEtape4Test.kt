@@ -166,12 +166,12 @@ class ParcoursEtape4Test {
         lancer()
         regle.onNodeWithContentDescription("Faire le point").performClick()
         regle.onNodeWithText("Lire").performClick()
-        regle.onNodeWithText("Je n'envoie rien. Tu le retrouves dans les brouillons de ta boîte : tu relis, et tu envoies toi-même.".let(::fr)).assertExists()
+        regle.onNodeWithText("Rien n'est envoyé. Tu l'envoies depuis ton app de mail.").assertExists()
         regle.onNodeWithText("Copier le texte").assertExists()
         regle.onNodeWithText("Déposer dans Brouillons").performScrollTo().performClick()
 
         regle.onNodeWithText(fr("Déposé dans « Drafts » · ${FauxServeurMail.ADRESSE}")).assertIsDisplayed()
-        regle.onNodeWithText("Déposé aujourd'hui à", substring = true).assertExists()
+        regle.onNodeWithText("Aujourd'hui à", substring = true).assertExists()
         regle.onNodeWithText("Ouvre ton app de mail pour le relire et l'envoyer.", substring = true).assertExists()
         regle.onNodeWithText("Si tu le retouches, j'en dépose un nouveau. L'ancien reste dans ta boîte : je ne supprime rien.".let(::fr)).assertExists()
         // Déjà déposé : pas de second bouton pour le même texte.
@@ -206,7 +206,7 @@ class ParcoursEtape4Test {
         boite.coupure = null
         regle.onNodeWithText("Réessayer").performScrollTo().performClick()
         regle.onNodeWithText("Brouillon pas déposé").assertDoesNotExist()
-        regle.onNodeWithText("Déposé aujourd'hui à", substring = true).assertExists()
+        regle.onNodeWithText("Aujourd'hui à", substring = true).assertExists()
         assertEquals(1, boite.combien("Drafts"))
     }
 
@@ -216,8 +216,10 @@ class ParcoursEtape4Test {
     fun `après le premier point, je dis quand je repasse et je propose de prévenir, une seule fois`() {
         brancher()
         preferences.prevenirPropose = false
+        preferences.annonceFaite = false
         lancer()
         regle.onNodeWithContentDescription("Faire le point").performClick()
+        regle.onNodeWithText("Continuer").performClick()
         regle.onNodeWithText("Je repasse le lundi vers ${h(12)}").assertIsDisplayed()
         regle.onNodeWithText("Je referai le point des tâches qui ont bougé, sans que tu ouvres l'app.").assertIsDisplayed()
         regle.onNodeWithText("jamais un nom, jamais un objet de mail", substring = true).assertIsDisplayed()
@@ -240,8 +242,10 @@ class ParcoursEtape4Test {
         shadowOf(Essais.app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         brancher()
         preferences.prevenirPropose = false
+        preferences.annonceFaite = false
         lancer()
         regle.onNodeWithContentDescription("Faire le point").performClick()
+        regle.onNodeWithText("Continuer").performClick()
         regle.onNodeWithText("Me prévenir").performClick()
         assertTrue(preferences.prevenirPropose)
         assertTrue(preferences.prevenir)
@@ -298,16 +302,16 @@ class ParcoursEtape4Test {
         claude.file += FauxClaude.message(FauxClaude.point("Rien de neuf. J'attends la réponse du couvreur."))
         lancer()
         regle.onNodeWithContentDescription("Faire le point").performClick()
-        regle.onNodeWithText("Rien ne t'attend.").assertIsDisplayed()
+        regle.onNodeWithText("Rien à faire pour toi").assertIsDisplayed()
         regle.onNode(hasText("Prochain passage", substring = true) and hasText("vers ${h(12)}.", substring = true)).assertIsDisplayed()
     }
 
     @Test
     fun `pendant un passage automatique, « Faire le point » patiente, puis l'accueil montre ce qu'il a trouvé`() {
         brancher()
-        lancer()
-        // Android a lancé un passage, app ouverte.
+        // Android a lancé un passage, et l'app s'ouvre pendant ce temps.
         assertTrue(verrou.prendre())
+        lancer()
         regle.onNodeWithContentDescription("Faire le point").performClick()
         regle.onNodeWithText("Je suis déjà en train de faire le point. Reviens dans un instant.").assertIsDisplayed()
         assertEquals(0, claude.demandes.size)
@@ -346,9 +350,11 @@ class ParcoursEtape4Test {
         brancher()
         claude.file.clear()
         suivis.changer(stock.taches().single().cle) { it.copy(liens = it.liens + Lien.Mot("toiture")) }
+        // Le premier envoi n'est pas encore accepté : l'ouverture ne fait partir aucun point.
+        preferences.annonceFaite = false
         lancer()
-        regle.onNodeWithText("Toutes", substring = true).performClick()
         regle.onNodeWithText("Devis toiture de l'atelier").performClick()
+        regle.onNodeWithText("Liens").performScrollTo().performClick()
     }
 
     @Test
@@ -465,6 +471,7 @@ class ParcoursEtape4Test {
     @Test
     fun `dans les réglages, la recherche sur le Web est coupée au départ, et l'allumer demande l'accord`() {
         brancher()
+        preferences.annonceFaite = false
         lancer()
         regle.onNodeWithContentDescription("Réglages").performClick()
         regle.onNodeWithText("Recherche sur le Web").performScrollTo().assertIsDisplayed()
@@ -511,5 +518,67 @@ class ParcoursEtape4Test {
         regle.onNodeWithContentDescription("Retour").performClick()
         regle.onNodeWithContentDescription("Réglages").performClick()
         regle.onNodeWithText("Recherche sur le Web").assertDoesNotExist()
+    }
+
+    @Test
+    fun `corriger l'assistant depuis une tâche, puis retirer la remarque`() {
+        brancher()
+        lancer()
+        regle.onNodeWithText("Devis toiture de l'atelier").performClick()
+        regle.onNodeWithText("C'est à toi").assertIsDisplayed()
+        regle.onNodeWithText(fr("Un mail est prêt : relis-le, puis dépose-le.")).assertIsDisplayed()
+        // La barre est là sans rien chercher. Un début de phrase se touche, la suite s'écrit, et rien ne part avant l'envoi.
+        regle.onNodeWithContentDescription("Corrige-moi ou précise…").assertIsDisplayed().performClick()
+        regle.onNodeWithText("Je refais le point dès que tu envoies.").assertIsDisplayed()
+        regle.onNodeWithText("Attends").performClick()
+        regle.onNodeWithContentDescription("Corrige-moi ou précise…").performTextInput("Un autre devis arrive.")
+        assertEquals(1, claude.demandes.size)
+        claude.file += FauxClaude.message(FauxClaude.point("J'attends le second devis.", attente = "Devis de Toits du Sud", etapes = listOf(FauxClaude.etape("Recevoir les devis", "1 reçu", "en_cours"), FauxClaude.etape("Choisir une offre"))))
+        regle.onNodeWithContentDescription("Envoyer la remarque").performClick()
+        assertEquals(2, claude.demandes.size)
+        assertTrue("Attends. Un autre devis arrive." in claude.donnees())
+        // L'état change tout de suite, les étapes suivent, et la remarque reste, avec de quoi la retirer.
+        regle.onNodeWithText("On attend une réponse").assertIsDisplayed()
+        regle.onNodeWithText("Devis de Toits du Sud. Tu n'as rien à faire.").assertIsDisplayed()
+        regle.onNodeWithText("Tes remarques · 1").assertExists()
+        regle.onNodeWithText("Recevoir les devis").assertExists()
+        regle.onNodeWithText("Retirer").performScrollTo().performClick()
+        regle.onNodeWithText("Remarque retirée").assertIsDisplayed()
+        regle.onNodeWithText("Tes remarques · 1").assertDoesNotExist()
+        // Elle avait compté : le point se refait sans elle.
+        assertEquals(3, claude.demandes.size)
+        assertFalse("Un autre devis arrive." in claude.donnees())
+        // Retour à l'accueil : la tâche est rangée, et rien ne m'attend.
+        assertEquals(0, boite.combien("Drafts"))
+    }
+
+    @Test
+    fun `joindre un fichier de la tâche à un mail qui dit « ci-joint », puis le déposer avec`() {
+        brancher()
+        claude.file.clear()
+        claude.file += FauxClaude.message(FauxClaude.point(brouillons = listOf(FauxClaude.brouillon("m2", "contact@couverture.example", "Re: Demande de devis toiture", "Bonjour,\n\nVoici ci-joint le devis signé.\n\nCordialement,"))))
+        nuage.deposer("Assistant-IA/Devis toiture de l'atelier/Devis signé.pdf", FauxServeurMail.pdf(2500))
+        coffre.ecrire(CoffreFort.BROUILLONS, Envoyes(choisi = "Drafts").versTexte())
+        lancer()
+        // L'accueil prévient, et ne propose pas de déposer d'un geste un mail incomplet.
+        regle.onNodeWithText(fr("Le mail dit « ci-joint », mais rien n'est joint.")).assertIsDisplayed()
+        regle.onNodeWithText("Déposer").assertDoesNotExist()
+        regle.onNodeWithText("Lire").performClick()
+        regle.onNodeWithText("Rien n'est joint pour l'instant").assertExists()
+        regle.onNodeWithText("Joindre un fichier").performScrollTo().performClick()
+        regle.onNodeWithText("Joindre à ce mail").assertExists()
+        regle.onNodeWithText("Un fichier du téléphone est aussi rangé dans la tâche", substring = true).assertExists()
+        // Rien n'est coché d'avance.
+        regle.onNodeWithText("Ne rien joindre").assertExists()
+        regle.onNodeWithText("Devis signé.pdf").performScrollTo().performClick()
+        regle.onNodeWithText("Joindre 1 fichier").performScrollTo().performClick()
+        regle.onNodeWithText("Pièces jointes · 1").assertExists()
+        regle.onNodeWithText("Rien n'est joint pour l'instant").assertDoesNotExist()
+        regle.onNodeWithText("Déposer avec 1 pièce jointe").performScrollTo().performClick()
+        regle.onNodeWithText("Déposé avec 1 pièce jointe").assertExists()
+        val parties = boite.contenu("Drafts").single().first.content as jakarta.mail.Multipart
+        assertEquals(2, parties.count)
+        assertEquals(FauxServeurMail.pdf(2500).toList(), parties.getBodyPart(1).inputStream.readBytes().toList())
+        assertEquals(emptySet<String>(), ecritures())
     }
 }

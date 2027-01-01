@@ -114,12 +114,16 @@ class FauxClaude : AutoCloseable {
         }
 
         /** Le JSON d'un point, tel que l'IA doit le rendre. */
+        fun etape(titre: String, detail: String = "", stade: String = "a_venir"): JSONObject = JSONObject().put("titre", titre).put("detail", detail).put("stade", stade)
+
         fun point(
             point: String = "Deux devis reçus. Il te reste à choisir.", prochaine: String = "Choisir une offre.", terminee: Boolean = false,
             questions: List<JSONObject> = emptyList(), brouillons: List<JSONObject> = emptyList(), devis: List<JSONObject> = emptyList(), comparaison: String = "",
+            etapes: List<JSONObject> = emptyList(), attente: String = "", aFaire: String = "",
         ): String = JSONObject()
             .put("point", point).put("prochaine_action", prochaine).put("semble_terminee", terminee)
             .put("questions", JSONArray(questions)).put("brouillons", JSONArray(brouillons)).put("devis", JSONArray(devis)).put("comparaison", comparaison)
+            .put("etapes", JSONArray(etapes)).put("attente", attente).put("a_faire", aFaire)
             .toString()
     }
 }

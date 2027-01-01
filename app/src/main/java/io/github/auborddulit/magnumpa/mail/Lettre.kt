@@ -1,10 +1,15 @@
 package io.github.auborddulit.magnumpa.mail
 
+import jakarta.activation.DataHandler
 import jakarta.mail.Flags
 import jakarta.mail.Message
+import jakarta.mail.Part
 import jakarta.mail.Session
 import jakarta.mail.internet.InternetAddress
+import jakarta.mail.internet.MimeBodyPart
 import jakarta.mail.internet.MimeMessage
+import jakarta.mail.internet.MimeMultipart
+import jakarta.mail.util.ByteArrayDataSource
 import java.util.Date
 import java.util.UUID
 
@@ -17,6 +22,9 @@ sealed interface Depose {
 /** Un dossier de la boîte parmi lesquels choisir, avec son nombre de messages s'il a pu être lu : ça aide à le reconnaître. */
 data class DossierVu(val nom: String, val messages: Int? = null)
 
+/** Un fichier à joindre à un brouillon, avec son contenu. */
+class Attache(val nom: String, val type: String, val octets: ByteArray)
+
 /**
  * Un brouillon prêt à être déposé dans la boîte. Ce n'est jamais un envoi : l'app n'a aucun code
  * d'envoi de mail (règle 1). [reponseA] et [references] le rattachent à sa conversation.
@@ -24,6 +32,7 @@ data class DossierVu(val nom: String, val messages: Int? = null)
 class Lettre(
     private val de: String, private val a: String, private val objet: String, private val texte: String,
     private val reponseA: String = "", private val references: List<String> = emptyList(), private val quand: Long = System.currentTimeMillis(),
+    private val attaches: List<Attache> = emptyList(),
 ) {
     override fun toString() = "Lettre(…)"
 
@@ -43,7 +52,10 @@ class Lettre(
             message.setHeader("In-Reply-To", cite)
             message.setHeader("References", (identifiants(references) + cite).distinct().takeLast(REFERENCES_MAX).joinToString(" "))
         }
-        message.setText(texte.replace("\r\n", "\n").replace("\r", "\n").replace("\n", "\r\n"), "UTF-8")
+        val corps = texte.replace("\r\n", "\n").replace("\r", "\n").replace("\n", "\r\n")
+        if (attaches.isEmpty()) message.setText(corps, "UTF-8") else message.setContent(
+            MimeMultipart(MimeBodyPart().apply { setText(corps, "UTF-8") }).apply { attaches.forEach { addBodyPart(partie(it)) } },
+        )
         message.setFlags(Flags(Flags.Flag.DRAFT).apply { add(Flags.Flag.SEEN) }, true)
         message.saveChanges()
         return message
@@ -52,6 +64,16 @@ class Lettre(
     companion object {
         private const val REFERENCES_MAX = 20
         private val IDENTIFIANT = Regex("<[^<>\\s]{1,250}>")
+
+        /** Une pièce jointe. Son nom et son genre viennent d'un fichier : ils ne peuvent glisser aucune ligne d'en-tête. */
+        private fun partie(attache: Attache) = MimeBodyPart().apply {
+            val type = attache.type.takeIf { GENRE.matches(it) } ?: "application/octet-stream"
+            dataHandler = DataHandler(ByteArrayDataSource(attache.octets, type))
+            fileName = uneLigne(attache.nom).replace(Regex("[/\\\\]"), "-").ifEmpty { "document" }
+            disposition = Part.ATTACHMENT
+        }
+
+        private val GENRE = Regex("[a-z]+/[a-z0-9.+-]+")
 
         private fun uneLigne(texte: String) = texte.replace(Regex("[\\r\\n\\t]+"), " ").trim().take(250)
 

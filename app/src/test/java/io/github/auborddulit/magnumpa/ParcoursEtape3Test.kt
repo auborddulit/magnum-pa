@@ -1,6 +1,7 @@
 package io.github.auborddulit.magnumpa
 
 import android.content.ClipboardManager
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import io.github.auborddulit.magnumpa.coffre.CoffreFort
@@ -129,13 +131,14 @@ class ParcoursEtape3Test {
         regle.onNodeWithContentDescription("Clé API").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("•".repeat(32))))
         regle.onNodeWithContentDescription("Clé API").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
 
-        // La bonne clé : testée, enregistrée, et retour à l'accueil, qui se range en « À toi » et « Toutes ».
+        // La bonne clé : testée, enregistrée, et retour à l'accueil, qui dit où on en est et range les tâches par état.
         regle.onNodeWithContentDescription("Clé API").performTextReplacement(FauxClaude.CLE)
         regle.onNodeWithText("Enregistrer et tester").performScrollTo().performClick()
         regle.onNodeWithText("Clé enregistrée · elle marche").assertIsDisplayed()
         assertEquals(FauxClaude.CLE, coffre.lire(CoffreFort.CLE_IA))
         regle.onNodeWithText("À toi · 1").assertIsDisplayed()
-        regle.onNodeWithText("Toutes · 2").assertIsDisplayed()
+        regle.onNodeWithText("1 chose à faire").assertIsDisplayed()
+        regle.onNodeWithText("Pas à jour · 1").assertExists()
         regle.onNodeWithText("Demande-moi mon avis").assertDoesNotExist()
         // Seul le test de la clé est parti : aucune tâche, aucun mail.
         assertEquals(listOf("GET /v1/models", "GET /v1/models"), claude.chemins)
@@ -179,11 +182,11 @@ class ParcoursEtape3Test {
         // Le brouillon arrive à son tour : « Lire » l'ouvre, et son texte se copie.
         regle.onNodeWithText("Réponse prête").assertIsDisplayed()
         regle.onNodeWithText("Lire").performClick()
-        regle.onNodeWithText("contact@couverture.example").assertIsDisplayed()
-        regle.onNodeWithText("Re: Demande de devis toiture").assertIsDisplayed()
+        regle.onNodeWithText(fr("À : contact@couverture.example")).assertIsDisplayed()
+        regle.onNodeWithText(fr("Objet : Re: Demande de devis toiture")).assertIsDisplayed()
         regle.onNodeWithText("J'accepte votre devis.", substring = true).assertExists()
         regle.onNodeWithText("Il reste 1 repère [À COMPLÉTER] à remplir avant d'envoyer.").assertExists()
-        regle.onNodeWithText("Je n'envoie rien", substring = true).assertExists()
+        regle.onNodeWithText("Rien n'est envoyé. Tu l'envoies depuis ton app de mail.").assertExists()
         regle.onNodeWithText("Copier le texte").performScrollTo().performClick()
         regle.onNodeWithText("Texte copié · colle-le dans ton app de mail").assertIsDisplayed()
         val presse = Essais.app.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()
@@ -204,6 +207,7 @@ class ParcoursEtape3Test {
         lancer()
         regle.onNodeWithContentDescription("Faire le point").performClick()
         regle.onNodeWithText("Lire").performClick()
+        regle.onNodeWithContentDescription("Dis-moi quoi changer…").performClick()
         regle.onNodeWithText("Une retouche compte comme un appel à Claude.").assertExists()
 
         claude.file += FauxClaude.message("""{"objet":"Re: Demande de devis toiture","texte":"Bonjour,\n\nJe vous demande de revoir votre prix.\n\nCordialement,"}""")
@@ -214,7 +218,7 @@ class ParcoursEtape3Test {
         assertFalse("Voici le devis." in claude.donnees())
         assertFalse("Budget" in claude.donnees())
         // Le destinataire ne change pas : il a déjà été revérifié.
-        regle.onNodeWithText("contact@couverture.example").assertExists()
+        regle.onNodeWithText(fr("À : contact@couverture.example")).assertExists()
 
         regle.onNodeWithText("Annuler").performClick()
         regle.onNodeWithText("Pourriez-vous revoir votre prix ?", substring = true).assertExists()
@@ -248,11 +252,14 @@ class ParcoursEtape3Test {
         )
         lancer()
         regle.onNodeWithContentDescription("Faire le point").performClick()
-        regle.onNodeWithText("Toutes · 2").performClick()
-        regle.onNodeWithText("Dernier passage", substring = true).assertExists()
-        regle.onNodeWithText("Devis lus").assertExists()
-        regle.onNodeWithText("1 question").assertExists()
+        regle.onNodeWithText("2 choses à faire").assertIsDisplayed()
+        regle.onNodeWithText("J'ai fini", substring = true).assertExists()
         regle.onNodeWithText("Devis toiture de l'atelier").performClick()
+
+        // Tout en haut : c'est à moi de jouer, et la question est là.
+        regle.onNodeWithText("C'est à toi").assertIsDisplayed()
+        regle.onNodeWithText("Il manque ton choix pour continuer.").assertIsDisplayed()
+        regle.onNodeWithText("Tu retiens quelle offre ?").assertExists()
 
         // « Point du … » est le titre de la section, et aussi une ligne de mon bloc, plus bas.
         regle.onNode(hasText("Point du", substring = true) and isHeading()).assertExists()
@@ -263,12 +270,15 @@ class ParcoursEtape3Test {
         regle.onNodeWithText("Durand est 730 € plus cher, avec la dépose comprise.").assertExists()
         regle.onNodeWithText("Montants relevés par l'IA, à vérifier sur le PDF.").assertExists()
         // Mode test : le bloc de la note est montré, pas écrit.
+        // Le bandeau du point recouvre encore le bas de l'écran : le geste est fait sur la ligne elle-même.
+        regle.onNodeWithText("Ta note et la mienne").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         regle.onNodeWithText("Note de la tâche").assertExists()
         regle.onNodeWithText(fr("Mode test : voici ce que j'écrirais à la fin de la note, sans toucher à ton texte.")).assertExists()
         regle.onNodeWithText("--- Magnum P.A. ---", substring = true).assertExists()
         assertEquals(emptyList<String>(), nuage.fichesEcrites)
 
         // Un devis lu, en entier.
+        regle.onNodeWithContentDescription("Retour").performClick()
         regle.onNodeWithText("Martin Couverture").performScrollTo().performClick()
         regle.onNodeWithText("Total TTC").assertExists()
         regle.onNodeWithText("8 420 € TTC").assertExists()

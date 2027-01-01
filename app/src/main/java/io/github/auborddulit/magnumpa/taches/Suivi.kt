@@ -18,6 +18,15 @@ import org.json.JSONObject
 /** Un mot du titre d'une tâche, et le nombre de mails de la boîte qui en parlent. */
 data class MotCompte(val mot: String, val mails: Int)
 
+/** Ce que l'utilisateur a dit pour corriger ou préciser une tâche. Elle vaut jusqu'à ce qu'il la retire. */
+data class Remarque(
+    val id: String, val texte: String, val quand: Long,
+    /** Vrai une fois que le dernier point en tient compte. */
+    val prise: Boolean = false,
+) {
+    override fun toString() = "Remarque(…)"
+}
+
 /**
  * Ce que l'app sait d'une tâche, en plus de la tâche elle-même : ses liens, choisis par
  * l'utilisateur, et ce que le dernier passage a trouvé avec eux. Tout reste sur le téléphone.
@@ -55,6 +64,10 @@ data class Suivi(
     val touche: Boolean = false,
     /** La dernière recherche sur le Web faite pour cette tâche, à la demande de l'utilisateur. */
     val recherche: Trouvaille? = null,
+    /** Les remarques de l'utilisateur sur cette tâche, de la plus ancienne à la plus récente. */
+    val remarques: List<Remarque> = emptyList(),
+    /** L'empreinte du dernier point raté, et quand : à l'ouverture de l'app, le même n'est pas redemandé aussitôt. */
+    val echec: String = "", val echecLe: Long = 0,
 ) {
     /** Jamais le contenu d'un suivi dans un message technique ou un journal. */
     override fun toString() = "Suivi(…)"
@@ -71,6 +84,9 @@ data class Suivi(
     /** Vrai si des mails ramenés par des mots seuls attendent d'être vus avant de partir vers l'IA. */
     val aConfirmer: Boolean get() = !liens.vide && !prete
 
+    /** Vrai si l'utilisateur a fait une remarque dont le dernier point ne tient pas encore compte. */
+    val aReprendre: Boolean get() = remarques.any { !it.prise }
+
     /** Vrai tant qu'aucun lien n'est posé : la tâche est « à relier ». */
     val aRelier: Boolean get() = liens.vide
 
@@ -86,6 +102,8 @@ data class Suivi(
         .put("cherche", cherche).put("dernierMail", dernierMail)
         .putOpt("avis", avis?.versJson()).put("empreinte", empreinte).put("anciennes", JSONArray(anciennes.map { it.versJson() }))
         .put("lisTout", lisTout).put("touche", touche).putOpt("recherche", recherche?.versJson())
+        .put("remarques", JSONArray(remarques.map { JSONObject().put("id", it.id).put("texte", it.texte).put("quand", it.quand).put("prise", it.prise) }))
+        .put("echec", echec).put("echecLe", echecLe)
 
     internal companion object {
         fun depuisJson(cle: String, o: JSONObject): Suivi? = try {
@@ -102,6 +120,8 @@ data class Suivi(
                 avis = Avis.depuisJson(o.optJSONObject("avis")), empreinte = o.optString("empreinte"),
                 anciennes = objets("anciennes").map(Question::depuisJson), lisTout = o.optBoolean("lisTout"), touche = o.optBoolean("touche"),
                 recherche = Trouvaille.depuisJson(o.optJSONObject("recherche")),
+                remarques = objets("remarques").map { Remarque(it.getString("id"), it.getString("texte"), it.getLong("quand"), it.optBoolean("prise")) },
+                echec = o.optString("echec"), echecLe = o.optLong("echecLe"),
             )
         } catch (_: JSONException) {
             null

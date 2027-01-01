@@ -40,6 +40,9 @@ import org.eclipse.angus.mail.imap.IMAPFolder
 import org.eclipse.angus.mail.imap.IMAPStore
 import org.eclipse.angus.mail.imap.protocol.IMAPProtocol
 import org.eclipse.angus.mail.imap.protocol.MessageSet
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
 
 /** Pourquoi la boîte mail n'a pas pu être lue. Chaque cas a son message à l'écran. */
 enum class PanneMail {
@@ -61,7 +64,25 @@ sealed interface Releve<out T> {
 class RechercheRefusee internal constructor(cause: Exception) : MessagingException("recherche refusée", cause)
 
 /** Les dossiers de la boîte : celui des envoyés, s'il a été trouvé, et tous ceux où le chercher. */
-data class Dossiers(val envoyes: String?, val autres: List<String>, val brouillons: String? = null)
+data class Dossiers(val envoyes: String?, val autres: List<String>, val brouillons: String? = null, val vue: Vue? = null)
+
+/**
+ * Ce que la boîte montre à l'app : combien de [mails] sur les [jours] derniers jours, dans quels
+ * [dossiers], et la date du [dernier] reçu (0 s'il n'y en a pas). Aucun contenu.
+ */
+data class Vue(val mails: Int, val jours: Int, val dossiers: List<String>, val dernier: Long, val quand: Long) {
+    fun versTexte(): String = JSONObject().put("mails", mails).put("jours", jours).put("dossiers", JSONArray(dossiers)).put("dernier", dernier).put("quand", quand).toString()
+
+    companion object {
+        fun depuisTexte(texte: String?): Vue? = try {
+            texte?.let(::JSONObject)?.let { o ->
+                Vue(o.getInt("mails"), o.getInt("jours"), o.getJSONArray("dossiers").let { a -> List(a.length()) { a.getString(it) } }, o.getLong("dernier"), o.getLong("quand"))
+            }
+        } catch (_: JSONException) {
+            null
+        }
+    }
+}
 
 /**
  * La connexion à la boîte mail : IMAP, toujours chiffrée avant l'envoi du mot de passe, certificat
@@ -78,11 +99,12 @@ class ConnexionImap(
 ) {
     /**
      * Se connecte, ouvre la boîte de réception en lecture seule, y fait une vraie recherche et trouve le
-     * dossier des envoyés. Ne modifie rien. Sans la recherche, « Connexion réussie » en dirait trop.
+     * dossier des envoyés. Ne modifie rien. Sans la recherche, « Connexion réussie » en dirait trop :
+     * elle compte aussi les mails des [jours] derniers jours, dossier par dossier, pour montrer ce qui est vu.
      */
-    fun tester(compte: CompteMail, envoyes: String? = null): Releve<Dossiers> = ouvrir(compte, envoyes) { boite ->
+    fun tester(compte: CompteMail, envoyes: String? = null, jours: Int = JOURS): Releve<Dossiers> = ouvrir(compte, envoyes) { boite ->
         boite.essayerUneRecherche()
-        Dossiers(boite.envoyes, boite.autres, boite.brouillons)
+        Dossiers(boite.envoyes, boite.autres, boite.brouillons, boite.regarder(jours))
     }
 
     /** Une visite de la boîte : [travail] y lit ce qu'il veut, puis tout est refermé. [envoyes] : le dossier choisi à la main, s'il y en a un. */
@@ -175,6 +197,8 @@ class ConnexionImap(
     private companion object {
         const val DELAI_MS = "15000"
         const val DELAI_LECTURE_MS = "60000"
+        /** La période regardée par l'essai, si l'utilisateur n'en a pas choisi une autre. */
+        const val JOURS = 90
     }
 }
 
@@ -256,6 +280,20 @@ class BoiteOuverte internal constructor(private val boite: Store, private val mo
     /** Une vraie recherche dans la réception, courte : la boîte la comprend-elle ? */
     internal fun essayerUneRecherche() {
         numeros(reception(), System.currentTimeMillis() - ESSAI_MS, SubjectTerm("a"))
+    }
+
+    /** Compte les mails de la période, dossier par dossier. Un dossier qui refuse n'est ni compté ni cité. */
+    internal fun regarder(jours: Int): Vue {
+        val maintenant = System.currentTimeMillis()
+        val vus = mutableListOf<String>()
+        var dernier = 0L
+        val mails = parcourir(lieuxSansDoublon, maintenant - jours * JOUR_MS) { dossier, sens ->
+            val numeros = numeros(dossier, maintenant - jours * JOUR_MS)
+            vus += dossier.fullName
+            if (sens != Sens.ENVOYE) numeros.lastOrNull()?.let { n -> dernier = maxOf(dernier, dossier.siLisible(null) { dossier.getMessage(n).receivedDate }?.time ?: 0L) }
+            numeros
+        }.size
+        return Vue(mails, jours, vus, dernier, maintenant)
     }
 
     /** Le dossier des envoyés, ou null s'il n'y en a pas ou s'il ne s'ouvre pas : la réception se lit quand même. */
@@ -476,8 +514,9 @@ class BoiteOuverte internal constructor(private val boite: Store, private val mo
         const val MARGE = 10
         const val LOT = 40
         const val DOSSIERS_MAX = 40
+        const val JOUR_MS = 24 * 3600 * 1000L
         /** La période de la recherche d'essai : une semaine, pour une réponse rapide. */
-        const val ESSAI_MS = 7 * 24 * 3600 * 1000L
+        const val ESSAI_MS = 7 * JOUR_MS
         /** Les dossiers où l'on ne cherche jamais, par leur rôle, puis par leur nom, en minuscules et sans accents. */
         val ROLES_EXCLUS = setOf("\\trash", "\\junk", "\\drafts", "\\all", "\\flagged", "\\important")
         val NOMS_EXCLUS = setOf(

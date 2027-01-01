@@ -268,7 +268,7 @@ class Enquete(
         private val verrou = Any()
         const val JOUR = 24 * 3600 * 1000L
         /** Entre deux passages faits d'office à l'ouverture de l'app. */
-        const val FRAICHEUR = 6 * 3600 * 1000L
+        const val FRAICHEUR = 15 * 60 * 1000L
         /** La période de recherche par défaut, en jours. */
         const val PERIODE = 90
         /** Le nombre de mails liés gardés par tâche, au plus. */

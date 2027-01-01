@@ -92,7 +92,7 @@ class AnalyseTest {
         fun objets(o: JSONObject): List<JSONObject> = listOf(o) + o.optJSONObject("properties")?.let { p -> p.keys().asSequence().flatMap { objets(p.getJSONObject(it)) }.toList() }.orEmpty() +
             o.optJSONObject("items")?.let(::objets).orEmpty()
         val tous = objets(Consignes.schema()).filter { it.getString("type") == "object" }
-        assertEquals(4, tous.size)
+        assertEquals(5, tous.size)
         tous.forEach { o ->
             assertEquals(false, o.getBoolean("additionalProperties"))
             assertEquals(o.getJSONObject("properties").keys().asSequence().toSet(), List(o.getJSONArray("required").length()) { o.getJSONArray("required").getString(it) }.toSet())

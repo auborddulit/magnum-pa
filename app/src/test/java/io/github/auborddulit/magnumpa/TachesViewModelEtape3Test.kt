@@ -99,13 +99,14 @@ class TachesViewModelEtape3Test {
         assertEquals(0, claude.chemins.size)
     }
 
-    @Test fun `ouvrir l'app n'appelle jamais Claude`() {
-        brancher()
+    @Test fun `tant que le premier envoi n'est pas accepté, ouvrir l'app n'appelle jamais Claude`() {
+        brancher(dejaAnnonce = false)
         val m = pret()
         m.ouverture()
         assertTrue(m.cleIa)
         assertEquals(0, claude.chemins.size)
         assertNull(m.suivi[m.cle("Devis")]!!.avis)
+        assertNull(m.depart)
     }
 
     @Test fun `le premier passage dit ce qui va partir, et rien ne part sans accord`() {
@@ -361,5 +362,89 @@ class TachesViewModelEtape3Test {
         m.fairePoint()
         assertEquals(2, claude.demandes.size)
         assertTrue("réponse de l'utilisateur : oui, vas-y" in claude.donnees())
+    }
+
+    /** « Devis toiture », reliée, avec un premier point fait, et l'accord donné. */
+    private fun avecUnPoint(): TachesViewModel {
+        brancher()
+        return pret().apply { fairePoint(); annonceDite() }
+    }
+
+    @Test fun `à l'ouverture, l'accord donné, seules les tâches qui ont bougé repartent vers Claude`() {
+        brancher()
+        val m = pret()
+        // Le lien vient d'être posé : le point se fait à l'ouverture suivante, sans bandeau.
+        m.ouverture()
+        assertEquals(1, claude.demandes.size)
+        assertNotNull(m.suivi[m.cle("Devis")]!!.avis)
+        assertNull(m.annonce)
+        m.ouverture()
+        assertEquals(1, claude.demandes.size)
+    }
+
+    @Test fun `à l'ouverture, une clé refusée n'est pas réessayée d'office`() {
+        brancher()
+        val m = pret()
+        claude.habituelle = FauxClaude.erreur(401, "authentication_error", "clé refusée")
+        m.fairePoint()
+        assertEquals(1, claude.demandes.size)
+        m.ouverture()
+        assertEquals(1, claude.demandes.size)
+        claude.habituelle = FauxClaude.message(FauxClaude.point())
+        m.cleChangee()
+        m.ouverture()
+        assertEquals(2, claude.demandes.size)
+    }
+
+    @Test fun `une remarque refait le point aussitôt, puis se retire et s'annule`() {
+        val m = avecUnPoint()
+        val cle = m.cle("Devis")
+        m.remarquer(cle, "   ")
+        assertEquals(emptyList<String>(), m.suivi[cle]!!.remarques.map { it.texte })
+        m.remarquer(cle, "  J'ai déjà payé l'acompte.  ")
+        assertEquals(2, claude.demandes.size)
+        assertTrue("J'ai déjà payé l'acompte." in claude.donnees())
+        val remarque = m.suivi[cle]!!.remarques.single()
+        assertEquals("J'ai déjà payé l'acompte.", remarque.texte)
+        assertTrue(remarque.prise)
+        assertTrue(m.enPoint.isEmpty())
+
+        // « Retirer », puis « Annuler » avant que le point ne reparte : elle revient, et rien n'est appelé.
+        porte = CompletableDeferred()
+        m.retirer(cle, remarque)
+        assertEquals(Annonce.RemarqueRetiree(cle, remarque), m.annonce)
+        assertEquals(0, m.suivi[cle]!!.remarques.size)
+        m.annuler(m.annonce!!)
+        porte!!.complete(Unit)
+        assertEquals(listOf(remarque.texte), m.suivi[cle]!!.remarques.map { it.texte })
+        assertEquals(2, claude.demandes.size)
+    }
+
+    @Test fun `sans l'accord du premier envoi, une remarque est notée et rien ne part`() {
+        brancher(dejaAnnonce = false)
+        val m = pret()
+        m.remarquer(m.cle("Devis"), "Le couvreur est venu.")
+        assertEquals(Annonce.RemarqueNotee, m.annonce)
+        assertEquals(1, m.suivi[m.cle("Devis")]!!.remarques.size)
+        assertEquals(0, claude.demandes.size)
+    }
+
+    @Test fun `joindre, retirer, et refuser un mail trop lourd`() {
+        brancher()
+        val m = pret()
+        claude.file += FauxClaude.message(FauxClaude.point(brouillons = listOf(FauxClaude.brouillon("m2", "contact@couverture.example", "Re: Demande de devis toiture", "Bonjour,\n\nCi-joint le devis signé."))))
+        m.fairePoint()
+        val cle = m.cle("Devis")
+        fun brouillon() = m.suivi[cle]!!.avis!!.brouillons.single()
+        assertTrue(brouillon().pieceOubliee)
+        val piece = io.github.auborddulit.magnumpa.ia.PieceJointe(io.github.auborddulit.magnumpa.ia.Lecture.duDossier("Devis.pdf"), "Devis.pdf", "application/pdf", 2000)
+        m.joindre(cle, brouillon().id, listOf(piece))
+        assertEquals(listOf(piece), brouillon().pieces)
+        assertFalse(brouillon().pieceOubliee)
+        m.joindre(cle, brouillon().id, listOf(piece, piece.copy(ref = "autre", taille = Assistant.JOINTES_MAX)))
+        assertEquals(Annonce.MailTropLourd, m.annonce)
+        assertEquals(listOf(piece), brouillon().pieces)
+        m.detacher(cle, brouillon().id, piece)
+        assertEquals(emptyList<Any>(), brouillon().pieces)
     }
 }

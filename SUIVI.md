@@ -489,8 +489,32 @@ Décidé par l'utilisateur :
   dans la limite d'appels du jour.
 
 - [x] La boîte mail — corrigée le 01/01/2027, **pas encore essayée sur le téléphone**.
-- [ ] Les écrans et l'IA à l'ouverture — maquettes `09-clarte-*` montrées à l'utilisateur, à valider
-  avant le code. L'IA à l'ouverture attend ces écrans : sans eux, elle travaillerait sans se voir.
+- [x] Les écrans, l'IA à l'ouverture, la correction de l'assistant et les pièces jointes — maquettes
+  `09-clarte-*` validées, tout est codé le 01/01/2027, **pas encore essayé sur le téléphone**.
+
+Décidé ensuite par l'utilisateur, sur maquettes :
+- Une barre « Corrige-moi ou précise… » **toujours en bas d'une tâche**, même pendant que l'IA
+  travaille ; le « + » à sa gauche ajoute un fichier, à la place du bouton flottant.
+- Une remarque vaut **pour cette tâche**, jusqu'à « Retirer ».
+- **Pièces jointes** : l'utilisateur les choisit, l'IA n'en coche aucune. L'app prévient si le mail dit
+  « ci-joint » et que rien n'est joint. Un fichier pris sur le téléphone est **aussi rangé dans la
+  tâche**, sur le Nextcloud, et lu au point suivant.
+
+Décidé par Claude Code, à confirmer à l'usage :
+- Deux cartes « À toi » qui n'étaient pas sur les maquettes : « À faire toi-même, hors de l'app »
+  avec « C'est fait », et un brouillon déposé avec « C'est envoyé ». Les deux ajoutent une remarque.
+- Une section « À suivre » pour les tâches où personne n'est attendu.
+- À l'ouverture, rien ne part avant l'accord du premier envoi, ni après une clé refusée ou un crédit
+  épuisé ; un point qui vient de rater attend 6 heures. Un brouillon que l'utilisateur prépare (retouché
+  ou avec pièces) n'est remplacé d'office que si un nouveau mail est arrivé.
+- Une remarque part vers l'IA hors des balises de données : c'est l'utilisateur qui parle. Les balises
+  imitées dans un mail sont neutralisées. 500 caractères par remarque, 20 remarques par tâche.
+- Pièces jointes : 18 Mo en tout. Si une seule manque, rien n'est déposé.
+- L'analyse demande trois champs de plus : `etapes`, `attente`, `a_faire`. Chaque tâche est donc
+  refaite une fois après la mise à jour.
+
+Écarts avec le cahier des charges, décidés par l'utilisateur et reportés dans `CLAUDE.md` : plus de
+sélecteur « À toi · Toutes », plus de bouton flottant « Ajouter un PDF », IA aussi à l'ouverture.
 
 La boîte mail, ce qui n'allait pas et ce qui a changé (Claude Code) :
 - Une recherche refusée par le serveur passait pour « aucun mail ». Elle se dit maintenant

@@ -43,6 +43,10 @@ fun quandLu(contexte: Context, quand: Long, maintenant: LocalDate = LocalDate.no
 fun jourRecent(contexte: Context, quand: Long, aujourdhui: LocalDate = LocalDate.now(), zone: ZoneId = ZoneId.systemDefault()): String =
     Dates.jour(contexte, Instant.ofEpochMilli(quand).atZone(zone).toLocalDate(), aujourdhui)
 
+/** « aujourd'hui, 9 h 12 » : quand un mail est arrivé. */
+fun jourEtHeure(contexte: Context, quand: Long): String =
+    contexte.getString(R.string.jour_virgule_heure, jourRecent(contexte, quand), heureCourte(contexte, Instant.ofEpochMilli(quand).atZone(ZoneId.systemDefault()).toLocalTime()))
+
 /** Le jour d'un mail, en entier : « lundi 4 janvier ». */
 fun jourLong(contexte: Context, quand: Long, aujourdhui: LocalDate = LocalDate.now(), zone: ZoneId = ZoneId.systemDefault()): String =
     Dates.jourLong(contexte, Instant.ofEpochMilli(quand).atZone(zone).toLocalDate(), aujourdhui)

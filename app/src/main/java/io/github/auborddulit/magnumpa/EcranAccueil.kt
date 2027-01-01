@@ -15,6 +15,9 @@ import io.github.auborddulit.magnumpa.mail.PanneMail
 import io.github.auborddulit.magnumpa.nextcloud.Fichiers
 import io.github.auborddulit.magnumpa.taches.Suivi
 import androidx.compose.foundation.layout.Column
+import io.github.auborddulit.kit.Aide
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -58,7 +61,6 @@ import io.github.auborddulit.kit.Pastille
 import io.github.auborddulit.kit.TitreSection
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
-import io.github.auborddulit.kit.Selecteur
 import io.github.auborddulit.magnumpa.ia.Brouillon
 import io.github.auborddulit.magnumpa.ia.PanneIa
 import io.github.auborddulit.magnumpa.nextcloud.Panne
@@ -70,8 +72,9 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 /**
  * L'accueil : sans Nextcloud, il propose d'en ajouter un ; sinon, les tâches de la liste suivie.
  * Avec une boîte mail, celles qui n'ont aucun lien passent en haut : « À relier ».
- * Avec une clé Claude, il se range en deux : « À toi », une carte par décision, et « Toutes ».
- * Maquettes : maquettes/04-etape-1-*.png, écrans 1, 6, 9 et 10 ; maquettes/06-etape-2-*.png, écrans 1 et 5 ;
+ * Avec une clé Claude, une carte dit d'abord où on en est et s'il y a quelque chose à faire, puis les
+ * tâches se rangent par état : « À toi », « Je m'en occupe », « On attend »… Aucun onglet.
+ * Maquettes : maquettes/09-clarte-a-*.png, écrans 1 à 4 ; maquettes/04-etape-1-*.png, écrans 1, 6, 9 et 10 ; maquettes/06-etape-2-*.png, écrans 1 et 5 ;
  * maquettes/07-etape-3-*.png, écrans 1, 5, 6, 7 et 16.
  */
 @Composable
@@ -80,13 +83,12 @@ fun EcranAccueil(
     onReglages: () -> Unit, onCompte: () -> Unit, onListe: () -> Unit, onBoite: () -> Unit, onTache: (Tache) -> Unit,
     /** Le Nextcloud refuse l'accès enregistré : se reconnecter au même compte. */
     onReconnecter: () -> Unit = {},
-    onCle: () -> Unit = {}, onBrouillon: (Tache, Brouillon) -> Unit = { _, _ -> },
+    onCle: () -> Unit = {}, onBrouillon: (Tache, Brouillon) -> Unit = { _, _ -> }, onMails: (Tache) -> Unit = onTache,
     /** « Prochain passage lundi vers 12 h. », ou null quand aucun passage n'est prévu. */
     prochain: String? = null,
 ) {
     // La tâche que l'on est en train de relier, depuis sa carte.
     var aRelier by rememberSaveable { mutableStateOf<String?>(null) }
-    var toutes by rememberSaveable { mutableStateOf(false) }
     val contexte = LocalContext.current
     val taches = modele.taches
     val panne = modele.panne
@@ -94,15 +96,9 @@ fun EcranAccueil(
     // Une panne s'affiche en haut de la liste : on y remonte, sinon elle passerait inaperçue.
     LaunchedEffect(panne) { if (panne != null) defilement.scrollToItem(0) }
     val faireLePoint: @Composable () -> Unit = {
-        val avancement = modele.avancement
-        val texte = when {
-            avancement != null -> stringResource(R.string.point_tache, avancement.first, avancement.second)
-            modele.enCours -> stringResource(R.string.point_en_cours)
-            else -> stringResource(R.string.faire_le_point)
-        }
-        BoutonFlottant(texte, onClick = modele::fairePoint, icone = KitIcones.Chercher)
+        BoutonFlottant(stringResource(R.string.faire_le_point), onClick = modele::fairePoint, icone = KitIcones.Chercher)
     }
-    CadreEcran(bandeau = bandeau, boutonFlottant = faireLePoint.takeIf { connecte && liste != null }) { marges ->
+    CadreEcran(bandeau = bandeau, boutonFlottant = faireLePoint.takeIf { connecte && liste != null && !(modele.enCours && taches != null) }) { marges ->
         Column(Modifier.fillMaxSize().padding(marges)) {
             EnTeteAccueil(
                 icone = painterResource(R.drawable.ic_trait),
@@ -132,14 +128,22 @@ fun EcranAccueil(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    if (panne == null && modele.modeTest) item { ModeTest() }
-                    if (panne != null) item { PanneDeLecture(modele, panne, liste, onCompte, onReconnecter, onListe) }
+                    // Une seule carte en haut : ce que je fais, ou ce qui a raté, ou ce qui attend l'utilisateur.
                     val panneBoite = modele.panneBoite
-                    if (panne == null && boite && panneBoite != null) item { PanneDeBoite(modele, panneBoite, onBoite) }
                     val panneFichiers = modele.panneFichiers
-                    if (panne == null && panneFichiers != null) item { PanneDeFichiers(modele, panneFichiers, onReconnecter) }
                     val panneIa = modele.panneIa
-                    if (panne == null && panneIa != null) item { PanneDeLAssistant(modele, panneIa, onCle, onReglages) }
+                    val decisions = if (modele.cleIa) taches.orEmpty().flatMap { modele.decisions(it, boite) } else emptyList()
+                    val travaille = taches != null && (modele.enCours || modele.enPoint.isNotEmpty())
+                    if (travaille) item(key = "etat") { JeTravaille(modele, decisions.isNotEmpty()) }
+                    if (panne != null && !modele.enCours) item { PanneDeLecture(modele, panne, liste, onCompte, onReconnecter, onListe) }
+                    if (panne == null && !modele.enCours) {
+                        if (boite && panneBoite != null) item { PanneDeBoite(modele, panneBoite, taches.orEmpty().size, onBoite) }
+                        if (panneFichiers != null) item { PanneDeFichiers(modele, panneFichiers, onReconnecter) }
+                        if (panneIa != null && !travaille) item { PanneDeLAssistant(modele, panneIa, onCle, onReglages) }
+                        val calme = !travaille && (panneBoite == null || !boite) && panneFichiers == null && panneIa == null
+                        if (calme && modele.cleIa && boite && !taches.isNullOrEmpty()) item(key = "etat") { OuOnEnEst(modele, taches, decisions.size, prochain) }
+                    }
+                    if (panne == null && modele.modeTest) item { Aide(stringResource(R.string.mode_test_ligne), Modifier.padding(horizontal = 10.dp)) }
                     if (taches == null) return@LazyColumn
                     if (!boite) {
                         item {
@@ -164,49 +168,23 @@ fun EcranAccueil(
                         return@LazyColumn
                     }
                     if (modele.cleIa) {
-                        // Avec l'assistant : ce qui attend une décision d'un côté, toutes les tâches de l'autre.
-                        val decisions = taches.flatMap { tache -> decisionsDe(tache, modele.suivi[tache.cle], boite, attend = tache.cle in modele.enPoint) }
-                        item {
-                            Selecteur(
-                                listOf(false to stringResource(R.string.a_toi_combien, decisions.size), true to stringResource(R.string.toutes_combien, taches.size)),
-                                toutes, { toutes = it },
-                            )
-                        }
-                        if (toutes) {
-                            item { TitreSection(stringResource(R.string.dernier_passage, quandLu(contexte, modele.luLe)), Modifier.padding(top = 0.dp)) }
-                            items(taches, key = { it.cle }) { tache ->
-                                CarteTache(
-                                    tache, modele.suivi[tache.cle]?.takeIf { boite }, cherche = tache.cle in modele.enRecherche,
-                                    prepare = tache.cle in modele.enPoint, rate = tache.cle in modele.rates,
-                                ) { onTache(tache) }
-                            }
-                        } else if (decisions.isEmpty()) {
-                            item {
-                                Column(Modifier.fillParentMaxHeight(0.6f).fillMaxWidth(), Arrangement.Center, Alignment.CenterHorizontally) {
-                                    EcranVide(
-                                        rememberVectorPainter(KitIcones.Fait), stringResource(R.string.rien_ne_tattend),
-                                        texte = if (modele.enPoint.isNotEmpty()) stringResource(R.string.je_prepare_la_suite) else prochain ?: stringResource(R.string.rien_ne_tattend_texte),
-                                    )
-                                }
-                            }
-                        } else {
+                        // Avec l'assistant : une seule liste, rangée par état. Ce qui attend l'utilisateur vient d'abord.
+                        if (decisions.isNotEmpty()) {
+                            item(key = "s:toi") { TitreSection(stringResource(R.string.a_toi_combien, decisions.size), Modifier.padding(top = 0.dp)) }
                             items(decisions, key = { it.cle }) { decision ->
                                 val tache = decision.tache
-                                val titre = tache.titre.ifEmpty { stringResource(R.string.tache_sans_titre) }
-                                when (decision) {
-                                    is Decision.Repondre -> CarteQuestion(titre, decision.question, { onTache(tache) }) { modele.repondre(tache.cle, decision.question.id, it) }
-                                    is Decision.Lire -> CarteBrouillon(
-                                        titre, decision.brouillon, { onTache(tache) }, onLire = { onBrouillon(tache, decision.brouillon) },
-                                        onCopier = { if (copier(contexte, decision.brouillon)) modele.copie(tache.cle, decision.brouillon.id) else modele.dire(Raison.TELEPHONE) },
-                                        onDeposer = if (boite) { { modele.deposer(tache.cle, decision.brouillon.id) } } else null, occupe = modele.enDepot != null,
-                                    )
-                                    is Decision.Confirmer -> CarteAConfirmer(titre, decision.suivi, { onTache(tache) }) { modele.lireTout(tache.cle) }
-                                    is Decision.Relier -> CarteARelier(
-                                        tache, modele.suivi[tache.cle], cherche = modele.enCours || tache.cle in modele.enRecherche,
-                                        onOuvrir = { onTache(tache) }, onMot = { modele.relier(tache.cle, Lien.Mot(it)) }, onRelier = { aRelier = tache.cle },
-                                    )
-                                }
+                                CarteDe(decision, tache.titre.ifEmpty { stringResource(R.string.tache_sans_titre) }, modele, boite, { onTache(tache) }, onLire = { onBrouillon(tache, it) }, onRelier = { aRelier = tache.cle }, onVoirLesMails = { onMails(tache) })
                             }
+                        }
+                        val parEtat = taches.groupBy { modele.etat(it, boite) }
+                        for ((etat, titre) in listOf(
+                            Etat.JE_M_EN_OCCUPE to R.string.je_men_occupe_combien, Etat.PAS_A_JOUR to R.string.pas_a_jour_combien,
+                            Etat.ON_ATTEND to R.string.on_attend_combien, Etat.A_SUIVRE to R.string.a_suivre_combien, Etat.SEMBLE_TERMINEE to R.string.semble_terminee_combien,
+                        )) {
+                            val siennes = parEtat[etat].orEmpty().let { liste -> if (etat == Etat.JE_M_EN_OCCUPE) liste.sortedBy { modele.enAttente.indexOf(it.cle) } else liste }
+                            if (siennes.isEmpty()) continue
+                            item(key = "s:$etat") { TitreSection(stringResource(titre, siennes.size), Modifier.padding(top = 8.dp)) }
+                            items(siennes, key = { it.cle }) { tache -> LigneTache(tache, etat, modele) { onTache(tache) } }
                         }
                         return@LazyColumn
                     }
@@ -222,10 +200,8 @@ fun EcranAccueil(
                             )
                         }
                         items(sansLien, key = { it.cle }) { tache ->
-                            CarteARelier(
-                                tache, modele.suivi[tache.cle], cherche = modele.enCours || tache.cle in modele.enRecherche,
-                                onOuvrir = { onTache(tache) }, onMot = { modele.relier(tache.cle, Lien.Mot(it)) }, onRelier = { aRelier = tache.cle },
-                            )
+                            val titre = tache.titre.ifEmpty { stringResource(R.string.tache_sans_titre) }
+                            CarteDe(Decision.Relier(tache), titre, modele, true, { onTache(tache) }, onLire = {}, onRelier = { aRelier = tache.cle })
                         }
                     }
                     if (suivies.isNotEmpty()) {
@@ -275,24 +251,132 @@ fun EcranAccueil(
     }
 }
 
-/** Ce qui attend l'utilisateur, une carte par décision. */
-private sealed interface Decision {
-    val tache: Tache
-    val cle: String
-
-    class Repondre(override val tache: Tache, val question: io.github.auborddulit.magnumpa.ia.Question) : Decision { override val cle get() = "q:${tache.cle}:${question.id}" }
-    class Lire(override val tache: Tache, val brouillon: Brouillon) : Decision { override val cle get() = "b:${tache.cle}:${brouillon.id}" }
-    class Confirmer(override val tache: Tache, val suivi: Suivi) : Decision { override val cle get() = "c:${tache.cle}" }
-    class Relier(override val tache: Tache) : Decision { override val cle get() = "r:${tache.cle}" }
+/** « Je travaille… » : ce que je suis en train de faire, et ce que l'utilisateur peut déjà faire. */
+@Composable
+private fun JeTravaille(modele: TachesViewModel, aToi: Boolean) {
+    val avancement = modele.avancement
+    val quoi = stringResource(
+        when {
+            !modele.enCours -> R.string.travail_suite
+            modele.phase == Phase.TACHES -> R.string.point_en_cours
+            modele.phase == Phase.MAILS -> R.string.travail_mails
+            else -> R.string.travail_points
+        },
+    )
+    CarteEtat(Ton.DOUX, null, stringResource(R.string.je_travaille), if (avancement != null) stringResource(R.string.travail_ou, quoi, avancement.first, avancement.second) else quoi) {
+        if (avancement != null) Avancement(avancement.first, avancement.second)
+        if (aToi) Text(stringResource(R.string.travail_a_toi), style = MaterialTheme.typography.bodySmall, color = Kit.couleurs.texteAccentDoux, modifier = Modifier.padding(top = 6.dp))
+    }
 }
 
-/** Les décisions d'une tâche, dans l'ordre où elles débloquent l'assistant. Aucune tant que son point se prépare. */
-private fun decisionsDe(tache: Tache, suivi: Suivi?, boite: Boolean, attend: Boolean): List<Decision> = when {
-    !boite -> emptyList()
-    suivi == null || suivi.aRelier -> listOf(Decision.Relier(tache))
-    attend -> emptyList()
-    suivi.aConfirmer -> listOf(Decision.Confirmer(tache, suivi))
-    else -> suivi.avis?.let { avis -> avis.ouvertes.map { Decision.Repondre(tache, it) } + avis.prets.map { Decision.Lire(tache, it) } }.orEmpty()
+/** Quand rien ne tourne et que rien n'a raté : « 2 choses à faire », ou « Rien à faire pour toi ». */
+@Composable
+private fun OuOnEnEst(modele: TachesViewModel, taches: List<Tache>, decisions: Int, prochain: String?) {
+    val contexte = LocalContext.current
+    val fini = stringResource(R.string.jai_fini, quandLu(contexte, modele.luLe))
+    val etats = taches.map { modele.etat(it, true) }
+    when {
+        decisions > 0 -> CarteEtat(
+            Ton.PLEIN, Traits.Personne, pluralStringResource(R.plurals.choses_a_faire, decisions, decisions),
+            if (Etat.ON_ATTEND in etats) fini + " " + stringResource(R.string.le_reste_attend) else fini,
+        )
+        // Des tâches reliées n'ont pas encore de point : c'est « Faire le point » qui le lance, la première fois avec un accord.
+        etats.any { it == Etat.PAS_A_JOUR } -> CarteEtat(Ton.DOUX, KitIcones.Chercher, stringResource(R.string.pret_a_faire_le_point), stringResource(R.string.pret_a_faire_le_point_texte))
+        else -> CarteEtat(Ton.DOUX, KitIcones.Fait, stringResource(R.string.rien_a_faire), listOfNotNull(fini, prochain).joinToString(" "))
+    }
+}
+
+/** La carte d'une décision, sur l'accueil comme sur l'écran de sa tâche ([titre] et [onOuvrir] sont alors nuls). */
+@Composable
+fun CarteDe(
+    decision: Decision, titre: String?, modele: TachesViewModel, boite: Boolean, onOuvrir: (() -> Unit)?,
+    onLire: (Brouillon) -> Unit, onRelier: () -> Unit, onVoirLesMails: () -> Unit = { onOuvrir?.invoke() },
+) {
+    val contexte = LocalContext.current
+    val tache = decision.tache
+    when (decision) {
+        is Decision.Repondre -> CarteQuestion(titre, decision.question, onOuvrir) { modele.repondre(tache.cle, decision.question.id, it) }
+        is Decision.Lire -> CarteBrouillon(
+            titre, decision.brouillon, onOuvrir, onLire = { onLire(decision.brouillon) },
+            onCopier = { if (copier(contexte, decision.brouillon)) modele.copie(tache.cle, decision.brouillon.id) else modele.dire(Raison.TELEPHONE) },
+            onDeposer = if (boite) { { modele.deposer(tache.cle, decision.brouillon.id) } } else null, occupe = modele.enDepot != null,
+        )
+        is Decision.Confirmer -> CarteAConfirmer(titre, decision.suivi, onOuvrir, onVoirLesMails) { modele.lireTout(tache.cle) }
+        is Decision.Relier -> CarteARelier(
+            titre, modele.suivi[tache.cle], cherche = modele.enCours || tache.cle in modele.enRecherche, onOuvrir = onOuvrir,
+            onMot = { modele.relier(tache.cle, Lien.Mot(it)) }, onRelier = onRelier, dit = tache.titre.ifEmpty { stringResource(R.string.tache_sans_titre) },
+        )
+        is Decision.Faire -> {
+            val remarque = stringResource(R.string.cest_fait_remarque, decision.quoi)
+            CarteDecision(titre, decision.quoi, stringResource(R.string.a_faire_toi_meme), onOuvrir) {
+                PetitBouton(stringResource(R.string.cest_fait), { modele.remarquer(tache.cle, remarque) })
+            }
+        }
+        is Decision.Envoyer -> {
+            val remarque = stringResource(R.string.cest_envoye_remarque, decision.brouillon.objet, decision.brouillon.destinataire)
+            CarteDecision(titre, stringResource(R.string.a_envoyer), stringResource(R.string.a_envoyer_texte, decision.brouillon.dossier), onOuvrir) {
+                PetitBouton(stringResource(R.string.lire), { onLire(decision.brouillon) })
+                PetitBouton(stringResource(R.string.cest_envoye), { modele.remarquer(tache.cle, remarque) })
+            }
+        }
+    }
+}
+
+/** Une tâche qui ne demande rien : son titre, et en une ligne ce que je fais, ce qu'on attend ou ce qui a raté. Toute la carte se touche. */
+@Composable
+private fun LigneTache(tache: Tache, etat: Etat, modele: TachesViewModel, onClick: () -> Unit) {
+    val c = Kit.couleurs
+    val contexte = LocalContext.current
+    val suivi = modele.suivi[tache.cle]
+    val avis = suivi?.avis
+    val enCours = tache.cle in modele.enPoint || tache.cle in modele.enRecherche || modele.enAttente.firstOrNull() == tache.cle
+    Carte(Modifier.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onClick), interieur = PaddingValues(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 14.dp), espacement = 0.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(tache.titre.ifEmpty { stringResource(R.string.tache_sans_titre) }, style = MaterialTheme.typography.titleMedium, color = c.texte)
+                Text(
+                    when (etat) {
+                        Etat.JE_M_EN_OCCUPE -> stringResource(
+                            when {
+                                tache.cle in modele.enPoint && suivi?.aReprendre == true -> R.string.je_reprends
+                                tache.cle in modele.enPoint -> R.string.je_prepare_la_suite
+                                enCours -> R.string.je_lis_ses_mails
+                                modele.enAttente.getOrNull(1) == tache.cle -> R.string.cest_la_suivante
+                                else -> R.string.juste_apres
+                            },
+                        )
+                        Etat.PAS_A_JOUR -> {
+                            val rate = modele.rates[tache.cle]
+                            val quoi = stringResource(
+                                when {
+                                    tache.cle in modele.nonLues -> R.string.mails_pas_lus
+                                    rate != null -> textes(rate).first
+                                    suivi?.aReprendre == true -> R.string.remarque_attend
+                                    else -> R.string.point_a_faire
+                                },
+                            ).trimEnd('.') + "."
+                            if (avis != null) quoi + " " + stringResource(R.string.dernier_point, jourRecent(contexte, avis.quand)) else quoi
+                        }
+                        Etat.ON_ATTEND -> avis?.attente.orEmpty()
+                        Etat.SEMBLE_TERMINEE -> avis?.point.orEmpty() + " " + stringResource(R.string.coche_la)
+                        else -> avis?.let { it.prochaine.ifBlank { it.point } }.orEmpty()
+                    },
+                    style = MaterialTheme.typography.bodyMedium, color = c.texteSecondaire, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                )
+                tache.echeance?.let { echeance ->
+                    val (texte, retard) = echeanceCourte(contexte, echeance)
+                    if (retard) PastilleRetard(texte, Modifier.padding(top = 6.dp)) else Pastille(texte, Modifier.padding(top = 6.dp))
+                }
+            }
+            when {
+                etat == Etat.JE_M_EN_OCCUPE && enCours -> Tourne(20.dp)
+                else -> Icon(
+                    when (etat) { Etat.JE_M_EN_OCCUPE -> Traits.Horloge; Etat.PAS_A_JOUR -> Traits.Alerte; else -> KitIcones.Chevron },
+                    null, Modifier.size(22.dp), tint = c.texteAttenue,
+                )
+            }
+        }
+    }
 }
 
 /** L'assistant n'a rien pu préparer : ce qui s'est passé, quoi faire, et le geste qui y mène. */
@@ -315,19 +399,19 @@ private fun PanneDeLAssistant(modele: TachesViewModel, panne: PanneIa, onCle: ()
  * connaît, à ajouter d'un geste, et « Relier… ». Le haut de la carte ouvre la tâche.
  */
 @Composable
-private fun CarteARelier(tache: Tache, suivi: Suivi?, cherche: Boolean, onOuvrir: () -> Unit, onMot: (String) -> Unit, onRelier: () -> Unit) {
+fun CarteARelier(titre: String?, suivi: Suivi?, cherche: Boolean, onOuvrir: (() -> Unit)?, onMot: (String) -> Unit, onRelier: () -> Unit, dit: String) {
     val c = Kit.couleurs
-    val titre = tache.titre.ifEmpty { stringResource(R.string.tache_sans_titre) }
     val mots = suivi?.mots.orEmpty().filter { it.mails > 0 }
     Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
         Column(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onOuvrir).padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp),
+            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .then(if (onOuvrir != null) Modifier.clickable(role = Role.Button, onClick = onOuvrir) else Modifier.semantics(mergeDescendants = true) {})
+                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(titre, style = MaterialTheme.typography.titleMedium, color = c.texte)
-            Text(
-                stringResource(if (cherche && suivi?.cherche == 0L) R.string.relier_je_regarde else R.string.ou_chercher),
-                style = MaterialTheme.typography.bodyMedium, color = c.texteSecondaire,
-            )
+            if (titre != null) Text(titre, style = MaterialTheme.typography.labelMedium, color = c.texteSecondaire, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.ou_chercher), style = MaterialTheme.typography.titleMedium, color = c.texte)
+            Text(stringResource(if (cherche && suivi?.cherche == 0L) R.string.relier_je_regarde else R.string.aucun_lien), style = MaterialTheme.typography.bodyMedium, color = c.texteSecondaire)
         }
         FlowRow(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
@@ -335,12 +419,12 @@ private fun CarteARelier(tache: Tache, suivi: Suivi?, cherche: Boolean, onOuvrir
         ) {
             mots.forEach { mot ->
                 val mails = pluralStringResource(R.plurals.mails, mot.mails, mot.mails)
-                val dit = stringResource(R.string.ajouter_le_mot_dit, mot.mot, mails)
-                Puce(stringResource(R.string.ajouter_le_mot, mot.mot, mails), Modifier.semantics { contentDescription = dit }) { onMot(mot.mot) }
+                val lu = stringResource(R.string.ajouter_le_mot_dit, mot.mot, mails)
+                PetitBouton(stringResource(R.string.ajouter_le_mot, mot.mot, mails), { onMot(mot.mot) }, Modifier.semantics { contentDescription = lu })
             }
             val relier = stringResource(R.string.relier)
-            val dit = stringResource(R.string.relier_dit, titre)
-            PetitBouton(relier, onRelier, Modifier.semantics { contentDescription = dit })
+            val lu = stringResource(R.string.relier_dit, dit)
+            PetitBouton(relier, onRelier, Modifier.semantics { contentDescription = lu })
         }
     }
 }
@@ -356,43 +440,24 @@ fun Puce(texte: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     ) { Text(texte, style = MaterialTheme.typography.labelLarge, color = c.texteAccentDoux) }
 }
 
-/**
- * La carte d'une tâche : son titre, mon dernier point (ou le début de sa note), puis en pastilles ce
- * qui l'attend, et ce que j'ai trouvé pour elle. Toute la carte se touche.
- */
+/** La carte d'une tâche, sans l'assistant : son titre, le début de sa note, et ce que j'ai trouvé pour elle. Toute la carte se touche. */
 @Composable
-private fun CarteTache(tache: Tache, suivi: Suivi?, cherche: Boolean, prepare: Boolean = false, rate: Boolean = false, onClick: () -> Unit) {
+private fun CarteTache(tache: Tache, suivi: Suivi?, cherche: Boolean, onClick: () -> Unit) {
     val c = Kit.couleurs
     val contexte = LocalContext.current
-    val avis = suivi?.avis
     Carte(
         Modifier.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onClick),
         interieur = PaddingValues(horizontal = 16.dp, vertical = 14.dp), espacement = 2.dp,
     ) {
         Text(tache.titre.ifEmpty { stringResource(R.string.tache_sans_titre) }, style = MaterialTheme.typography.titleMedium, color = c.texte)
         Text(
-            when {
-                prepare -> stringResource(R.string.je_prepare_la_suite)
-                avis != null -> avis.point
-                // Mon bloc, à la fin de la note, n'est pas ce que l'utilisateur a écrit : il ne sert pas de résumé.
-                else -> io.github.auborddulit.magnumpa.ia.Bloc.lire(tache.note).deLUtilisateur.lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: stringResource(R.string.pas_de_note)
-            },
-            style = MaterialTheme.typography.bodyMedium, color = c.texteSecondaire, maxLines = if (avis != null && !prepare) 2 else 1, overflow = TextOverflow.Ellipsis,
+            // Mon bloc, à la fin de la note, n'est pas ce que l'utilisateur a écrit : il ne sert pas de résumé.
+            io.github.auborddulit.magnumpa.ia.Bloc.lire(tache.note).deLUtilisateur.lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: stringResource(R.string.pas_de_note),
+            style = MaterialTheme.typography.bodyMedium, color = c.texteSecondaire, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        val questions = avis?.ouvertes?.size ?: 0
-        val brouillons = avis?.prets?.size ?: 0
-        if (tache.echeance != null || rate || (avis != null && (questions > 0 || brouillons > 0 || avis.devis.isNotEmpty() || avis.terminee))) {
-            FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                tache.echeance?.let { echeance ->
-                    val (texte, retard) = echeanceCourte(contexte, echeance)
-                    if (retard) PastilleRetard(texte) else Pastille(texte)
-                }
-                if (rate) PastilleRetard(stringResource(R.string.point_a_refaire))
-                if (questions > 0) Pastille(pluralStringResource(R.plurals.pastille_questions, questions, questions))
-                if (brouillons > 0) Pastille(pluralStringResource(R.plurals.pastille_brouillons, brouillons, brouillons))
-                if (avis?.devis?.isNotEmpty() == true) Pastille(stringResource(if (avis.devis.size == 1) R.string.pastille_devis_un else R.string.pastille_devis))
-                if (avis?.terminee == true) Pastille(stringResource(R.string.semble_terminee))
-            }
+        tache.echeance?.let { echeance ->
+            val (texte, retard) = echeanceCourte(contexte, echeance)
+            if (retard) PastilleRetard(texte, Modifier.padding(top = 6.dp)) else Pastille(texte, Modifier.padding(top = 6.dp))
         }
         if (suivi != null) {
             Text(
@@ -425,16 +490,6 @@ fun PastilleRetard(texte: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Rappelle que l'app ne touche à rien : à cette étape, elle ne fait que lire. */
-@Composable
-private fun ModeTest() {
-    val c = Kit.couleurs
-    Text(
-        stringResource(R.string.mode_test_ligne), style = MaterialTheme.typography.labelLarge, color = c.texteAccentDoux,
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.accentDoux).padding(horizontal = 16.dp, vertical = 12.dp),
-    )
-}
-
 /** La dernière lecture a raté : ce qui s'est passé, quoi faire, et ce qui reste affiché. */
 @Composable
 private fun PanneDeLecture(modele: TachesViewModel, panne: Panne, liste: String, onCompte: () -> Unit, onReconnecter: () -> Unit, onListe: () -> Unit) {
@@ -459,14 +514,21 @@ private fun PanneDeLecture(modele: TachesViewModel, panne: Panne, liste: String,
     }
 }
 
-/** La boîte mail n'a pas pu être lue : les mails liés restent ceux d'avant. */
+/**
+ * La boîte mail n'a pas pu être lue : les mails liés restent ceux d'avant. Quand seules quelques
+ * tâches ont raté, l'écran dit combien, et que les autres sont à jour.
+ */
 @Composable
-private fun PanneDeBoite(modele: TachesViewModel, panne: PanneMail, onBoite: () -> Unit) {
+private fun PanneDeBoite(modele: TachesViewModel, panne: PanneMail, taches: Int, onBoite: () -> Unit) {
     val (titre, texte) = textes(panne)
-    Encadre(stringResource(R.string.pbm_devant, stringResource(titre)), stringResource(texte), stringResource(R.string.pbm_gardes)) {
+    val ratees = modele.nonLues.size
+    val autres = taches - ratees
+    val quoi = if (ratees == 0 || autres <= 0) stringResource(titre) + ". " + stringResource(texte) + " " + stringResource(R.string.pbm_gardes)
+    else pluralStringResource(if (panne == PanneMail.RECHERCHE_REFUSEE) R.plurals.refus_pour else R.plurals.coupure_pour, ratees, ratees) + " " + pluralStringResource(R.plurals.autres_a_jour, autres, autres)
+    CarteEtat(Ton.ALERTE, Traits.Alerte, stringResource(if (ratees == 0 || autres <= 0) R.string.pas_lu_tes_mails else R.string.pas_tout_lu), quoi) {
         FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PetitBouton(stringResource(if (modele.enCours) R.string.point_en_cours else R.string.reessayer), modele::fairePoint, actif = !modele.enCours)
-            if (panne == PanneMail.IDENTIFIANTS_REFUSES || panne == PanneMail.CERTIFICAT_REFUSE) PetitBouton(stringResource(R.string.pbm_voir_boite), onBoite)
+            PetitBouton(stringResource(R.string.reessayer), modele::fairePoint, actif = !modele.enCours)
+            PetitBouton(stringResource(R.string.voir_la_boite), onBoite)
         }
     }
 }
