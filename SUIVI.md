@@ -518,7 +518,8 @@ Décidé par l'utilisateur (annule « l'IA à l'ouverture » plus haut) :
 - Une section « Mails » complète **après le point**, d'après un croquis montré dans la question.
   Rendu : `maquettes/10-mails-clair.png` et `10-mails-sombre.png` (données fictives).
 
-- [ ] Codé le 01/01/2027, **pas encore essayé sur le téléphone**.
+- [x] Codé le 01/01/2027, **validé sur le téléphone** le même jour (« Ça marche »).
+  Fusionné ([auborddulit/magnum-pa#11](https://github.com/auborddulit/magnum-pa/pull/11)).
 
 Décidé par Claude Code :
 - Les passages prévus (lundi, ou le rythme choisi) restent : ils se coupent dans les réglages.
