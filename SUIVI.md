@@ -8,19 +8,15 @@
 - [x] 2. Les mails et les PDF : boîte mail, liens, contacts trouvés, import et
   partage de PDF, rangement dans `Assistant-IA/` — codée le 30/12/2026, fusionnée
   le 30/12/2026 ([auborddulit/magnum-pa#3](https://github.com/auborddulit/magnum-pa/pull/3)),
-  **pas encore essayée sur le téléphone** : l'utilisateur a répondu « je
-  testerai plus tard, avance ».
+  **validée sur le téléphone le 01/01/2027**.
 - [x] 3. L'assistant : IA en mode test, questions et réponses, note de la tâche
   — codée le 30/12/2026, fusionnée le 30/12/2026
   ([auborddulit/magnum-pa#4](https://github.com/auborddulit/magnum-pa/pull/4)),
-  **pas encore essayée sur le téléphone** : l'utilisateur a répondu « je
-  testerai plus tard, on fusionne et on continue ».
-- [ ] 4. L'autonomie : dépôt des brouillons, passage du lundi, notification,
-  recherche sur le Web — codée le 30/12/2026 sur la branche
-  `claude/jolly-cerf-gdasri`, repartie de `main`. **En attente de l'essai sur
-  le téléphone** : l'utilisateur a répondu « je testerai plus tard », puis a
-  demandé la fusion
-  ([auborddulit/magnum-pa#5](https://github.com/auborddulit/magnum-pa/pull/5)).
+  **validée sur le téléphone le 01/01/2027**.
+- [x] 4. L'autonomie : dépôt des brouillons, passage du lundi, notification,
+  recherche sur le Web — codée et fusionnée le 30/12/2026
+  ([auborddulit/magnum-pa#5](https://github.com/auborddulit/magnum-pa/pull/5)),
+  **validée sur le téléphone le 01/01/2027** (« Oui, tout marche »).
 
 ## Décisions prises
 - Nom : Magnum P.A. (P.A. pour *personal assistant*). Icône : une bulle de
@@ -450,7 +446,7 @@ En trois morceaux, un essai sur le téléphone après la connexion et après les
 - [x] Connexion du kit — version 0.4.25, **validée sur le téléphone le 31/12/2026** (« Ça marche »).
 - [x] Fabrication commune (`gradle/commun/app.gradle`) : version, signature, journal, contrôle
   des traductions. L'app d'essai s'appelle maintenant « ….magnumpa.dev ».
-- [ ] Écrans et code communs — codés le 31/12/2026, **pas encore essayés sur le téléphone** :
+- [x] Écrans et code communs — codés le 31/12/2026, utilisés sur le téléphone depuis le 01/01/2027 :
   À propos, Quoi de neuf (`CHANGELOG.md`, titres « ## X.Y — date » seulement), langue, bandeau,
   bouton flottant, écrans vides, fond des panneaux, dates, notifications.
 
@@ -543,9 +539,6 @@ La boîte mail, ce qui n'allait pas et ce qui a changé (Claude Code) :
   la case « Système » des sélecteurs. C'est à corriger dans le kit, pas ici.
 
 ## Questions en attente
-- Étapes 2, 3 et 4 : premier essai sur le téléphone fait, voir « Retours du premier essai ».
-- Étape 4 : le passage automatique, sa notification et la recherche sur le Web n'ont pas été
-  confirmés un par un. L'étape reste ouverte jusque-là.
 - La règle du destinataire est stricte : si trop de brouillons deviennent
   « À qui dois-je écrire ? », la revoir avec l'utilisateur.
 - Étape 2 : les liens d'une tâche restent quand on oublie la boîte ou le compte
