@@ -13,6 +13,7 @@ import io.github.auborddulit.magnumpa.mail.Dossiers
 import io.github.auborddulit.magnumpa.mail.PanneMail
 import io.github.auborddulit.magnumpa.mail.Releve
 import io.github.auborddulit.magnumpa.mail.Securite
+import io.github.auborddulit.magnumpa.mail.Vue
 import io.github.auborddulit.magnumpa.taches.Envoyes
 import io.github.auborddulit.magnumpa.taches.Suivis
 import kotlinx.coroutines.CoroutineDispatcher
@@ -51,7 +52,10 @@ class BoiteViewModel(
 
     /** Celui qu'Android utilise ; l'autre sert aux essais. */
     constructor(application: Application) :
-        this(application, CoffreFort(application), { Suivis.duTelephone(application) }, ConnexionImap()::tester, Dispatchers.IO)
+        this(
+            application, CoffreFort(application), { Suivis.duTelephone(application) },
+            { compte, envoyes -> ConnexionImap().tester(compte, envoyes, Preferences(application).periode) }, Dispatchers.IO,
+        )
 
     private var enregistre: CompteMail? by mutableStateOf(coffre.lire(CoffreFort.BOITE)?.let(CompteMail::depuisTexte))
 
@@ -69,6 +73,10 @@ class BoiteViewModel(
         private set
     /** Les dossiers de la boîte parmi lesquels choisir celui des envoyés, ou null tant qu'ils n'ont pas été lus. */
     var dossiers: List<String>? by mutableStateOf(null)
+        private set
+
+    /** Ce que le dernier essai a vu dans la boîte, ou null si elle n'a pas encore été regardée ainsi. */
+    var vue: Vue? by mutableStateOf(Vue.depuisTexte(coffre.lire(CoffreFort.VUE)))
         private set
 
     var formulaire by mutableStateOf(FormulaireBoite())
@@ -143,6 +151,7 @@ class BoiteViewModel(
                         envoyes = trouves
                         brouillons = pourBrouillons
                         dossiers = resultat.valeur.autres
+                        noterVue(resultat.valeur.vue)
                         formulaire = FormulaireBoite()
                         reussite = true
                         surChangement()
@@ -157,6 +166,17 @@ class BoiteViewModel(
 
     /** « Tester la connexion » : relit la boîte enregistrée et ses dossiers. Rien n'y est modifié. */
     fun tester() = relire(dire = true)
+
+    /** L'écran de la boîte s'ouvre : ce qu'il montre est rafraîchi s'il date. */
+    fun regarder() {
+        if (System.currentTimeMillis() - (vue?.quand ?: 0) !in 0 until FRAIS) relire(dire = false)
+    }
+
+    private suspend fun noterVue(nouvelle: Vue?) {
+        if (nouvelle == null) return
+        withContext(fond) { coffre.ecrire(CoffreFort.VUE, nouvelle.versTexte()) }
+        vue = nouvelle
+    }
 
     /** Lit les dossiers de la boîte, pour choisir celui des envoyés. */
     fun chercherLesDossiers() {
@@ -175,6 +195,7 @@ class BoiteViewModel(
                     dossiers = resultat.valeur.autres
                     noter(envoyes.copy(trouve = resultat.valeur.envoyes))
                     noterBrouillons(brouillons.copy(trouve = resultat.valeur.brouillons, choisi = brouillons.choisi?.takeIf { it in resultat.valeur.autres }))
+                    noterVue(resultat.valeur.vue)
                     testReussi = dire
                 }
             }
@@ -216,12 +237,14 @@ class BoiteViewModel(
                 coffre.effacer(CoffreFort.BOITE)
                 coffre.effacer(CoffreFort.ENVOYES)
                 coffre.effacer(CoffreFort.BROUILLONS)
+                coffre.effacer(CoffreFort.VUE)
                 suivis().oublierLaBoite()
             }
             enregistre = null
             envoyes = Envoyes()
             brouillons = Envoyes()
             dossiers = null
+            vue = null
             formulaire = FormulaireBoite()
             souci = null
             enCours = false
@@ -247,6 +270,8 @@ class BoiteViewModel(
     }
 
     private companion object {
+        /** Ce que l'écran de la boîte montre reste bon pendant ce temps. */
+        const val FRAIS = 15 * 60 * 1000L
         val ADRESSE = Regex("""[^\s@]+@[^\s@]+\.[^\s@.]+""")
         val SERVEUR = Regex("""[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?""")
     }

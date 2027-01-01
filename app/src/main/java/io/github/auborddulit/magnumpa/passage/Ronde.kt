@@ -65,12 +65,14 @@ class Ronde(
         val constat = enquete.passer(taches)
         if (constat.mail == null && constat.fichiers == null) enquete.passageFait()
         // Comme à la main : si la boîte ou les fichiers n'ont pas pu être lus, aucun point n'est fait (règle 10).
-        constat.mail?.let { return if (it in BOITE_BLOQUANTES) Fin.Bloque else Fin.PlusTard }
+        // Si seules quelques tâches n'ont pas pu être lues, les autres ont leur point.
+        val lisibles = taches.filterNot { it.cle in constat.ratees }
+        constat.mail?.takeIf { constat.bloque || lisibles.isEmpty() }?.let { return if (it in BOITE_BLOQUANTES) Fin.Bloque else Fin.PlusTard }
         constat.fichiers?.let { return if (it in NEXTCLOUD_BLOQUANTES) Fin.Bloque else Fin.PlusTard }
 
         var panne: PanneIa? = null
         if (assistant.cle() != null && preferences.annonceFaite) {
-            val partantes = assistant.partantes(taches)
+            val partantes = assistant.partantes(lisibles)
             for (tache in partantes) {
                 val issue = assistant.point(tache)
                 // Une panne propre à une tâche ne retient pas les autres ; une panne de clé ou de service arrête la série.
@@ -78,7 +80,7 @@ class Ronde(
             }
             if (panne == null && !preferences.modeTest) {
                 val connus = suivis.tous()
-                (taches - partantes.toSet()).filterNot { assistant.aJour(it, connus[it.cle] ?: Suivi(it.cle)) }.forEach { assistant.ecrireLeBloc(it) }
+                (lisibles - partantes.toSet()).filterNot { assistant.aJour(it, connus[it.cle] ?: Suivi(it.cle)) }.forEach { assistant.ecrireLeBloc(it) }
             }
             // L'accueil dira quoi faire, à la prochaine ouverture.
             preferences.blocage = panne?.takeIf { it in IA_BLOQUANTES }?.name

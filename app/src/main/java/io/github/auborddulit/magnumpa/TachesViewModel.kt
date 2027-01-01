@@ -14,7 +14,10 @@ import io.github.auborddulit.magnumpa.ia.Issue
 import io.github.auborddulit.magnumpa.ia.Depot
 import io.github.auborddulit.magnumpa.ia.ContactWeb
 import io.github.auborddulit.magnumpa.ia.Cherche
+import io.github.auborddulit.magnumpa.ia.Lecture
 import io.github.auborddulit.magnumpa.ia.PanneIa
+import io.github.auborddulit.magnumpa.ia.PieceJointe
+import io.github.auborddulit.magnumpa.ia.Travail
 import io.github.auborddulit.magnumpa.liens.Conversation
 import io.github.auborddulit.magnumpa.liens.Lien
 import io.github.auborddulit.magnumpa.mail.Mail
@@ -24,11 +27,13 @@ import io.github.auborddulit.magnumpa.mail.Piece
 import io.github.auborddulit.magnumpa.mail.Releve
 import io.github.auborddulit.magnumpa.nextcloud.Fichier
 import io.github.auborddulit.magnumpa.nextcloud.Panne
+import io.github.auborddulit.magnumpa.passage.Ronde
 import io.github.auborddulit.magnumpa.passage.Verrou
 import io.github.auborddulit.magnumpa.nextcloud.Resultat
 import io.github.auborddulit.magnumpa.taches.Bilan
 import io.github.auborddulit.magnumpa.taches.Enquete
 import io.github.auborddulit.magnumpa.taches.Propositions
+import io.github.auborddulit.magnumpa.taches.Remarque
 import io.github.auborddulit.magnumpa.taches.Stock
 import io.github.auborddulit.magnumpa.taches.Suivi
 import io.github.auborddulit.magnumpa.taches.Suivis
@@ -36,7 +41,9 @@ import io.github.auborddulit.magnumpa.taches.Tache
 import io.github.auborddulit.magnumpa.taches.Tournee
 import java.io.File
 import java.io.IOException
+import java.util.UUID
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -49,6 +56,9 @@ class Document(val nom: String, val type: String, val octets: ByteArray)
 
 /** Un fichier prêt à être ouvert dans le lecteur du téléphone. */
 class Ouvrable(val fichier: File, val type: String)
+
+/** Ce qu'un passage est en train de faire : relire la liste, lire les mails, ou faire le point. */
+enum class Phase { TACHES, MAILS, POINTS }
 
 /** Pourquoi un geste n'a pas abouti. Le bandeau dit ce qui s'est passé et quoi faire. */
 enum class Raison { TROP_GROS, DISPARU, SANS_LECTEUR, TELEPHONE, ILLISIBLE, SANS_APPAREIL_PHOTO }
@@ -70,6 +80,13 @@ sealed interface Annonce {
     /** Un brouillon vient d'être déposé dans la boîte. Ce geste ne s'annule pas : l'app ne supprime rien. */
     data class Depose(val dossier: String, val boite: String, val encore: Boolean) : Annonce
     data class EchecDepot(val panne: PanneMail?) : Annonce
+    /** Un fichier à joindre est introuvable : le brouillon n'a pas été déposé. */
+    data class SansPiece(val nom: String) : Annonce
+    data object MailTropLourd : Annonce
+    /** Une remarque est notée, mais ne peut pas être prise en compte tout de suite. */
+    data object RemarqueNotee : Annonce
+    /** Une remarque retirée ; elle peut revenir. */
+    data class RemarqueRetiree(val tache: String, val remarque: Remarque) : Annonce
     /** [web] : le lien vient d'un contact trouvé sur le Web, que l'utilisateur vient de rattacher. */
     data class Relie(val tache: String, val lien: Lien, val web: Boolean = false) : Annonce
     /** Une recherche sur le Web a trouvé des contacts : ils sont sur l'écran de la tâche, à vérifier. */
@@ -85,10 +102,10 @@ sealed interface Annonce {
     data object Occupe : Annonce
 }
 
-/** Ce que le premier « Faire le point » annonce avant d'envoyer quoi que ce soit : les tâches qui partent, et celles qui restent. */
 /** Un dépôt qui attend que l'utilisateur montre le dossier des brouillons. */
 class DossierAChoisir(val tache: String, val brouillon: String, val dossiers: List<DossierVu>)
 
+/** Ce que le premier « Faire le point » annonce avant d'envoyer quoi que ce soit : les tâches qui partent, et celles qui restent. */
 class Depart(val partantes: List<Tache>, val sansLien: List<String>)
 
 /** Les tâches de la liste suivie, ce que l'app sait de chacune, et les gestes de l'utilisateur sur elles. */
@@ -124,7 +141,7 @@ class TachesViewModel(
 
     init {
         // Un passage vient de se faire sans écran, app ouverte : on montre ce qu'il a trouvé.
-        viewModelScope.launch { verrou.faits.drop(1).collect { passer(annoncer = false) } }
+        viewModelScope.launch { verrou.faits.drop(1).collect { if (aReprendre) reprendre() else passer(annoncer = false) } }
     }
 
     /** Null tant que la liste n'a jamais été lue. */
@@ -211,6 +228,20 @@ class TachesViewModel(
         private set
 
     private var charge = false
+    /** Un réglage a changé pendant un passage : ce passage ne l'a pas vu, un autre doit suivre. */
+    private var aReprendre = false
+    /** Les tâches dont les mails n'ont pas pu être lus au dernier passage : leur point ne se refait pas. */
+    var nonLues: Set<String> by mutableStateOf(emptySet())
+        private set
+    /** Ce qu'un passage est en train de faire. */
+    var phase by mutableStateOf(Phase.TACHES)
+        private set
+    /** Les tâches que ce passage doit encore regarder, dans l'ordre : la première est en cours. */
+    var enAttente: List<String> by mutableStateOf(emptyList())
+        private set
+    /** Ce que l'assistant fait pour une tâche dont le point se prépare. */
+    var etapes: Map<String, Travail> by mutableStateOf(emptyMap())
+        private set
     private var question: Job? = null
     private val suites = mutableMapOf<String, Job>()
 
@@ -241,8 +272,13 @@ class TachesViewModel(
             panneFichiers = null
             suivi = withContext(fond) { suivis().tous() }
             recharger()
-            passer(annoncer = false)
+            passer(annoncer = false, tenir = true)
         }
+    }
+
+    private fun reprendre() {
+        aReprendre = false
+        relancer()
     }
 
     fun annonceDite() { annonce = null }
@@ -284,9 +320,11 @@ class TachesViewModel(
 
     fun dire(raison: Raison) { annonce = Annonce.Echec(raison) }
 
-    private fun passer(annoncer: Boolean) {
-        if (enCours) return
+    /** [tenir] : si un passage est déjà en cours, en refaire un juste après, au lieu d'y renoncer. */
+    private fun passer(annoncer: Boolean, tenir: Boolean = false) {
+        if (enCours) { if (tenir) aReprendre = true; return }
         if (!verrou.prendre()) {
+            if (tenir) aReprendre = true
             if (annoncer) annonce = Annonce.Occupe
             return
         }
@@ -296,14 +334,32 @@ class TachesViewModel(
                 passage(annoncer)
             } finally {
                 verrou.rendre()
-                avancement = null
-                enCours = false
+                fini()
             }
+            if (aReprendre) reprendre()
         }
     }
 
+    /** Vrai une fois que l'utilisateur a accepté le tout premier envoi à Claude. */
+    val accord: Boolean get() = preferences.annonceFaite
+
+    private fun fini() {
+        avancement = null
+        enAttente = emptyList()
+        enCours = false
+    }
+
+    /** Les décisions qui attendent l'utilisateur pour une tâche, et où elle en est. */
+    fun decisions(tache: Tache, boite: Boolean): List<Decision> = decisionsDe(tache, suivi[tache.cle], boite, tache.cle in enPoint)
+
+    fun etat(tache: Tache, boite: Boolean): Etat = etatDe(
+        decisions(tache, boite), suivi[tache.cle],
+        occupe = tache.cle in enPoint || tache.cle in enAttente || tache.cle in enRecherche, rate = tache.cle in nonLues || tache.cle in rates,
+    )
+
     private suspend fun passage(annoncer: Boolean) {
         run {
+            phase = Phase.TACHES
             if (!charge) {
                 // D'abord ce qui est déjà sur le téléphone : l'accueil ne reste pas vide sans réseau.
                 val (gardees, quand) = withContext(fond) { tournee().let { t -> (if (t.liste() != null) stock().taches() else null) to t.derniereLecture() } }
@@ -319,8 +375,8 @@ class TachesViewModel(
                     luLe = bilan.quand
                     panne = null
                     val mails = enqueter(bilan.taches, tout = annoncer)
-                    // L'IA n'est appelée que par « Faire le point » : jamais d'office à l'ouverture de l'app.
-                    val points = if (annoncer && panneBoite == null && panneFichiers == null) lancerLesPoints(bilan.taches) else null
+                    // À l'ouverture aussi, l'IA refait le point des tâches qui ont bougé, dans la limite du jour (décidé le 01/01/2027).
+                    val points = if (panneFichiers == null && (panneBoite == null || nonLues.isNotEmpty())) lancerLesPoints(bilan.taches.filterNot { it.cle in nonLues }, doffice = !annoncer) else null
                     if (annoncer && depart == null) annonce = if (points != null) Annonce.Points(points) else Annonce.Relues(bilan.taches.size, mails)
                 }
                 is Bilan.Rate -> panne = bilan.panne
@@ -341,9 +397,15 @@ class TachesViewModel(
             boite to if (tout || !e.recent()) lues else if (boite) lues.filter { (connus[it.cle]?.cherche ?: 0L) == 0L } else emptyList()
         }
         if (aFaire.isNotEmpty()) {
-            val constat = withContext(fond) { enquete().passer(aFaire) { fait, sur -> if (aLaBoite) avancement = fait to sur } }
+            if (aLaBoite) { phase = Phase.MAILS; enAttente = aFaire.map { it.cle } }
+            val constat = withContext(fond) {
+                enquete().passer(aFaire) { fait, sur -> if (aLaBoite) { avancement = fait to sur; enAttente = aFaire.drop(fait - 1).map { it.cle } } }
+            }
+            avancement = null
+            enAttente = emptyList()
             suivi = withContext(fond) { suivis().tous() }
             panneBoite = constat.mail
+            nonLues = constat.ratees
             panneFichiers = constat.fichiers
             // Seul un passage complet et sans panne compte comme « récent ».
             if (aFaire.size == lues.size && constat.mail == null && constat.fichiers == null) withContext(fond) { enquete().passageFait() }
@@ -355,16 +417,20 @@ class TachesViewModel(
     /**
      * La fin du passage, avec une clé Claude : le point des tâches reliées dont quelque chose a changé.
      * Rend le nombre de points faits ; null sans clé, ou si le premier envoi attend l'accord de l'utilisateur.
+     *
+     * [doffice] : à l'ouverture de l'app. Rien n'est alors demandé, rien ne part sans l'accord déjà
+     * donné, et une panne que seul l'utilisateur peut lever n'est pas retentée à chaque ouverture.
      */
-    private suspend fun lancerLesPoints(lues: List<Tache>): Int? {
+    private suspend fun lancerLesPoints(lues: List<Tache>, doffice: Boolean): Int? {
         if (!cleIa) return null
-        val partantes = withContext(fond) { assistant().partantes(lues) }
+        if (doffice && (!preferences.annonceFaite || preferences.blocage != null)) return null
+        val partantes = withContext(fond) { assistant().partantes(lues, doffice) }
         suivi = withContext(fond) { suivis().tous() }
         if (partantes.isNotEmpty() && !preferences.annonceFaite) {
             depart = Depart(partantes, lues.filter { suivi[it.cle]?.aRelier != false }.map { it.titre })
             return null
         }
-        val faits = pointer(partantes)
+        val faits = pointer(partantes, passage = true)
         synchroniser(lues - partantes.toSet())
         return faits
     }
@@ -379,13 +445,12 @@ class TachesViewModel(
         enCours = true
         viewModelScope.launch {
             try {
-                val faits = pointer(prevu.partantes)
+                val faits = pointer(prevu.partantes, passage = true)
                 synchroniser(taches.orEmpty() - prevu.partantes.toSet())
                 annonce = Annonce.Points(faits)
             } finally {
                 verrou.rendre()
-                avancement = null
-                enCours = false
+                fini()
             }
         }
     }
@@ -393,22 +458,33 @@ class TachesViewModel(
     /** « Annuler », dans l'annonce du premier passage : rien ne part. */
     fun rester() { depart = null }
 
-    /** Fait le point des tâches données, l'une après l'autre. Une panne qui les touche toutes arrête la série. */
-    private suspend fun pointer(aFaire: List<Tache>): Int {
+    /**
+     * Fait le point des tâches données, l'une après l'autre. Une panne qui les touche toutes arrête la
+     * série. Hors d'un [passage], c'est la suite d'un geste : l'avancement affiché n'est pas le sien.
+     */
+    private suspend fun pointer(aFaire: List<Tache>, passage: Boolean): Int {
         var faits = 0
         if (aFaire.isNotEmpty()) { panneIa = null; preferences.blocage = null }
+        if (passage) phase = Phase.POINTS
         for ((i, tache) in aFaire.withIndex()) {
-            if (aFaire.size > 1) avancement = i + 1 to aFaire.size
+            if (passage) { avancement = i + 1 to aFaire.size; enAttente = aFaire.drop(i).map { it.cle } }
             enPoint = enPoint + tache.cle
-            val issue = withContext(fond) { assistant().point(tache) }
-            enPoint = enPoint - tache.cle
+            val issue = withContext(fond) { assistant().point(tache) { etapes = etapes + (tache.cle to it) } }
+            etapes = etapes - tache.cle
+            // Un geste a relancé le point de cette tâche entre-temps : il reste en préparation.
+            if (passage && tache.cle !in suites) enPoint = enPoint - tache.cle
             suivi = suivi + (tache.cle to withContext(fond) { suivis().lire(tache.cle) })
             when (issue) {
                 Issue.Fait -> { faits++; rates = rates - tache.cle }
                 Issue.RienDeNeuf, Issue.PasPrete -> rates = rates - tache.cle
-                is Issue.Rate -> if (issue.panne in Assistant.PAR_TACHE) rates = rates + (tache.cle to issue.panne) else { panneIa = issue.panne; break }
+                is Issue.Rate -> if (issue.panne in Assistant.PAR_TACHE) rates = rates + (tache.cle to issue.panne) else {
+                    panneIa = issue.panne
+                    if (issue.panne in Ronde.IA_BLOQUANTES) preferences.blocage = issue.panne.name
+                    break
+                }
             }
         }
+        if (passage) { avancement = null; enAttente = emptyList() }
         appels = withContext(fond) { assistant().appelsDuJour() }
         return faits
     }
@@ -447,20 +523,75 @@ class TachesViewModel(
         }
     }
 
-    /** Ce qui suit un geste, une fois passé le temps de « Annuler » : le point de la tâche, ou seulement la note à jour. */
-    private fun suite(cle: String, point: Boolean) {
+    /**
+     * Ce qui suit un geste, une fois passé le temps de « Annuler » : le point de la tâche, ou seulement
+     * la note à jour. [attendre] est faux pour une remarque : elle se retire d'un geste, rien ne presse d'« Annuler ».
+     */
+    private fun suite(cle: String, point: Boolean, attendre: Boolean = true) {
         suites.remove(cle)?.cancel()
         val pointer = point && cleIa
         if (pointer) enPoint = enPoint + cle
-        suites[cle] = viewModelScope.launch {
+        val travail = viewModelScope.launch(start = CoroutineStart.LAZY) {
+            val moi = coroutineContext[Job]
             try {
-                patience()
+                if (attendre) patience()
                 val tache = taches?.firstOrNull { it.cle == cle } ?: return@launch
-                if (pointer) pointer(listOf(tache)) else synchroniser(listOf(tache))
+                if (pointer) pointer(listOf(tache), passage = false) else synchroniser(listOf(tache))
             } finally {
-                enPoint = enPoint - cle
+                // Un geste plus récent a pris la suite : c'est à lui de dire quand la tâche est prête.
+                if (suites[cle] === moi || suites[cle] == null) { suites.remove(cle); enPoint = enPoint - cle }
             }
         }
+        suites[cle] = travail
+        travail.start()
+    }
+
+    /** « Corrige-moi ou précise… » : la remarque vaut pour cette tâche, jusqu'à ce que l'utilisateur la retire. Le point se refait aussitôt. */
+    fun remarquer(cle: String, texte: String) {
+        val net = texte.trim().take(REMARQUE_MAX)
+        if (net.isEmpty()) return
+        viewModelScope.launch {
+            val maintenant = System.currentTimeMillis()
+            if (!noter(cle) { s -> s.copy(remarques = (s.remarques + Remarque(UUID.randomUUID().toString(), net, maintenant)).takeLast(REMARQUES)) }) return@launch
+            reprendreLePoint(cle)
+        }
+    }
+
+    /** « Retirer » une remarque : le point se refait sans elle, si elle avait compté. */
+    fun retirer(cle: String, remarque: Remarque) {
+        viewModelScope.launch {
+            if (!noter(cle) { s -> s.copy(remarques = s.remarques.filterNot { it.id == remarque.id }) }) return@launch
+            annonce = Annonce.RemarqueRetiree(cle, remarque)
+            // Comme pour une réponse, le temps d'« Annuler » passe avant de refaire le point.
+            if (preferences.annonceFaite && suivi[cle]?.prete == true) suite(cle, point = true)
+        }
+    }
+
+    private fun reprendreLePoint(cle: String) {
+        // Le tout premier envoi passe par l'annonce de « Faire le point », et rien ne part pour une tâche sans lien.
+        if (cleIa && preferences.annonceFaite && suivi[cle]?.prete == true) suite(cle, point = true, attendre = false) else annonce = Annonce.RemarqueNotee
+    }
+
+    /** « Joindre à ce mail » : les fichiers cochés sont joints au brouillon, à la place de ceux d'avant. */
+    fun joindre(cle: String, brouillon: String, pieces: List<PieceJointe>) {
+        if (pieces.sumOf { it.taille } > Assistant.JOINTES_MAX) { annonce = Annonce.MailTropLourd; return }
+        viewModelScope.launch { changerPieces(cle, brouillon) { pieces } }
+    }
+
+    fun detacher(cle: String, brouillon: String, piece: PieceJointe) {
+        viewModelScope.launch { changerPieces(cle, brouillon) { it - piece } }
+    }
+
+    private suspend fun changerPieces(cle: String, brouillon: String, changement: (List<PieceJointe>) -> List<PieceJointe>) = noter(cle) { s ->
+        val actuel = s.avis?.brouillons?.firstOrNull { it.id == brouillon }?.takeIf { it.depose == 0L } ?: return@noter s
+        s.copy(avis = s.avis.avecBrouillon(actuel.copy(pieces = changement(actuel.pieces))))
+    }
+
+    /** Un fichier du téléphone pour un mail : il est rangé dans la tâche, sur le Nextcloud, puis joint au brouillon. */
+    private suspend fun joindreRange(cle: String, brouillon: String, nom: String, document: Document) {
+        val piece = PieceJointe(Lecture.duDossier(nom), nom, document.type, document.octets.size.toLong())
+        val deja = suivi[cle]?.avis?.brouillons?.firstOrNull { it.id == brouillon }?.pieces.orEmpty()
+        if (deja.sumOf { it.taille } + piece.taille > Assistant.JOINTES_MAX) annonce = Annonce.MailTropLourd else changerPieces(cle, brouillon) { it + piece }
     }
 
     /** Le texte d'un brouillon vient d'être copié : il est réglé, sa carte quitte « À toi ». */
@@ -500,6 +631,8 @@ class TachesViewModel(
                 is Depot.AChoisir -> dossierAChoisir = DossierAChoisir(cle, brouillon, issue.dossiers)
                 is Depot.Rate -> { depotsRates = depotsRates + (brouillon to issue.panne); annonce = Annonce.EchecDepot(issue.panne) }
                 Depot.Refuse -> annonce = Annonce.EchecDepot(null)
+                is Depot.SansPiece -> annonce = Annonce.SansPiece(issue.nom)
+                Depot.TropLourd -> annonce = Annonce.MailTropLourd
             }
             enDepot = null
         }
@@ -596,6 +729,14 @@ class TachesViewModel(
             is Annonce.Copie -> viewModelScope.launch {
                 noter(geste.tache) { s -> s.copy(avis = s.avis?.let { a -> a.copy(brouillons = a.brouillons.map { if (it.id == geste.brouillon) it.copy(regle = false) else it }) }) }
             }
+            is Annonce.RemarqueRetiree -> {
+                suites.remove(geste.tache)?.cancel()
+                enPoint = enPoint - geste.tache
+                viewModelScope.launch {
+                    if (!noter(geste.tache) { s -> s.copy(remarques = (s.remarques + geste.remarque).sortedBy { it.quand }) }) return@launch
+                    if (!geste.remarque.prise) reprendreLePoint(geste.tache)
+                }
+            }
             is Annonce.Retouche -> viewModelScope.launch { noter(geste.tache) { s -> s.copy(avis = s.avis?.avecBrouillon(geste.avant)) } }
             else -> Unit
         }
@@ -620,6 +761,7 @@ class TachesViewModel(
         val constat = withContext(fond) { enquete().passer(listOf(tache)) }
         suivi = withContext(fond) { suivis().tous() }
         panneBoite = constat.mail
+        nonLues = nonLues - cle + constat.ratees
         enRecherche = enRecherche - cle
         recharger()
     }
@@ -671,13 +813,16 @@ class TachesViewModel(
         propose = false
     }
 
-    /** Lit puis range un fichier que l'utilisateur vient de choisir ou de partager depuis une autre app. */
-    fun importer(cle: String, uri: Uri) {
+    /**
+     * Lit puis range un fichier que l'utilisateur vient de choisir ou de partager depuis une autre app.
+     * Avec un [brouillon], le fichier lui est aussi joint.
+     */
+    fun importer(cle: String, uri: Uri, brouillon: String? = null) {
         if (travail != null) return
         travail = ""
         viewModelScope.launch {
             when (val lu = withContext(fond) { lecteur(uri) }) {
-                is Lu.Pret -> deposer(cle, lu.document)
+                is Lu.Pret -> deposer(cle, lu.document, brouillon)
                 Lu.TropGros -> annonce = Annonce.Echec(Raison.TROP_GROS)
                 Lu.Illisible -> annonce = Annonce.Echec(Raison.ILLISIBLE)
             }
@@ -696,17 +841,17 @@ class TachesViewModel(
     }
 
     /** Range la photo que l'appareil photo du téléphone vient d'écrire, telle quelle. */
-    fun rangerLaPhoto(cle: String, fichier: File) {
+    fun rangerLaPhoto(cle: String, fichier: File, brouillon: String? = null) {
         if (travail != null) return
         travail = fichier.name
         viewModelScope.launch {
             val photo = withContext(fond) { Importer.photoPrise(fichier) }
-            if (photo != null) deposer(cle, photo) else annonce = Annonce.Echec(Raison.ILLISIBLE)
+            if (photo != null) deposer(cle, photo, brouillon) else annonce = Annonce.Echec(Raison.ILLISIBLE)
             travail = null
         }
     }
 
-    private suspend fun deposer(cle: String, document: Document) {
+    private suspend fun deposer(cle: String, document: Document, brouillon: String? = null) {
         val tache = taches?.firstOrNull { it.cle == cle } ?: return
         travail = document.nom
         if (document.octets.size > Enquete.TAILLE_MAX) { annonce = Annonce.Echec(Raison.TROP_GROS); return }
@@ -714,6 +859,7 @@ class TachesViewModel(
             is Resultat.Reussi -> {
                 suivi = withContext(fond) { suivis().tous() }
                 annonce = Annonce.Range(resultat.valeur.first)
+                if (brouillon != null) joindreRange(cle, brouillon, resultat.valeur.second, document)
             }
             is Resultat.Rate -> annonce = Annonce.EchecNextcloud(resultat.panne)
         }
@@ -769,6 +915,9 @@ class TachesViewModel(
     }
 
     companion object {
+        /** La longueur d'une remarque, et leur nombre par tâche : elles partent à chaque point. */
+        const val REMARQUE_MAX = 500
+        private const val REMARQUES = 20
         /** Dans le cache de l'app : le fichier que le lecteur du téléphone est en train de montrer. */
         const val DOSSIER_OUVERTS = "ouverts"
     }

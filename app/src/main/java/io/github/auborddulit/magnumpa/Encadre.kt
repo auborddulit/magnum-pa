@@ -3,6 +3,7 @@ package io.github.auborddulit.magnumpa
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
@@ -57,14 +58,14 @@ fun Invitation(titre: String, texte: String, modifier: Modifier = Modifier, bout
     }
 }
 
-/** Un petit bouton à contour, pour agir depuis un encadré. Il fait au moins 48 dp de haut. */
+/** Un petit bouton à contour, pour agir depuis un encadré. Il fait au moins 48 dp de haut. [sur] : sa couleur, posé sur un fond plein. */
 @Composable
-fun PetitBouton(texte: String, onClick: () -> Unit, modifier: Modifier = Modifier, actif: Boolean = true) {
+fun PetitBouton(texte: String, onClick: () -> Unit, modifier: Modifier = Modifier, actif: Boolean = true, sur: Color? = null) {
     val c = Kit.couleurs
     OutlinedButton(
         onClick = onClick, enabled = actif, modifier = modifier.heightIn(min = 48.dp),
-        shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, c.texteAttenue),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = c.texte),
+        shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, sur ?: c.texteAttenue),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = sur ?: c.texte),
         contentPadding = PaddingValues(horizontal = 18.dp),
     ) { Text(texte, style = MaterialTheme.typography.labelLarge) }
 }
@@ -95,6 +96,7 @@ fun textes(panne: PanneMail): Pair<Int, Int> = when (panne) {
     PanneMail.CERTIFICAT_REFUSE -> R.string.pb_certificat to R.string.pbm_certificat_texte
     PanneMail.CHIFFREMENT_IMPOSSIBLE -> R.string.pb_chiffrement to R.string.pb_chiffrement_texte
     PanneMail.STOCKAGE -> R.string.pb_stockage to R.string.pb_stockage_texte
+    PanneMail.RECHERCHE_REFUSEE -> R.string.pbm_recherche to R.string.pbm_recherche_texte
     PanneMail.AUTRE -> R.string.pbm_autre to R.string.pbm_autre_texte
 }
 

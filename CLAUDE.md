@@ -173,8 +173,10 @@ Des mots-clés seuls peuvent ramener des mails sans rapport. Avant le premier
 envoi à l'IA pour une telle tâche, montrer les mails trouvés et laisser
 l'utilisateur en écarter. Un mail écarté ne revient plus pour cette tâche.
 
-Recherche IMAP dans la boîte de réception et les Envoyés, sur 90 jours par
-défaut (réglable), 20 mails au plus par tâche, les plus récents d'abord.
+Recherche IMAP dans toute la boîte (réception, Envoyés, archives et dossiers),
+sauf la corbeille, les indésirables et les brouillons (décidé le 01/01/2027),
+sur 90 jours par défaut (réglable), 20 mails au plus par tâche, les plus récents
+d'abord.
 Regrouper par conversation (Message-ID, In-Reply-To, References). Sans aucun
 lien, la tâche s'affiche « À relier » et rien ne part vers l'IA pour elle.
 
@@ -365,21 +367,24 @@ de cette tâche sans attendre le passage suivant, dans la limite d'appels du
 jour. La carte affiche « Je prépare la suite… » pendant ce temps.
 
 ### Les écrans
-1. **Accueil** : sélecteur « À toi · Toutes », ligne du mode test, puis :
+1. **Accueil** (revu le 01/01/2027, maquettes `09-clarte-*`) : une carte d'état (« Je travaille… »,
+   « 2 choses à faire », « Rien à faire pour toi »), ligne du mode test, puis une seule liste :
    - « À toi » : une carte par décision (nom de la tâche en petit, la
      question ou « Relance prête », une ligne de contexte, les réponses à
      toucher). Liste vide : « Rien ne t'attend. Prochain passage lundi vers
      12 h. » ;
-   - « Toutes » : une carte par tâche (titre, point en une ligne, pastilles
-     « 1 brouillon », « 2 questions », « Devis lu », « À relier »), et la date
-     du dernier passage.
-   Bouton flottant « Faire le point », qui devient « Tâche 2 sur 6… ».
-2. **Tâche**, dans cet ordre : le point ; « À toi » (questions et brouillons
-   prêts, comme sur l'accueil) ; les devis, avec leur comparaison ; les
-   brouillons, à lire en entier, avec « Déposer » et « Refaire » ; les liens,
-   avec « + Ajouter » ; les contacts trouvés, avec « Rattacher » ; « Chercher
-   sur le Web » et ses résultats ; les PDF ; les mails liés, avec « Écarter ».
-   Bouton flottant « Ajouter un PDF ».
+   - « Je m'en occupe », « Pas à jour », « On attend », « À suivre », « Semble
+     terminée » : une ligne par tâche, avec ce que fait l'assistant ou ce qu'on attend.
+   Bouton flottant « Faire le point », caché pendant que l'assistant travaille.
+   Il travaille aussi à l'ouverture de l'app, si une tâche a changé, une fois
+   le premier envoi accepté.
+2. **Tâche**, dans cet ordre : à qui c'est de jouer ; « À toi » ; les remarques
+   de l'utilisateur, avec « Retirer » ; ce que fait l'assistant ; les étapes ; le
+   point ; les devis, avec leur comparaison ; les brouillons, à lire en entier,
+   avec leurs pièces jointes et « Déposer » ; « Détails », qui ouvre les mails
+   liés (avec « Écarter »), les fichiers, les liens (avec les contacts trouvés et
+   « Chercher sur le Web »), la note. En bas, toujours là : « Corrige-moi ou
+   précise… », et « + » pour ajouter un fichier.
 3. **Pour quelle tâche ?** : à l'arrivée d'un PDF partagé, le fichier en haut,
    puis les tâches, les plus récentes d'abord. Toucher une tâche range le PDF
    et ferme l'écran, avec le bandeau « Rangé dans … ».

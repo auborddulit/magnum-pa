@@ -97,7 +97,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Ecran { ACCUEIL, REGLAGES, COMPTE, LISTE, BOITE, TACHE, CONVERSATION, A_PROPOS, QUOI_DE_NEUF, ACCORD, CLE, CONSIGNES, BROUILLON, DEVIS, ACCORD_WEB, RECHERCHE }
+private enum class Ecran { ACCUEIL, REGLAGES, COMPTE, LISTE, BOITE, TACHE, VOLET, CONVERSATION, A_PROPOS, QUOI_DE_NEUF, ACCORD, CLE, CONSIGNES, BROUILLON, DEVIS, ACCORD_WEB, RECHERCHE }
 
 @Composable
 internal fun AppMagnumPA(
@@ -138,6 +138,7 @@ internal fun AppMagnumPA(
     var periode by remember { mutableStateOf(preferences.periode) }
     var brouillon by rememberSaveable { mutableStateOf<String?>(null) }
     var devis by rememberSaveable { mutableStateOf(0) }
+    var volet by rememberSaveable { mutableStateOf(Volet.MAILS) }
     var modele by remember { mutableStateOf(preferences.modele) }
     var appelsParJour by remember { mutableStateOf(preferences.appelsParJour) }
     var pagesParTache by remember { mutableStateOf(preferences.pagesParTache) }
@@ -301,6 +302,10 @@ internal fun AppMagnumPA(
             is Annonce.EchecDepot -> if (annonce.panne == null) dire(textes.getString(R.string.depot_refuse)) else if (pile.last() != Ecran.BROUILLON) {
                 dire(textes.getString(R.string.depot_rate) + ". " + textes.getString(textes(annonce.panne).second) + " " + textes.getString(R.string.depot_rien_ecrit))
             }
+            is Annonce.SansPiece -> dire(textes.getString(R.string.depot_sans_piece, annonce.nom))
+            Annonce.MailTropLourd -> dire(textes.getString(R.string.depot_trop_lourd))
+            Annonce.RemarqueNotee -> dire(textes.getString(R.string.dit_remarque_notee))
+            is Annonce.RemarqueRetiree -> dire(textes.getString(R.string.dit_remarque_retiree), annuler) { taches.annuler(annonce) }
             is Annonce.EchecIa -> dire(textes.getString(textes(annonce.panne).first) + ". " + textes.getString(textes(annonce.panne).second))
             is Annonce.EchecNextcloud -> dire(textes.getString(textes(annonce.panne).second, compte.liste?.nom.orEmpty()))
             is Annonce.EchecBoite -> dire(textes.getString(textes(annonce.panne).second))
@@ -331,6 +336,14 @@ internal fun AppMagnumPA(
             )
             return@KitTheme
         }
+        val sorties = SortiesTache(
+            onRetour = ::retour, onBoite = ::versBoite, onConversation = { conversation = it.cle; aller(Ecran.CONVERSATION) },
+            onBrouillon = { brouillon = it.id; aller(Ecran.BROUILLON) }, onDevis = { devis = it; aller(Ecran.DEVIS) },
+            onChercher = ::versRecherche,
+            // L'app n'ouvre aucune page elle-même : c'est le navigateur du téléphone qui la montre, au toucher.
+            onSource = { page -> if (!ouvrir(activite ?: contexte, page)) dire(textes.getString(R.string.pb_sans_navigateur)) },
+            onVolet = { volet = it; aller(Ecran.VOLET) },
+        )
         when (pile.last()) {
             Ecran.ACCUEIL -> EcranAccueil(
                 modele = taches, connecte = compte.serveur != null, liste = compte.liste?.nom, boite = boite.adresse != null, bandeau = bandeau,
@@ -338,6 +351,7 @@ internal fun AppMagnumPA(
                 onReconnecter = ::seReconnecter,
                 onTache = { ouverte = it.cle; aller(Ecran.TACHE) }, onCle = ::versCle,
                 onBrouillon = { tache, b -> ouverte = tache.cle; brouillon = b.id; aller(Ecran.BROUILLON) },
+                onMails = { ouverte = it.cle; volet = Volet.MAILS; aller(Ecran.VOLET) },
                 prochain = prochainPassage(contexte, rythme, jour, heure),
             )
             Ecran.REGLAGES -> EcranReglages(
@@ -378,14 +392,11 @@ internal fun AppMagnumPA(
             Ecran.TACHE -> {
                 val tache = taches.taches?.firstOrNull { it.cle == ouverte }
                 // La tâche n'est plus dans la liste (cochée ou supprimée ailleurs) : retour à l'accueil.
-                if (tache == null) LaunchedEffect(Unit) { retour() } else EcranTache(
-                    taches, tache, boite = boite.adresse != null, periode = periode, bandeau = bandeau,
-                    onRetour = ::retour, onBoite = ::versBoite, onConversation = { conversation = it.cle; aller(Ecran.CONVERSATION) },
-                    onBrouillon = { brouillon = it.id; aller(Ecran.BROUILLON) }, onDevis = { devis = it; aller(Ecran.DEVIS) }, pages = pagesParTache,
-                    onChercher = ::versRecherche,
-                    // L'app n'ouvre aucune page elle-même : c'est le navigateur du téléphone qui la montre, au toucher.
-                    onSource = { page -> if (!ouvrir(activite ?: contexte, page)) dire(textes.getString(R.string.pb_sans_navigateur)) },
-                )
+                if (tache == null) LaunchedEffect(Unit) { retour() } else EcranTache(taches, tache, boite.adresse != null, periode, bandeau, sorties, pagesParTache)
+            }
+            Ecran.VOLET -> {
+                val tache = taches.taches?.firstOrNull { it.cle == ouverte }
+                if (tache == null) LaunchedEffect(Unit) { retour() } else EcranVolet(volet, taches, tache, boite.adresse != null, periode, bandeau, sorties, pagesParTache)
             }
             Ecran.ACCORD -> EcranAccord(appelsParJour, onContinuer = { pile = pile.dropLast(1) + Ecran.CLE }, onRetour = ::retour)
             Ecran.ACCORD_WEB -> EcranAccordWeb(
@@ -394,7 +405,7 @@ internal fun AppMagnumPA(
                     rechercheWeb = true
                     preferences.rechercheWeb = true
                     // Depuis une tâche, on enchaîne sur la demande ; depuis les réglages, on y revient.
-                    pile = pile.dropLast(1).let { if (it.last() == Ecran.TACHE) it + Ecran.RECHERCHE else it }
+                    pile = pile.dropLast(1).let { if (it.last() == Ecran.VOLET || it.last() == Ecran.TACHE) it + Ecran.RECHERCHE else it }
                 },
                 onRetour = ::retour,
             )

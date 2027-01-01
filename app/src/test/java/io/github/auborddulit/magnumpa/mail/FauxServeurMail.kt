@@ -43,6 +43,12 @@ class FauxServeurMail(nom: String = "localhost", private val nomEnvoyes: String 
     val demandes: MutableList<String> = Collections.synchronizedList(mutableListOf())
     /** Coupe la liaison quand l'app demande [coupure]. */
     @Volatile var coupure: String? = null
+    /** Le serveur répond « non » à toute recherche qui contient ce texte, sans couper la liaison. */
+    @Volatile var refus: String? = null
+
+    /** Le nombre de liaisons ouvertes par l'app depuis le début. */
+    @Volatile var connexions = 0
+        private set
 
     init {
         mail.start()
@@ -53,6 +59,7 @@ class FauxServeurMail(nom: String = "localhost", private val nomEnvoyes: String 
         enFond {
             while (true) {
                 val client = tunnel.accept()
+                connexions++
                 val dedans = Socket("localhost", mail.imap.port)
                 enFond { client.use { ecouter(it, dedans) } }
                 enFond { dedans.use { it.getInputStream().copyTo(client.getOutputStream().let(::Vidant)) } }
@@ -79,7 +86,9 @@ class FauxServeurMail(nom: String = "localhost", private val nomEnvoyes: String 
     fun recu(
         de: String, objet: String, texte: String = "Bonjour.", jours: Int = 0, nom: String? = null, reponseA: String? = null,
         html: String? = null, pieces: List<Jointe> = emptyList(), copie: String? = null,
-    ): String = deposer(boite("INBOX"), de, nom, ADRESSE, objet, texte, jours, reponseA, html, pieces, copie)
+        /** Le dossier où il est rangé : la réception, ou un autre s'il a été classé ou archivé. */
+        dossier: String = "INBOX",
+    ): String = deposer(boite(dossier), de, nom, ADRESSE, objet, texte, jours, reponseA, html, pieces, copie)
 
     /** Un mail envoyé par Camille il y a [jours] jours, rangé dans son dossier des envoyés. */
     fun envoye(a: String, objet: String, texte: String = "Bonjour.", jours: Int = 0, reponseA: String? = null, copie: String? = null): String =
@@ -145,6 +154,10 @@ class FauxServeurMail(nom: String = "localhost", private val nomEnvoyes: String 
             val texte = String(tampon, 0, n, Charsets.ISO_8859_1)
             demandes += texte
             if (coupure?.let { it in texte } == true) return dedans.close()
+            if (" SEARCH " in texte && refus?.let { it in texte } == true) {
+                client.getOutputStream().run { write("${texte.substringBefore(' ')} NO recherche refusee\r\n".toByteArray()); flush() }
+                continue
+            }
             dedans.getOutputStream().write(tampon, 0, n)
         }
     }

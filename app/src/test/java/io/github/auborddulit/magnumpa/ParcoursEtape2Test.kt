@@ -132,10 +132,14 @@ class ParcoursEtape2Test {
         regle.onNodeWithText("Enregistrer et tester").performScrollTo().performClick()
 
         regle.onNodeWithText("Connexion réussie · boîte enregistrée").assertIsDisplayed()
-        regle.onNodeWithText("Connectée").assertIsDisplayed()
-        regle.onNodeWithText(FauxServeurMail.ADRESSE).assertIsDisplayed()
-        regle.onNodeWithText("Sent").assertIsDisplayed()
-        regle.onNodeWithText("Trouvé tout seul.", substring = true).assertIsDisplayed()
+        regle.onNodeWithText("Tout marche").assertIsDisplayed()
+        // Ce que je vois : de quoi vérifier que la recherche trouve vraiment des mails.
+        regle.onNodeWithText("Ce que je vois").assertExists()
+        regle.onNodeWithText("Mails sur 90 jours").assertExists()
+        regle.onNodeWithText("Je ne regarde jamais la corbeille, les indésirables ni les brouillons.", substring = true).assertExists()
+        regle.onNodeWithText(FauxServeurMail.ADRESSE).performScrollTo().assertIsDisplayed()
+        regle.onNodeWithText("Sent").performScrollTo().assertIsDisplayed()
+        regle.onNodeWithText("Trouvé tout seul.", substring = true).performScrollTo().assertIsDisplayed()
         // Plus aucun champ ici : le mot de passe ne se relit pas.
         regle.onNodeWithContentDescription("Mot de passe").assertDoesNotExist()
         assertEquals(boite.compte(), CompteMail.depuisTexte(coffre.lire(CoffreFort.BOITE)!!))
@@ -367,6 +371,19 @@ class ParcoursEtape2Test {
     }
 
     @Test
+    fun `l'écran de la boîte dit quels dossiers sont regardés`() {
+        brancher()
+        desMails()
+        boite.dossier("Chantiers 2026")
+        lancer()
+        regle.onNodeWithContentDescription("Réglages").performClick()
+        regle.onNodeWithText("Dossier des brouillons").performScrollTo().performClick()
+        regle.onNodeWithText("Dossiers regardés").performScrollTo().performClick()
+        regle.onNodeWithText("Je les lis seulement.").assertExists()
+        regle.onNodeWithText("Chantiers 2026").assertExists()
+    }
+
+    @Test
     fun `la boîte s'oublie depuis les réglages, et les liens des tâches restent`() {
         brancher()
         desMails()
@@ -375,11 +392,11 @@ class ParcoursEtape2Test {
         lancer()
         regle.onNodeWithContentDescription("Réglages").performClick()
         regle.onNodeWithText("Dossier des brouillons").performScrollTo().performClick()
-        regle.onNodeWithText("Connectée").assertIsDisplayed()
+        regle.onNodeWithText("Tout marche").assertIsDisplayed()
         // L'écran de la boîte garde les deux dossiers : celui des envoyés, trouvé, et celui des brouillons.
         regle.onNodeWithText("Dossier des envoyés").assertExists()
         regle.onNodeWithText("Sent").assertExists()
-        regle.onNodeWithText("Tester la connexion").performScrollTo().performClick()
+        regle.onNodeWithText("Tester de nouveau").performScrollTo().performClick()
         regle.onNodeWithText("Connexion réussie").assertIsDisplayed()
         regle.onNodeWithText("Oublier cette boîte").performScrollTo().performClick()
         regle.onNodeWithText("Les liens de tes tâches restent.", substring = true).assertIsDisplayed()

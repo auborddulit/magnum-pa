@@ -171,4 +171,23 @@ class BoiteViewModelTest {
         // Oublier n'a rien demandé à la boîte : l'app n'y touche pas.
         assertTrue(boite.demandes.isEmpty())
     }
+
+    @Test fun `ce que l'app voit dans la boîte est gardé, rafraîchi au bout d'un quart d'heure, et oublié avec elle`() {
+        boite.recu("contact@couverture.example", "Devis", jours = 2)
+        boite.recu("contact@couverture.example", "Vieux devis", jours = 20, dossier = "Archives")
+        val m = modele().apply { remplir() }
+        m.enregistrerEtTester()
+        val vue = m.vue!!
+        assertEquals(2, vue.mails)
+        assertTrue(vue.dossiers.containsAll(listOf("INBOX", "Archives")))
+        assertTrue(vue.dernier > 0)
+        // Revenir sur l'écran aussitôt ne relance rien ; un autre écran retrouve ce qui a été vu.
+        boite.demandes.clear()
+        m.regarder()
+        assertEquals(0, boite.demandes.size)
+        assertEquals(vue, modele().apply { regarder() }.vue)
+        m.oublier()
+        assertNull(m.vue)
+        assertNull(coffre.empreinte(CoffreFort.VUE))
+    }
 }

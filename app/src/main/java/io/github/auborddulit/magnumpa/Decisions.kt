@@ -70,7 +70,7 @@ fun CarteDecision(tache: String?, titre: String, contexte: String?, onOuvrir: ((
 fun CarteQuestion(tache: String?, question: Question, onOuvrir: (() -> Unit)?, onReponse: (String) -> Unit) {
     var autre by rememberSaveable(question.id) { mutableStateOf(false) }
     CarteDecision(tache, question.question, question.contexte, onOuvrir) {
-        question.choix.forEach { choix -> Puce(choix) { onReponse(choix) } }
+        question.choix.forEach { choix -> PetitBouton(choix, { onReponse(choix) }) }
         val texte = stringResource(if (question.choix.isEmpty()) R.string.repondre_points else R.string.autre)
         val dit = stringResource(R.string.autre_dit, question.question)
         PetitBouton(texte, { autre = true }, Modifier.semantics { contentDescription = dit })
@@ -90,12 +90,15 @@ fun CarteQuestion(tache: String?, question: Question, onOuvrir: (() -> Unit)?, o
  */
 @Composable
 fun CarteBrouillon(tache: String?, brouillon: Brouillon, onOuvrir: (() -> Unit)?, onLire: () -> Unit, onCopier: () -> Unit, onDeposer: (() -> Unit)? = null, occupe: Boolean = false) {
-    CarteDecision(tache, titreDe(brouillon), brouillon.texte.lineSequence().filter { it.isNotBlank() }.take(2).joinToString(" "), onOuvrir) {
+    val debut = brouillon.texte.lineSequence().filter { it.isNotBlank() }.take(2).joinToString(" ")
+    CarteDecision(tache, titreDe(brouillon), if (brouillon.pieceOubliee && onDeposer != null) stringResource(R.string.ci_joint_sans_piece) else debut, onOuvrir) {
         val titre = titreDe(brouillon)
         val lire = stringResource(R.string.lire_dit, titre)
         val copier = stringResource(R.string.copier_dit, titre)
         PetitBouton(stringResource(R.string.lire), onLire, Modifier.semantics { contentDescription = lire })
         val deposer = stringResource(R.string.deposer_dit, titre)
+        // Le mail annonce une pièce jointe et rien n'est joint : on passe par sa lecture, où les fichiers se joignent.
+        if (onDeposer != null && brouillon.pieceOubliee) return@CarteDecision
         if (onDeposer != null) PetitBoutonPlein(stringResource(R.string.deposer), { if (!occupe) onDeposer() }, Modifier.semantics { contentDescription = deposer })
         else PetitBoutonPlein(stringResource(R.string.copier), onCopier, Modifier.semantics { contentDescription = copier })
     }
@@ -110,15 +113,14 @@ fun titreDe(brouillon: Brouillon): String = stringResource(if (brouillon.mail.is
  * dit oui. « Voir les mails » ouvre la tâche, où il peut en écarter.
  */
 @Composable
-fun CarteAConfirmer(tache: String?, suivi: Suivi, onOuvrir: (() -> Unit)?, onOui: () -> Unit) {
+fun CarteAConfirmer(tache: String?, suivi: Suivi, onOuvrir: (() -> Unit)?, onVoir: () -> Unit, onOui: () -> Unit) {
     val mots = suivi.liens.mots.map { stringResource(R.string.entre_guillemets, it) }.joinToString(", ")
     CarteDecision(
         tache, pluralStringResource(R.plurals.mails_parlent_de, suivi.mails.size, suivi.mails.size, mots),
         stringResource(if (suivi.mails.size == 1) R.string.je_les_lis_un else R.string.je_les_lis), onOuvrir,
     ) {
-        Puce(stringResource(if (suivi.mails.size == 1) R.string.oui_lis_les_un else R.string.oui_lis_les), onClick = onOui)
-        // Sur l'écran de la tâche, les mails sont déjà là, plus bas.
-        if (onOuvrir != null) PetitBouton(stringResource(if (suivi.mails.size == 1) R.string.voir_les_mails_un else R.string.voir_les_mails), onOuvrir)
+        PetitBouton(stringResource(if (suivi.mails.size == 1) R.string.oui_lis_les_un else R.string.oui_lis_les), onOui)
+        PetitBouton(stringResource(if (suivi.mails.size == 1) R.string.voir_les_mails_un else R.string.voir_les_mails), onVoir)
     }
 }
 

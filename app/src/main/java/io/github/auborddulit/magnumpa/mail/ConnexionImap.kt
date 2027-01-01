@@ -1,6 +1,7 @@
 package io.github.auborddulit.magnumpa.mail
 
 import io.github.auborddulit.magnumpa.liens.Liens
+import io.github.auborddulit.magnumpa.liens.Regles
 import jakarta.mail.AuthenticationFailedException
 import jakarta.mail.FetchProfile
 import jakarta.mail.Flags
@@ -36,10 +37,17 @@ import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLException
 import javax.net.ssl.SSLSocketFactory
 import org.eclipse.angus.mail.imap.IMAPFolder
+import org.eclipse.angus.mail.imap.IMAPStore
 import org.eclipse.angus.mail.imap.protocol.IMAPProtocol
+import org.eclipse.angus.mail.imap.protocol.MessageSet
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
 
 /** Pourquoi la boîte mail n'a pas pu être lue. Chaque cas a son message à l'écran. */
 enum class PanneMail {
+    /** La boîte s'ouvre, mais elle refuse de chercher : ce n'est pas la même chose que « aucun mail ». */
+    RECHERCHE_REFUSEE,
     IDENTIFIANTS_REFUSES, SERVEUR_INTROUVABLE, SERVEUR_MUET, CERTIFICAT_REFUSE, CHIFFREMENT_IMPOSSIBLE,
     /** Le téléphone n'a pas pu garder ce qui a été lu. */
     STOCKAGE,
@@ -52,8 +60,29 @@ sealed interface Releve<out T> {
     data class Rate(val panne: PanneMail) : Releve<Nothing>
 }
 
+/** Le serveur a répondu « non » à une recherche, sans couper la liaison. Les recherches suivantes restent possibles. */
+class RechercheRefusee internal constructor(cause: Exception) : MessagingException("recherche refusée", cause)
+
 /** Les dossiers de la boîte : celui des envoyés, s'il a été trouvé, et tous ceux où le chercher. */
-data class Dossiers(val envoyes: String?, val autres: List<String>, val brouillons: String? = null)
+data class Dossiers(val envoyes: String?, val autres: List<String>, val brouillons: String? = null, val vue: Vue? = null)
+
+/**
+ * Ce que la boîte montre à l'app : combien de [mails] sur les [jours] derniers jours, dans quels
+ * [dossiers], et la date du [dernier] reçu (0 s'il n'y en a pas). Aucun contenu.
+ */
+data class Vue(val mails: Int, val jours: Int, val dossiers: List<String>, val dernier: Long, val quand: Long) {
+    fun versTexte(): String = JSONObject().put("mails", mails).put("jours", jours).put("dossiers", JSONArray(dossiers)).put("dernier", dernier).put("quand", quand).toString()
+
+    companion object {
+        fun depuisTexte(texte: String?): Vue? = try {
+            texte?.let(::JSONObject)?.let { o ->
+                Vue(o.getInt("mails"), o.getInt("jours"), o.getJSONArray("dossiers").let { a -> List(a.length()) { a.getString(it) } }, o.getLong("dernier"), o.getLong("quand"))
+            }
+        } catch (_: JSONException) {
+            null
+        }
+    }
+}
 
 /**
  * La connexion à la boîte mail : IMAP, toujours chiffrée avant l'envoi du mot de passe, certificat
@@ -68,10 +97,14 @@ class ConnexionImap(
     private val fabrique: SSLSocketFactory? = null,
     private val verificateurDeNom: HostnameVerifier = HttpsURLConnection.getDefaultHostnameVerifier(),
 ) {
-    /** Se connecte, ouvre la boîte de réception en lecture seule et cherche le dossier des envoyés. Ne modifie rien. */
-    fun tester(compte: CompteMail, envoyes: String? = null): Releve<Dossiers> = ouvrir(compte, envoyes) { boite ->
-        boite.reception()
-        Dossiers(boite.envoyes, boite.autres, boite.brouillons)
+    /**
+     * Se connecte, ouvre la boîte de réception en lecture seule, y fait une vraie recherche et trouve le
+     * dossier des envoyés. Ne modifie rien. Sans la recherche, « Connexion réussie » en dirait trop :
+     * elle compte aussi les mails des [jours] derniers jours, dossier par dossier, pour montrer ce qui est vu.
+     */
+    fun tester(compte: CompteMail, envoyes: String? = null, jours: Int = JOURS): Releve<Dossiers> = ouvrir(compte, envoyes) { boite ->
+        boite.essayerUneRecherche()
+        Dossiers(boite.envoyes, boite.autres, boite.brouillons, boite.regarder(jours))
     }
 
     /** Une visite de la boîte : [travail] y lit ce qu'il veut, puis tout est refermé. [envoyes] : le dossier choisi à la main, s'il y en a un. */
@@ -136,6 +169,7 @@ class ConnexionImap(
     private fun traduire(e: MessagingException): PanneMail {
         val causes = causes(e)
         return when {
+            causes.any { it is RechercheRefusee } -> PanneMail.RECHERCHE_REFUSEE
             causes.any { it is AuthenticationFailedException } -> PanneMail.IDENTIFIANTS_REFUSES
             causes.any { it is UnknownHostException } -> PanneMail.SERVEUR_INTROUVABLE
             causes.any { it is CertificateException } -> PanneMail.CERTIFICAT_REFUSE
@@ -162,16 +196,31 @@ class ConnexionImap(
 
     private companion object {
         const val DELAI_MS = "15000"
-        const val DELAI_LECTURE_MS = "45000"
+        const val DELAI_LECTURE_MS = "60000"
+        /** La période regardée par l'essai, si l'utilisateur n'en a pas choisi une autre. */
+        const val JOURS = 90
     }
 }
 
 /**
- * La boîte, le temps d'une visite. Les deux seuls dossiers ouverts (réception et envoyés) le sont en
- * lecture seule, et refermés sans rien effacer. Le dépôt d'un brouillon n'ouvre aucun dossier.
+ * La boîte, le temps d'une visite. Les dossiers ne sont ouverts qu'en lecture seule, et refermés sans
+ * rien effacer. Le dépôt d'un brouillon n'ouvre aucun dossier.
+ *
+ * On cherche dans la réception, les envoyés et tous les autres dossiers (archives, classement de
+ * l'utilisateur), sauf la corbeille, les indésirables et les brouillons. Chaque dossier ouvert occupe
+ * une liaison, et une boîte n'en accepte qu'une dizaine : la réception et les envoyés restent ouverts,
+ * les autres le sont l'un après l'autre.
  */
 class BoiteOuverte internal constructor(private val boite: Store, private val moi: String, private val choisi: String?) {
     private val ouverts = mutableMapOf<String, Folder>()
+    /** Le seul autre dossier ouvert en ce moment, s'il y en a un. */
+    private var aCote: Folder? = null
+    /** Dans chaque dossier, les numéros des mails de la période : du premier au dernier, ou null s'il n'y en a pas. */
+    private val plages = mutableMapOf<Pair<String, Long>, IntRange?>()
+
+    /** Un endroit où chercher. [sens] : de quel côté y est l'utilisateur. */
+    private class Lieu(val nom: String, val sens: Sens)
+    private enum class Sens { RECU, ENVOYE, MELE }
 
     /** Les dossiers de la boîte, hors réception : c'est parmi eux que se trouve celui des envoyés. */
     val autres: List<String> by lazy { dossiers.map { it.fullName }.filterNot { it.equals(RECEPTION, ignoreCase = true) } }
@@ -204,7 +253,48 @@ class BoiteOuverte internal constructor(private val boite: Store, private val mo
 
     private val dossiers: List<Folder> by lazy { boite.defaultFolder.list("*").filter { it.type and Folder.HOLDS_MESSAGES != 0 } }
 
+    /** Gmail range tout mail, envoyé, reçu ou archivé, dans un seul dossier : ses autres dossiers n'en sont que des vues. */
+    private val tout: String? by lazy {
+        if ((boite as? IMAPStore)?.hasCapability("X-GM-EXT-1") != true) null
+        else dossiers.firstOrNull { d -> d.roles().any { it == "\\all" } }?.fullName
+    }
+
+    /** Où chercher : la réception, les envoyés, puis les autres dossiers, sans ceux qu'il ne faut pas fouiller. */
+    private val lieux: List<Lieu> by lazy {
+        val exclus = dossiers.filter { d -> d.roles().any { it in ROLES_EXCLUS } }
+        val autres = tout?.let(::listOf) ?: dossiers.filterNot { d ->
+            d.fullName.equals(RECEPTION, ignoreCase = true) || d.fullName == envoyes ||
+                exclus.any { d.fullName == it.fullName || d.fullName.startsWith(it.fullName + it.separator) } ||
+                d.fullName.split(d.separator).any { Regles.sansAccents(it.lowercase()) in NOMS_EXCLUS }
+        }.map { it.fullName }
+        listOf(Lieu(RECEPTION, Sens.RECU)) + listOfNotNull(envoyes?.let { Lieu(it, Sens.ENVOYE) }) + autres.map { Lieu(it, Sens.MELE) }
+    }
+
+    /** Pour compter sans compter deux fois : si un dossier contient tout, lui seul. */
+    private val lieuxSansDoublon: List<Lieu> get() = tout?.let { nom -> lieux.filter { it.nom == nom } } ?: lieux
+
+    private fun Folder.roles(): List<String> = (this as? IMAPFolder)?.attributes.orEmpty().map { it.lowercase() }
+
     internal fun reception(): Folder = dossier(RECEPTION)
+
+    /** Une vraie recherche dans la réception, courte : la boîte la comprend-elle ? */
+    internal fun essayerUneRecherche() {
+        numeros(reception(), System.currentTimeMillis() - ESSAI_MS, SubjectTerm("a"))
+    }
+
+    /** Compte les mails de la période, dossier par dossier. Un dossier qui refuse n'est ni compté ni cité. */
+    internal fun regarder(jours: Int): Vue {
+        val maintenant = System.currentTimeMillis()
+        val vus = mutableListOf<String>()
+        var dernier = 0L
+        val mails = parcourir(lieuxSansDoublon, maintenant - jours * JOUR_MS) { dossier, sens ->
+            val numeros = numeros(dossier, maintenant - jours * JOUR_MS)
+            vus += dossier.fullName
+            if (sens != Sens.ENVOYE) numeros.lastOrNull()?.let { n -> dernier = maxOf(dernier, dossier.siLisible(null) { dossier.getMessage(n).receivedDate }?.time ?: 0L) }
+            numeros
+        }.size
+        return Vue(mails, jours, vus, dernier, maintenant)
+    }
 
     /** Le dossier des envoyés, ou null s'il n'y en a pas ou s'il ne s'ouvre pas : la réception se lit quand même. */
     private fun dossierEnvoyes(): Folder? {
@@ -219,21 +309,53 @@ class BoiteOuverte internal constructor(private val boite: Store, private val mo
 
     private fun dossier(nom: String): Folder = ouverts.getOrPut(nom) { boite.getFolder(nom).also { it.open(Folder.READ_ONLY) } }
 
-    private fun deux(): List<Pair<Folder, Boolean>> = listOfNotNull(reception() to false, dossierEnvoyes()?.let { it to true })
+    /** Un dossier autre que la réception et les envoyés : l'ouvrir referme le précédent. */
+    private fun autre(nom: String): Folder {
+        aCote?.let { if (it.fullName == nom && it.isOpen) return it else refermer(it) }
+        aCote = null
+        return boite.getFolder(nom).also { it.open(Folder.READ_ONLY); aCote = it }
+    }
+
+    /**
+     * Fait [lecture] dans chaque dossier de [ou], l'un après l'autre. Un dossier de classement qui ne
+     * s'ouvre pas ou refuse la recherche est sauté ; pour la réception et les envoyés, un refus se dit.
+     */
+    private fun <T> parcourir(ou: List<Lieu>, depuis: Long, lecture: (Folder, Sens) -> List<T>): List<T> = ou.flatMap { lieu ->
+        when (lieu.sens) {
+            Sens.RECU -> lecture(reception(), lieu.sens)
+            Sens.ENVOYE -> dossierEnvoyes()?.let { lecture(it, lieu.sens) }.orEmpty()
+            Sens.MELE -> {
+                val cle = lieu.nom to depuis
+                // Déjà vu pendant cette visite : rien n'y date de la période, inutile de le rouvrir.
+                if (cle in plages && plages[cle] == null) return@flatMap emptyList()
+                try {
+                    lecture(autre(lieu.nom), lieu.sens)
+                } catch (e: MessagingException) {
+                    if (e is FolderClosedException || e is StoreClosedException || (e !is RechercheRefusee && aCote?.isOpen == false)) throw e
+                    emptyList()
+                }
+            }
+        }
+    }
+
+    private fun refermer(dossier: Folder) {
+        // « false » : ne jamais effacer définitivement en refermant (règle 2).
+        try { if (dossier.isOpen) dossier.close(false) } catch (_: MessagingException) { } catch (_: RuntimeException) { }
+    }
 
     internal fun fermer() {
-        for (dossier in ouverts.values) {
-            // « false » : ne jamais effacer définitivement en refermant (règle 2).
-            try { if (dossier.isOpen) dossier.close(false) } catch (_: MessagingException) { } catch (_: RuntimeException) { }
-        }
+        (ouverts.values + listOfNotNull(aCote)).forEach(::refermer)
         ouverts.clear()
+        aCote = null
     }
 
     /** Combien de mails parlent de [mot], dans l'objet ou dans le texte, depuis [depuis]. */
-    fun compter(mot: String, depuis: Long): Int = deux().sumOf { (dossier, _) -> numeros(dossier, et(depuis, mots(listOf(mot)))).size }
+    fun compter(mot: String, depuis: Long): Int = 
+        parcourir(lieuxSansDoublon, depuis) { dossier, _ -> numeros(dossier, depuis, mots(listOf(mot))) }.size
 
     /** Combien de mails viennent de [qui] (une adresse ou un nom de domaine), ou lui sont adressés, depuis [depuis]. */
-    fun compterDe(qui: String, depuis: Long): Int = deux().sumOf { (dossier, envoye) -> numeros(dossier, et(depuis, gens(listOf(qui), envoye))).size }
+    fun compterDe(qui: String, depuis: Long): Int = 
+        parcourir(lieuxSansDoublon, depuis) { dossier, sens -> numeros(dossier, depuis, gens(listOf(qui), sens)) }.size
 
     /**
      * Les mails liés par [liens], les plus récents d'abord, [combien] au plus, avec leurs seuls en-têtes.
@@ -246,9 +368,9 @@ class BoiteOuverte internal constructor(private val boite: Store, private val mo
         val qui = (liens.contacts + liens.domaines).filter(::cherchable)
         if (liens.aQuelquUn && qui.isEmpty()) return emptyList()
         val quoi = liens.mots.toList()
-        return deux().flatMap { (dossier, envoye) ->
-            val numeros = numeros(dossier, et(depuis, if (qui.isEmpty()) null else gens(qui, envoye), if (quoi.isEmpty()) null else mots(quoi)))
-            enTetes(dossier, envoye, numeros.takeLast(combien + MARGE))
+        return parcourir(lieux, depuis) { dossier, sens ->
+            val numeros = numeros(dossier, depuis, if (qui.isEmpty()) null else gens(qui, sens), if (quoi.isEmpty()) null else mots(quoi))
+            enTetes(dossier, sens, numeros.takeLast(combien + MARGE))
         }.filter { !liens.aQuelquUn || liens.concerne(it) }.distinctBy { it.cle }.sortedByDescending { it.date }.take(combien)
     }
 
@@ -273,9 +395,9 @@ class BoiteOuverte internal constructor(private val boite: Store, private val mo
      */
     fun correspondants(texte: String, depuis: Long, combien: Int = 6): List<Trouve> {
         if (!cherchable(texte)) return emptyList()
-        val vus = deux().flatMap { (dossier, envoye) ->
-            enTetes(dossier, envoye, numeros(dossier, et(depuis, gens(listOf(texte), envoye))).takeLast(LOT))
-        }
+        val vus = parcourir(lieux, depuis) { dossier, sens ->
+            enTetes(dossier, sens, numeros(dossier, depuis, gens(listOf(texte), sens)).takeLast(LOT))
+        }.distinctBy { it.cle }
         return vus.flatMap { mail -> mail.autres.map { it to mail } }
             .filter { (qui, _) -> !qui.adresse.equals(moi, ignoreCase = true) && (qui.nom.contains(texte, ignoreCase = true) || qui.adresse.contains(texte, ignoreCase = true)) }
             .groupBy { it.first.adresse }
@@ -284,7 +406,11 @@ class BoiteOuverte internal constructor(private val boite: Store, private val mo
     }
 
     private fun retrouver(mail: Mail): Pair<Folder, Message>? {
-        val dossier = if (mail.envoye) dossierEnvoyes() ?: return null else reception()
+        val dossier = when {
+            mail.dossier != null -> if (dossiers.any { it.fullName == mail.dossier }) autre(mail.dossier) else return null
+            mail.envoye -> dossierEnvoyes() ?: return null
+            else -> reception()
+        }
         val uids = dossier as UIDFolder
         // Le serveur a renuméroté le dossier : ce numéro ne désigne plus ce mail.
         if (uids.uidValidity != mail.validite) return null
@@ -293,21 +419,32 @@ class BoiteOuverte internal constructor(private val boite: Store, private val mo
     }
 
     /**
-     * Les numéros des mails que le serveur trouve. La recherche lui est toujours confiée : si elle
-     * échoue (mot aux lettres qu'il refuse, par exemple), elle ne ramène rien, et l'app ne
-     * télécharge jamais la boîte pour chercher elle-même.
+     * Les numéros des mails que le serveur trouve depuis [depuis]. La recherche lui est toujours
+     * confiée : l'app ne télécharge jamais la boîte pour chercher elle-même. S'il la refuse,
+     * [RechercheRefusee] le dit : un refus n'est pas « aucun mail ».
+     *
+     * Il cherche d'abord les mails de la période, une fois par dossier, puis seulement parmi eux :
+     * fouiller le texte de toute une vieille boîte peut prendre plus longtemps que la liaison ne tient.
      */
-    private fun numeros(dossier: Folder, terme: SearchTerm): List<Int> {
+    private fun numeros(dossier: Folder, depuis: Long, vararg termes: SearchTerm?): List<Int> {
         if (dossier.messageCount == 0) return emptyList()
-        return try {
-            ((dossier as IMAPFolder).doCommand { protocole: IMAPProtocol -> protocole.search(terme) } as IntArray).sorted()
-        } catch (e: MessagingException) {
-            if (e is FolderClosedException || e is StoreClosedException || !dossier.isOpen) throw e
-            emptyList()
-        }
+        val periode = ReceivedDateTerm(ComparisonTerm.GE, Date(depuis))
+        val plage = plages.getOrPut(dossier.fullName to depuis) {
+            demander(dossier, null, periode).let { if (it.isEmpty()) null else it.first()..it.last() }
+        } ?: return emptyList()
+        return demander(dossier, plage, AndTerm((listOf<SearchTerm>(periode) + termes.filterNotNull()).toTypedArray()))
     }
 
-    private fun enTetes(dossier: Folder, envoye: Boolean, numeros: List<Int>): List<Mail> {
+    private fun demander(dossier: Folder, parmi: IntRange?, terme: SearchTerm): List<Int> = try {
+        ((dossier as IMAPFolder).doCommand { protocole: IMAPProtocol ->
+            if (parmi == null) protocole.search(terme) else protocole.search(arrayOf(MessageSet(parmi.first, parmi.last)), terme)
+        } as IntArray).sorted()
+    } catch (e: MessagingException) {
+        if (e is FolderClosedException || e is StoreClosedException || !dossier.isOpen) throw e
+        throw RechercheRefusee(e)
+    }
+
+    private fun enTetes(dossier: Folder, sens: Sens, numeros: List<Int>): List<Mail> {
         if (numeros.isEmpty()) return emptyList()
         val messages = dossier.getMessages(numeros.toIntArray()).filterNot { it.isExpunged }
         val aLire = FetchProfile().apply {
@@ -321,25 +458,28 @@ class BoiteOuverte internal constructor(private val boite: Store, private val mo
         dossier.fetch(messages.toTypedArray(), aLire)
         val validite = (dossier as UIDFolder).uidValidity
         return messages.mapNotNull { message ->
-            // Un mail effacé entre-temps est sauté, comme ceux que l'utilisateur a supprimés sans vider la corbeille.
+            // Un mail effacé entre-temps est sauté, comme ceux que l'utilisateur a supprimés sans vider la corbeille,
+            // et comme un brouillon, où qu'il soit rangé : ce n'est pas un échange.
             try {
-                if (message.isExpunged || message.isSet(Flags.Flag.DELETED)) null else dossier.lire(message, envoye, validite)
+                if (message.isExpunged || message.isSet(Flags.Flag.DELETED) || message.isSet(Flags.Flag.DRAFT)) null else dossier.lire(message, sens, validite)
             } catch (_: MessageRemovedException) {
                 null
             }
         }
     }
 
-    private fun Folder.lire(message: Message, envoye: Boolean, validite: Long): Mail {
+    private fun Folder.lire(message: Message, sens: Sens, validite: Long): Mail {
         fun un(nom: String): String? = siLisible(null) { message.getHeader(nom)?.firstOrNull() }
         fun tous(vararg noms: String): List<String> = noms.flatMap { nom -> siLisible(null) { message.getHeader(nom) }.orEmpty().toList() }
+        val de = EnTetes.expediteur(un("From"))
         return Mail(
-            envoye = envoye,
+            envoye = sens == Sens.ENVOYE || (sens == Sens.MELE && de.adresse.equals(moi, ignoreCase = true)),
+            dossier = if (sens == Sens.MELE) fullName else null,
             uid = (this as UIDFolder).getUID(message),
             validite = validite,
             identifiant = EnTetes.identifiant(un("Message-ID")),
             cites = EnTetes.identifiants(tous("In-Reply-To", "References")),
-            de = EnTetes.expediteur(un("From")),
+            de = de,
             pour = EnTetes.personnes(tous("To", "Cc", "Bcc")),
             objet = TexteDuMail.couper(EnTetes.texte(un("Subject")), 300),
             date = siLisible(null) { message.receivedDate }?.time
@@ -347,20 +487,21 @@ class BoiteOuverte internal constructor(private val boite: Store, private val mo
         )
     }
 
-    private fun et(depuis: Long, vararg termes: SearchTerm?): SearchTerm =
-        AndTerm((listOf<SearchTerm>(ReceivedDateTerm(ComparisonTerm.GE, Date(depuis))) + termes.filterNotNull()).toTypedArray())
-
     private fun ou(termes: List<SearchTerm>): SearchTerm = if (termes.size == 1) termes.single() else OrTerm(termes.toTypedArray())
 
     private fun mots(mots: List<String>): SearchTerm = ou(mots.flatMap { listOf(SubjectTerm(it), BodyTerm(it)) })
 
     /**
-     * Dans la réception, ceux qui écrivent ; dans les envoyés, ceux à qui l'on écrit. La recherche
+     * Dans la réception, ceux qui écrivent ; dans les envoyés, ceux à qui l'on écrit ; ailleurs, les
+     * deux, et la suite revérifie le sens de chaque mail. La recherche
      * porte sur l'en-tête lui-même : tous les serveurs y cherchent un morceau de texte, là où
      * certains ne trouvent une adresse que si elle est complète.
      */
-    private fun gens(qui: List<String>, envoye: Boolean): SearchTerm =
-        ou(qui.flatMap { x -> (if (envoye) DESTINATAIRES else EXPEDITEUR).map { HeaderTerm(it, x) } })
+    private fun gens(qui: List<String>, sens: Sens): SearchTerm = ou(
+        qui.flatMap { x ->
+            when (sens) { Sens.RECU -> EXPEDITEUR; Sens.ENVOYE -> DESTINATAIRES; Sens.MELE -> EXPEDITEUR + DESTINATAIRES }.map { HeaderTerm(it, x) }
+        },
+    )
 
     /** Un texte hors de l'alphabet simple ferait refuser la recherche d'une personne par certains serveurs. */
     private fun cherchable(texte: String) = texte.isNotBlank() && texte.all { it in ' '..'~' }
@@ -373,6 +514,17 @@ class BoiteOuverte internal constructor(private val boite: Store, private val mo
         const val MARGE = 10
         const val LOT = 40
         const val DOSSIERS_MAX = 40
+        const val JOUR_MS = 24 * 3600 * 1000L
+        /** La période de la recherche d'essai : une semaine, pour une réponse rapide. */
+        const val ESSAI_MS = 7 * JOUR_MS
+        /** Les dossiers où l'on ne cherche jamais, par leur rôle, puis par leur nom, en minuscules et sans accents. */
+        val ROLES_EXCLUS = setOf("\\trash", "\\junk", "\\drafts", "\\all", "\\flagged", "\\important")
+        val NOMS_EXCLUS = setOf(
+            "trash", "corbeille", "deleted", "deleted items", "deleted messages", "elements supprimes", "messages supprimes",
+            "junk", "junk e-mail", "junk email", "junk mail", "spam", "bulk", "bulk mail", "pourriel", "pourriels",
+            "indesirable", "indesirables", "courrier indesirable", "courriers indesirables", "messages indesirables",
+            "draft", "drafts", "brouillon", "brouillons", "outbox", "boite d'envoi",
+        )
         val EXPEDITEUR = listOf("From")
         val DESTINATAIRES = listOf("To", "Cc", "Bcc")
         val EN_TETES = listOf("From", "To", "Cc", "Bcc", "Subject", "Date", "Message-ID", "In-Reply-To", "References")

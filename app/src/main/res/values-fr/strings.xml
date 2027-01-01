@@ -51,7 +51,6 @@
 
     <!-- Compte Nextcloud -->
     <string name="compte_ligne_adresse">Adresse</string>
-    <string name="compte_tester_connexion">Tester la connexion</string>
     <string name="compte_test_reussi">Connexion réussie</string>
     <string name="compte_identifiant">Identifiant</string>
     <string name="compte_afficher">Afficher</string>
@@ -132,7 +131,6 @@
     <string name="pb_autre_texte">Ton Nextcloud a donné une réponse que je ne comprends pas. Réessaie dans un moment.</string>
 
     <!-- Accueil, étape 2 -->
-    <string name="point_tache">Tâche %1$d sur %2$d…</string>
     <string name="boite_invitation">Ajoute ta boîte mail</string>
     <string name="boite_invitation_texte">Je retrouverai les mails liés à chaque tâche. Je n\'y modifie rien, et je ne marque rien comme lu.</string>
     <string name="boite_ajouter">Ajouter ma boîte mail</string>
@@ -147,9 +145,7 @@
     <string name="relier_dit">Relier la tâche %1$s</string>
     <string name="je_cherche">Je cherche dans ta boîte…</string>
     <string name="rien_trouve">Aucun mail ni fichier trouvé</string>
-    <string name="pbm_devant">Boîte mail · %1$s</string>
     <string name="pbm_gardes">Les mails liés affichés sont ceux d\'avant.</string>
-    <string name="pbm_voir_boite">Vérifier la boîte</string>
     <string name="pbf_titre">Dossier des PDF illisible</string>
     <string name="pbf_gardes">Les fichiers affichés sont ceux d\'avant.</string>
     <string name="annuler">Annuler</string>
@@ -252,12 +248,9 @@
     <string name="boite_securite_aide">Les deux chiffrent la liaison. Dans le doute, garde SSL/TLS.</string>
     <string name="boite_port">Port</string>
     <string name="boite_lecture_seule">Je lis seulement\u00A0: je n\'envoie, ne déplace et ne supprime aucun mail, et je n\'en marque aucun comme lu.</string>
-    <string name="boite_connectee">Connectée</string>
     <string name="boite_ligne_serveur">Serveur</string>
     <string name="boite_chiffre">Le mot de passe reste chiffré sur ton téléphone. S\'il change, oublie cette boîte puis ajoute-la de nouveau\u00A0: tes liens restent.</string>
-    <string name="boite_dossiers">Dossiers lus</string>
     <string name="boite_reception">Boîte de réception</string>
-    <string name="boite_toujours">Toujours</string>
     <string name="boite_envoyes">Dossier des envoyés</string>
     <string name="boite_envoyes_trouve">Trouvé tout seul. Touche la ligne s\'il faut en montrer un autre.</string>
     <string name="boite_envoyes_choisi">Choisi par toi. Touche la ligne pour en montrer un autre.</string>
@@ -282,6 +275,8 @@
     <string name="pbm_muet">Pas de réponse</string>
     <string name="pbm_muet_texte">Ta boîte mail ne répond pas. Vérifie ta connexion, puis réessaie dans un moment.</string>
     <string name="pbm_certificat_texte">Je n\'ai pas pu vérifier l\'identité de ce serveur, je ne lui ai donc pas donné ton mot de passe. Vérifie le nom du serveur.</string>
+    <string name="pbm_recherche">Recherche refusée</string>
+    <string name="pbm_recherche_texte">Ta boîte accepte ton mot de passe, mais elle refuse de chercher dans tes mails. Réessaie dans un moment.</string>
     <string name="pbm_autre">Réponse inattendue</string>
     <string name="pbm_autre_texte">Ta boîte mail a donné une réponse que je ne comprends pas. Réessaie dans un moment.</string>
 
@@ -346,12 +341,7 @@
     </plurals>
 
     <!-- Étape 3 : l'assistant -->
-    <string name="a_toi">À toi</string>
     <string name="a_toi_combien">À toi · %1$d</string>
-    <string name="toutes_combien">Toutes · %1$d</string>
-    <string name="dernier_passage">Dernier passage %1$s</string>
-    <string name="rien_ne_tattend">Rien ne t\'attend.</string>
-    <string name="rien_ne_tattend_texte">Touche «\u00A0Faire le point\u00A0» pour que je regarde ce qui a bougé.</string>
     <string name="je_prepare_la_suite">Je prépare la suite…</string>
     <string name="autre">Autre…</string>
     <string name="autre_dit">Écrire une autre réponse à\u00A0: %1$s</string>
@@ -391,7 +381,6 @@
     <string name="ia_invalide_texte">Je l\'ai jetée, par prudence. Touche «\u00A0Faire le point\u00A0» pour réessayer.</string>
     <string name="voir_ma_cle">Voir ma clé</string>
     <string name="voir_les_reglages">Voir les réglages</string>
-    <string name="point_a_refaire">Point à refaire</string>
     <string name="semble_terminee">Semble terminée</string>
     <string name="semble_terminee_texte">Cette tâche semble terminée. C\'est toi qui la coches, dans ta liste.</string>
     <string name="points_aucun">Rien de neuf depuis mon dernier point</string>
@@ -401,7 +390,7 @@
     <string name="dit_retouche">Brouillon réécrit · %1$s</string>
     <string name="depart_sans_lien_une">«\u00A0%1$s\u00A0» n\'a pas de lien\u00A0: elle ne part pas.</string>
     <string name="depart_sans_lien">%1$d tâches n\'ont pas de lien\u00A0: elles ne partent pas.</string>
-    <string name="depart_cout">Compte quelques centimes par tâche. Je ne te le redemanderai pas.</string>
+    <string name="depart_cout">Compte quelques centimes par tâche. Je ne te le redemanderai pas\u00A0: ensuite, je refais le point quand une tâche a bougé, aussi à l\'ouverture de l\'app.</string>
     <string name="continuer">Continuer</string>
     <string name="point_du">Point du %1$s</string>
     <string name="prochaine_action">Ensuite\u00A0: %1$s</string>
@@ -422,9 +411,6 @@
     <string name="pas_lu_lourd">Pas lu\u00A0: trop lourd pour Claude</string>
     <string name="pas_lu_illisible">Pas lu\u00A0: illisible ou protégé par un mot de passe</string>
     <string name="pas_lu_introuvable">Pas lu\u00A0: je ne l\'ai pas retrouvé</string>
-    <string name="brouillon_a">À</string>
-    <string name="brouillon_objet">Objet</string>
-    <string name="retoucher">Retoucher</string>
     <string name="plus_court">Plus court</string>
     <string name="plus_court_demande">Réécris ce mail en plus court, sans rien retirer d\'important.</string>
     <string name="plus_ferme">Plus ferme</string>
@@ -434,11 +420,9 @@
     <string name="retouche_compte">Une retouche compte comme un appel à Claude.</string>
     <string name="retouche_en_cours">Je réécris le brouillon…</string>
     <string name="retouche_libre">à ta demande</string>
-    <string name="que_changer">Que dois-je changer\u00A0?</string>
-    <string name="que_changer_champ">Ce qu\'il faut changer</string>
     <string name="reecrire">Réécrire</string>
     <string name="copier_le_texte">Copier le texte</string>
-    <string name="brouillon_rien_envoye">Je n\'envoie rien. Tu le retrouves dans les brouillons de ta boîte\u00A0: tu relis, et tu envoies toi-même.</string>
+    <string name="brouillon_rien_envoye">Rien n\'est envoyé. Tu l\'envoies depuis ton app de mail.</string>
     <string name="devis_date">Date du devis</string>
     <string name="devis_validite">Valable jusqu\'au</string>
     <string name="devis_ht">Total HT</string>
@@ -456,7 +440,7 @@
     <string name="accord_titre">Avant d\'ajouter ta clé</string>
     <string name="accord_sort">Ce qui sortira du téléphone</string>
     <string name="accord_sort_texte">Pour chaque tâche reliée, j\'envoie à Claude, le service d\'Anthropic\u00A0:</string>
-    <string name="accord_sort_1">son titre et sa note\u00A0;</string>
+    <string name="accord_sort_1">son titre, sa note et tes remarques\u00A0;</string>
     <string name="accord_sort_2">le texte des mails liés\u00A0;</string>
     <string name="accord_sort_3">ses PDF et ses photos.</string>
     <string name="accord_tiers">Une partie vient d\'autres personnes\u00A0: tes correspondants, tes fournisseurs.</string>
@@ -464,7 +448,7 @@
     <string name="accord_reste_1">Une tâche sans lien, et les mails que tu as écartés.</string>
     <string name="accord_reste_2">Tes mots de passe et le reste de ta boîte.</string>
     <string name="accord_cout">Ce que ça coûte</string>
-    <string name="accord_cout_1">Quelques centimes par tâche à chaque point, payés sur ton compte Anthropic.</string>
+    <string name="accord_cout_1">Quelques centimes par tâche à chaque point, payés sur ton compte Anthropic. Je refais le point quand une tâche a bougé, aussi à l\'ouverture de l\'app.</string>
     <string name="accord_cout_2">Jamais plus de %1$d appels par jour.</string>
     <string name="accord_continuer">J\'ai compris, continuer</string>
     <string name="accord_sans_cle">Sans clé, l\'app marche comme aujourd\'hui\u00A0: tâches, mails et fichiers, sans mon avis.</string>
@@ -534,7 +518,7 @@
     <string name="quitter_mode_test_oui">Écrire dans les notes</string>
     <string name="quitter_mode_test_non">Rester en mode test</string>
     <string name="a_propos_claude">Claude, le service d\'Anthropic</string>
-    <string name="a_propos_claude_avec">Quand tu touches «\u00A0Faire le point\u00A0», pour chaque tâche reliée\u00A0: son titre, sa note, le texte de ses mails liés, ses PDF et ses photos, par une liaison chiffrée. Ces données sortent du téléphone, et une partie vient d\'autres personnes\u00A0: tes correspondants, tes fournisseurs.</string>
+    <string name="a_propos_claude_avec">Quand tu touches «\u00A0Faire le point\u00A0», quand tu réponds ou que tu me corriges, et quand une tâche a bougé, à l\'ouverture de l\'app ou à mon passage. Pour chaque tâche reliée\u00A0: son titre, sa note, tes remarques, le texte de ses mails liés, ses PDF et ses photos, par une liaison chiffrée. Ces données sortent du téléphone, et une partie vient d\'autres personnes\u00A0: tes correspondants, tes fournisseurs.</string>
     <string name="a_propos_claude_sans">Seulement si tu ajoutes une clé Claude dans les réglages. Sans clé, rien ne part vers Anthropic.</string>
     <plurals name="mails_parlent_de">
         <item quantity="one">%1$d mail parle de %2$s</item>
@@ -554,18 +538,6 @@
     </plurals>
     <string name="depart_quoi_un">Son titre, sa note, ses mails liés, ses PDF et ses photos.</string>
     <string name="depart_quoi">Pour chacune\u00A0: son titre, sa note, ses mails liés, ses PDF et ses photos.</string>
-    <plurals name="pastille_questions">
-        <item quantity="one">%1$d question</item>
-        <item quantity="many">%1$d questions</item>
-        <item quantity="other">%1$d questions</item>
-    </plurals>
-    <plurals name="pastille_brouillons">
-        <item quantity="one">%1$d brouillon</item>
-        <item quantity="many">%1$d brouillons</item>
-        <item quantity="other">%1$d brouillons</item>
-    </plurals>
-    <string name="pastille_devis_un">Devis lu</string>
-    <string name="pastille_devis">Devis lus</string>
     <plurals name="points_faits">
         <item quantity="one">%1$d point fait</item>
         <item quantity="many">%1$d points faits</item>
@@ -588,8 +560,8 @@
     <string name="deposer_dans">Déposer dans Brouillons</string>
     <string name="depot_en_cours">Je dépose le brouillon…</string>
     <string name="brouillon_a_coller">Je n\'envoie rien\u00A0: colle-le dans ton app de mail.</string>
-    <string name="depose_le">Déposé %1$s dans «\u00A0%2$s\u00A0». Ouvre ton app de mail pour le relire et l\'envoyer.</string>
-    <string name="depose_aujourdhui">aujourd\'hui %1$s</string>
+    <string name="depose_le">%1$s, dans «\u00A0%2$s\u00A0». Ouvre ton app de mail pour le relire et l\'envoyer.</string>
+    <string name="depose_aujourdhui">Aujourd\'hui %1$s</string>
     <string name="depose_retouche">Si tu le retouches, j\'en dépose un nouveau. L\'ancien reste dans ta boîte\u00A0: je ne supprime rien.</string>
     <string name="dit_depose">Déposé dans «\u00A0%1$s\u00A0» · %2$s</string>
     <string name="dit_depose_encore">Nouveau brouillon déposé dans «\u00A0%1$s\u00A0» · %2$s. L\'ancien y est toujours.</string>
@@ -713,5 +685,167 @@
         <item quantity="one">%1$d contact trouvé, à vérifier.</item>
         <item quantity="many">%1$d contacts trouvés, à vérifier.</item>
         <item quantity="other">%1$d contacts trouvés, à vérifier.</item>
+    </plurals>
+
+    <!-- Clarté : où on en est, corriger l'assistant, pièces jointes -->
+    <string name="je_travaille">Je travaille…</string>
+    <string name="travail_suite">Je prépare la suite</string>
+    <string name="travail_mails">Je lis tes mails</string>
+    <string name="travail_points">Je fais le point</string>
+    <string name="travail_ou">%1$s · tâche %2$d sur %3$d</string>
+    <string name="travail_a_toi">Tu peux déjà répondre à ce qui est à toi.</string>
+    <string name="jai_fini">J\'ai fini %1$s.</string>
+    <string name="le_reste_attend">Le reste attend une réponse.</string>
+    <string name="rien_a_faire">Rien à faire pour toi</string>
+    <string name="pret_a_faire_le_point">Prêt à faire le point</string>
+    <string name="pret_a_faire_le_point_texte">Touche «\u00A0Faire le point\u00A0»\u00A0: je regarde où en est chaque tâche.</string>
+    <string name="je_men_occupe">Je m\'en occupe</string>
+    <string name="je_men_occupe_combien">Je m\'en occupe · %1$d</string>
+    <string name="pas_a_jour">Pas à jour</string>
+    <string name="pas_a_jour_combien">Pas à jour · %1$d</string>
+    <string name="on_attend">On attend une réponse</string>
+    <string name="on_attend_combien">On attend · %1$d</string>
+    <string name="a_suivre_combien">À suivre · %1$d</string>
+    <string name="semble_terminee_combien">Semble terminée · %1$d</string>
+    <string name="je_lis_ses_mails">Je lis ses mails…</string>
+    <string name="cest_la_suivante">C\'est la suivante</string>
+    <string name="juste_apres">Juste après</string>
+    <string name="je_reprends">Je reprends avec ta remarque…</string>
+    <string name="mails_pas_lus">Ses mails n\'ont pas été lus.</string>
+    <string name="remarque_attend">Ta remarque attend le prochain point</string>
+    <string name="point_a_faire">Je n\'ai pas encore fait le point</string>
+    <string name="dernier_point">Dernier point\u00A0: %1$s.</string>
+    <string name="coche_la">Coche-la dans Tâches.</string>
+    <string name="aucun_lien">Aucun lien\u00A0: je ne sais pas quels mails lire.</string>
+    <string name="a_faire_toi_meme">À faire toi-même, hors de l\'app.</string>
+    <string name="cest_fait">C\'est fait</string>
+    <string name="cest_fait_remarque">C\'est fait\u00A0: %1$s</string>
+    <string name="a_envoyer">Un mail attend que tu l\'envoies</string>
+    <string name="a_envoyer_texte">Il est dans «\u00A0%1$s\u00A0». Relis-le et envoie-le depuis ton app de mail.</string>
+    <string name="cest_envoye">C\'est envoyé</string>
+    <string name="cest_envoye_remarque">J\'ai envoyé le mail «\u00A0%1$s\u00A0» à %2$s.</string>
+    <string name="ci_joint_sans_piece">Le mail dit «\u00A0ci-joint\u00A0», mais rien n\'est joint.</string>
+    <string name="pas_tout_lu">Je n\'ai pas pu tout lire</string>
+    <string name="pas_lu_tes_mails">Je n\'ai pas pu lire tes mails</string>
+    <string name="voir_la_boite">Voir la boîte</string>
+    <string name="stade_faite">Fait</string>
+    <string name="stade_en_cours">En ce moment</string>
+    <string name="stade_a_venir">À venir</string>
+    <string name="corrige_moi">Corrige-moi ou précise…</string>
+    <string name="corrige_moi_aide">Je refais le point dès que tu envoies.</string>
+    <string name="corrige_moi_plus_tard">J\'en tiendrai compte dès le prochain point.</string>
+    <string name="amorce_fait">C\'est déjà fait</string>
+    <string name="amorce_trompe">Tu te trompes</string>
+    <string name="amorce_attends">Attends</string>
+    <string name="envoyer_la_remarque">Envoyer la remarque</string>
+    <string name="tes_remarques">Tes remarques · %1$d</string>
+    <string name="remarques_aide">Elles valent pour cette tâche, jusqu\'à ce que tu les retires.</string>
+    <string name="remarque_prise">%1$s · j\'en tiens compte</string>
+    <string name="a_linstant">À l\'instant</string>
+    <string name="retirer">Retirer</string>
+    <string name="retirer_dit">Retirer\u00A0: %1$s</string>
+    <string name="ce_que_je_fais">Ce que je fais</string>
+    <string name="ou_on_en_est">Où on en est</string>
+    <string name="je_revois">Je revois cette étape</string>
+    <string name="details">Détails</string>
+    <string name="details_mails">Mails</string>
+    <string name="details_fichiers">Fichiers</string>
+    <string name="details_note">Ta note et la mienne</string>
+    <string name="tu_nas_rien_a_faire">Tu n\'as rien à faire.</string>
+    <string name="tu_nas_rien_a_faire_instant">Tu n\'as rien à faire pour l\'instant.</string>
+    <string name="cest_a_toi">C\'est à toi</string>
+    <string name="manque_choix">Il manque ton choix pour continuer.</string>
+    <string name="manque_reponse">Il manque ta réponse pour continuer.</string>
+    <string name="manque_depot">Un mail est prêt\u00A0: relis-le, puis dépose-le.</string>
+    <string name="manque_accord">Dis-moi si je peux lire ces mails.</string>
+    <string name="manque_lien">Dis-moi où chercher.</string>
+    <string name="manque_geste">Une chose est à faire hors de l\'app.</string>
+    <string name="manque_envoi">Il ne reste qu\'à envoyer le mail.</string>
+    <string name="je_reprends_titre">Je reprends avec ta remarque</string>
+    <string name="je_reprends_texte">Tu peux encore en ajouter une.</string>
+    <string name="point_a_faire_titre">Point pas encore fait</string>
+    <string name="point_a_faire_texte">Touche «\u00A0Faire le point\u00A0», ou laisse-moi le faire à mon prochain passage.</string>
+    <string name="je_surveille">Je surveille ses mails et ses fichiers. Je te préviens ici si quelque chose bouge.</string>
+    <string name="en_cours">En cours…</string>
+    <string name="fais_remarque">Lire ta remarque</string>
+    <string name="fais_refaire">Refaire le point</string>
+    <string name="fais_mails">Lire les mails</string>
+    <string name="fais_fichiers">Lire les fichiers</string>
+    <string name="fais_reflexion">Réfléchir et préparer la suite</string>
+    <string name="dis_moi_quoi_changer">Dis-moi quoi changer…</string>
+    <string name="depose_titre">Déposé</string>
+    <string name="brouillon_a_qui">À\u00A0: %1$s</string>
+    <string name="brouillon_quel_objet">Objet\u00A0: %1$s</string>
+    <string name="pieces_jointes">Pièces jointes</string>
+    <string name="pieces_jointes_combien">Pièces jointes · %1$d</string>
+    <string name="rien_nest_joint">Rien n\'est joint pour l\'instant</string>
+    <string name="rien_nest_joint_texte">Le mail dit «\u00A0ci-joint\u00A0».</string>
+    <string name="joindre_un_fichier">Joindre un fichier</string>
+    <string name="joindre_titre">Joindre à ce mail</string>
+    <string name="joindre_deja">Déjà dans la tâche</string>
+    <string name="joindre_aucun">Aucun fichier dans cette tâche.</string>
+    <string name="joindre_recu">Reçu par mail · %1$s · %2$s</string>
+    <string name="joindre_envoye">Envoyé par toi · %1$s · %2$s</string>
+    <string name="joindre_telephone">Sur le téléphone</string>
+    <string name="joindre_photo_aide">Un papier à envoyer</string>
+    <string name="joindre_fichier_aide">Un PDF ou une photo</string>
+    <string name="joindre_note">Un fichier du téléphone est aussi rangé dans la tâche, sur ton Nextcloud. Claude le lira au prochain point.</string>
+    <string name="joindre_rien">Ne rien joindre</string>
+    <string name="depot_sans_piece">Je n\'ai pas pu lire «\u00A0%1$s\u00A0»\u00A0: rien n\'a été déposé. Vérifie ta connexion, ou retire ce fichier.</string>
+    <string name="depot_trop_lourd">Ces fichiers pèsent plus de 18 Mo ensemble, trop pour un mail. Retires-en un.</string>
+    <string name="dit_remarque_notee">Remarque notée · j\'en tiendrai compte au prochain point</string>
+    <string name="dit_remarque_retiree">Remarque retirée</string>
+    <string name="jour_virgule_heure">%1$s, %2$s</string>
+    <string name="boite_tout_marche">Tout marche</string>
+    <string name="boite_essayee">Connexion et recherche essayées %1$s.</string>
+    <string name="boite_je_regarde">Je regarde ta boîte…</string>
+    <string name="boite_je_regarde_texte">J\'essaie la connexion et la recherche.</string>
+    <string name="boite_ce_que_je_vois">Ce que je vois</string>
+    <string name="boite_mails_de">Mails sur %1$s</string>
+    <string name="boite_dossiers_regardes">Dossiers regardés</string>
+    <string name="boite_dossiers_regardes_texte">Je les lis seulement.</string>
+    <string name="boite_dernier_mail">Dernier mail vu</string>
+    <string name="boite_aucun">Aucun</string>
+    <string name="boite_jamais">Je ne regarde jamais la corbeille, les indésirables ni les brouillons. Je lis seulement\u00A0: rien n\'est marqué, déplacé ni supprimé.</string>
+    <string name="boite_tester_de_nouveau">Tester de nouveau</string>
+    <plurals name="choses_a_faire">
+        <item quantity="one">%1$d chose à faire</item>
+        <item quantity="many">%1$d choses à faire</item>
+        <item quantity="other">%1$d choses à faire</item>
+    </plurals>
+    <plurals name="refus_pour">
+        <item quantity="one">Ta boîte a refusé de chercher pour %1$d tâche.</item>
+        <item quantity="many">Ta boîte a refusé de chercher pour %1$d tâches.</item>
+        <item quantity="other">Ta boîte a refusé de chercher pour %1$d tâches.</item>
+    </plurals>
+    <plurals name="coupure_pour">
+        <item quantity="one">La liaison avec ta boîte a coupé pour %1$d tâche.</item>
+        <item quantity="many">La liaison avec ta boîte a coupé pour %1$d tâches.</item>
+        <item quantity="other">La liaison avec ta boîte a coupé pour %1$d tâches.</item>
+    </plurals>
+    <plurals name="autres_a_jour">
+        <item quantity="one">%1$d autre est à jour.</item>
+        <item quantity="many">Les %1$d autres sont à jour.</item>
+        <item quantity="other">Les %1$d autres sont à jour.</item>
+    </plurals>
+    <plurals name="nouveaux">
+        <item quantity="one">%1$d nouveau</item>
+        <item quantity="many">%1$d nouveaux</item>
+        <item quantity="other">%1$d nouveaux</item>
+    </plurals>
+    <plurals name="depose_avec">
+        <item quantity="one">Déposé avec %1$d pièce jointe</item>
+        <item quantity="many">Déposé avec %1$d pièces jointes</item>
+        <item quantity="other">Déposé avec %1$d pièces jointes</item>
+    </plurals>
+    <plurals name="deposer_avec">
+        <item quantity="one">Déposer avec %1$d pièce jointe</item>
+        <item quantity="many">Déposer avec %1$d pièces jointes</item>
+        <item quantity="other">Déposer avec %1$d pièces jointes</item>
+    </plurals>
+    <plurals name="joindre_fichiers">
+        <item quantity="one">Joindre %1$d fichier</item>
+        <item quantity="many">Joindre %1$d fichiers</item>
+        <item quantity="other">Joindre %1$d fichiers</item>
     </plurals>
 </resources>

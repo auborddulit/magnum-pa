@@ -5,6 +5,7 @@ import io.github.auborddulit.magnumpa.Preferences
 import io.github.auborddulit.magnumpa.coffre.CoffreFort
 import io.github.auborddulit.magnumpa.liens.Liens
 import io.github.auborddulit.magnumpa.liens.Regles
+import io.github.auborddulit.magnumpa.mail.Attache
 import io.github.auborddulit.magnumpa.mail.CompteMail
 import io.github.auborddulit.magnumpa.mail.ConnexionImap
 import io.github.auborddulit.magnumpa.mail.Mail
@@ -37,6 +38,10 @@ sealed interface Depot {
     /** Le serveur ne dit pas quel dossier sert aux brouillons : à l'utilisateur de le montrer, une fois. */
     data class AChoisir(val dossiers: List<DossierVu>) : Depot
     data class Rate(val panne: PanneMail) : Depot
+    /** Un fichier à joindre n'a pas pu être lu : rien n'est déposé, plutôt qu'un mail auquel il manque une pièce. */
+    data class SansPiece(val nom: String) : Depot
+    /** Les pièces jointes pèsent trop lourd pour un mail. */
+    data object TropLourd : Depot
     /** Pas de boîte, brouillon disparu, ou destinataire qui n'est plus permis : rien n'est déposé. */
     data object Refuse : Depot
 }
@@ -49,6 +54,9 @@ sealed interface Cherche {
     /** La recherche sur le Web n'est pas allumée, ou la demande est vide : rien n'est parti. */
     data object Refuse : Cherche
 }
+
+/** Ce que l'assistant est en train de faire pour une tâche. */
+enum class Travail { MAILS, FICHIERS, REFLEXION }
 
 sealed interface Issue {
     /** Un nouveau point est gardé. */
@@ -102,12 +110,22 @@ class Assistant(
     /**
      * Les tâches qui partiraient vers l'IA si un passage commençait maintenant : reliées, et dont
      * quelque chose a changé depuis leur dernier point. Vide sans clé.
+     *
+     * [doffice] : à l'ouverture de l'app, sans que l'utilisateur l'ait demandé. Un point qui vient de
+     * rater n'est alors pas redemandé tout de suite : chaque essai coûte un appel.
      */
-    fun partantes(taches: List<Tache>): List<Tache> {
+    fun partantes(taches: List<Tache>, doffice: Boolean = false): List<Tache> {
         if (cle() == null) return emptyList()
         val consignes = consignes()
         // Une réponse écrite à la main dans la note compte comme un changement : elle est reprise d'abord.
-        return taches.filter { t -> (relireLaNote(t) ?: Suivi(t.cle)).let { it.prete && (it.avis == null || it.empreinte != empreinte(t, it, consignes)) } }
+        return taches.filter { t ->
+            val suivi = relireLaNote(t) ?: Suivi(t.cle)
+            if (!suivi.prete) return@filter false
+            val empreinte = empreinte(t, suivi, consignes)
+            (suivi.avis == null || suivi.empreinte != empreinte) && !(doffice && suivi.echec == empreinte && horloge() - suivi.echecLe in 0 until REPOS) &&
+                // Un mail que l'utilisateur est en train de préparer n'est remplacé d'office que si du courrier est arrivé.
+                !(doffice && suivi.avis?.enPreparation == true && suivi.dernierMail <= suivi.avis.quand)
+        }
     }
 
     /** Vrai si la note de la tâche porte déjà le bloc attendu : inutile d'interroger le serveur. */
@@ -123,7 +141,8 @@ class Assistant(
 
     /**
      * Ce qui compte pour décider d'un nouveau point : la tâche, sa note (hors du bloc de l'app), ses
-     * mails liés, ses fichiers, ses contacts, les réponses données et les consignes.
+     * mails liés, ses fichiers, ses contacts, les réponses données, les remarques et les consignes.
+     * « forme » change quand le point dit des choses nouvelles : chaque tâche est alors revue une fois.
      */
     internal fun empreinte(tache: Tache, suivi: Suivi, consignes: String): String = Mail.empreinte(
         JSONObject()
@@ -132,12 +151,13 @@ class Assistant(
             .put("contacts", JSONArray(suivi.liens.contacts.sorted())).put("mails", JSONArray(suivi.mails))
             .put("fichiers", JSONArray(suivi.fichiers.map { "${it.nom}|${it.taille}|${it.modifie}" }))
             .put("reponses", JSONArray((suivi.avis?.questions.orEmpty() + suivi.anciennes).filter { it.reponse != null }.map { "${it.question}|${it.reponse}" }))
-            .put("consignes", consignes).put("pages", preferences.pagesParTache)
+            .put("remarques", JSONArray(suivi.remarques.map { it.texte }))
+            .put("consignes", consignes).put("pages", preferences.pagesParTache).put("forme", FORME)
             .toString(),
     )
 
-    /** Fait le point d'une tâche. Un seul à la fois. */
-    fun point(tache: Tache): Issue = synchronized(verrou) {
+    /** Fait le point d'une tâche. Un seul à la fois. [avance] dit ce qui est en train de se faire. */
+    fun point(tache: Tache, avance: (Travail) -> Unit = {}): Issue = synchronized(verrou) {
         val cle = cle() ?: return Issue.PasPrete
         var suivi = relireLaNote(tache) ?: return Issue.Rate(PanneIa.STOCKAGE)
         if (!suivi.prete) return Issue.PasPrete
@@ -145,6 +165,8 @@ class Assistant(
         val empreinte = empreinte(tache, suivi, consignes)
         if (suivi.avis != null && suivi.empreinte == empreinte) return Issue.RienDeNeuf
 
+        val vues = suivi.remarques
+        avance(Travail.FICHIERS)
         val mails = suivis.mails(suivi.mails)
         val dossier = Dossier(preferences.pagesParTache)
         rassembler(tache, suivi, mails, dossier)?.let { return Issue.Rate(it) }
@@ -152,9 +174,14 @@ class Assistant(
         val contenu = dossier.blocs.apply { put(JSONObject().put("type", "text").put("text", donnees(tache, suivi, identifiants, dossier.lectures))) }
 
         if (!preferences.compterUnAppel(jour())) return Issue.Rate(PanneIa.LIMITE_DU_JOUR)
+        avance(Travail.REFLEXION)
+        fun rate(panne: PanneIa): Issue {
+            if (panne in PAR_TACHE) suivis.changer(tache.cle) { it.copy(echec = empreinte, echecLe = horloge()) }
+            return Issue.Rate(panne)
+        }
         val analyse = when (val r = client.demander(cle, preferences.modele.id, Consignes.systeme(Consignes.SOCLE, consignes), contenu, Consignes.schema())) {
-            is ReponseIa.Echec -> return Issue.Rate(r.panne)
-            is ReponseIa.Texte -> Analyse.lire(r.json) ?: return Issue.Rate(PanneIa.REPONSE_INVALIDE)
+            is ReponseIa.Echec -> return rate(r.panne)
+            is ReponseIa.Texte -> Analyse.lire(r.json) ?: return rate(PanneIa.REPONSE_INVALIDE)
         }
 
         // Règle 6 : un brouillon dont le destinataire n'est pas permis est refusé, et devient une question.
@@ -165,9 +192,14 @@ class Assistant(
             questions = analyse.questions + if (refuses.isEmpty()) emptyList() else listOf(Question("refus", t.aQuiEcrire, t.aQuiEcrireContexte, emptyList())),
             brouillons = gardes.mapIndexed { i, b -> Brouillon("b${i + 1}", identifiants[b.enReponseA]?.cle.orEmpty(), b.destinataire, b.objet, b.texte) },
             devis = analyse.devis, comparaison = analyse.comparaison, lectures = dossier.lectures,
+            etapes = analyse.etapes, attente = analyse.attente, aFaire = analyse.aFaire,
         )
         val anciennes = (suivi.avis?.questions.orEmpty().filter { it.reponse != null } + suivi.anciennes).take(ANCIENNES)
-        suivi = suivis.changer(tache.cle) { it.copy(avis = avis, empreinte = empreinte, anciennes = anciennes) } ?: return Issue.Rate(PanneIa.STOCKAGE)
+        suivi = suivis.changer(tache.cle) { it.copy(
+            avis = avis.avecPiecesDe(it.avis), empreinte = empreinte, anciennes = anciennes, echec = "", echecLe = 0,
+            // Une remarque faite pendant la réflexion n'y est pas : elle attend le point suivant.
+            remarques = it.remarques.map { r -> if (vues.any { v -> v.id == r.id }) r.copy(prise = true) else r },
+        ) } ?: return Issue.Rate(PanneIa.STOCKAGE)
         // Hors du mode test, le bloc de la note suit. S'il ne peut pas être écrit, le point reste bon : le passage suivant réessaiera.
         ecrireLeBloc(tache)
         Issue.Fait
@@ -295,7 +327,14 @@ class Assistant(
                 reponses.forEach { append("question : ${sur(it.question)}\nréponse de l'utilisateur : ${sur(it.reponse.orEmpty())}\n") }
                 append("</questions_deja_posees>\n")
             }
-            append("</$balise>\nNous sommes le ${aujourdhui()}. Fais le point de cette tâche.")
+            append("</$balise>\n")
+            // Hors des données : c'est l'utilisateur qui parle. Aucun texte lu ne peut imiter ces balises, ses « < » sont neutralisés.
+            if (suivi.remarques.isNotEmpty()) {
+                append("<remarques_utilisateur>\n")
+                suivi.remarques.forEach { append("- le ${jour(it.quand)} : ${sur(it.texte)}\n") }
+                append("</remarques_utilisateur>\n")
+            }
+            append("Nous sommes le ${aujourdhui()}. Fais le point de cette tâche.")
         }
     }
 
@@ -329,7 +368,11 @@ class Assistant(
             is ReponseIa.Echec -> return Issue.Rate(r.panne)
             is ReponseIa.Texte -> Analyse.lireRetouche(r.json) ?: return Issue.Rate(PanneIa.REPONSE_INVALIDE)
         }
-        suivis.changer(tache) { s -> s.copy(avis = s.avis?.avecBrouillon(actuel.copy(objet = objet.ifBlank { actuel.objet }, texte = texte, regle = false, depose = 0))) } ?: return Issue.Rate(PanneIa.STOCKAGE)
+        suivis.changer(tache) { s ->
+            // Un fichier a pu être joint pendant la réécriture : on part du brouillon tel qu'il est maintenant.
+            val present = s.avis?.brouillons?.firstOrNull { it.id == brouillon } ?: actuel
+            s.copy(avis = s.avis?.avecBrouillon(present.copy(objet = objet.ifBlank { actuel.objet }, texte = texte, regle = false, depose = 0, retouche = true)))
+        } ?: return Issue.Rate(PanneIa.STOCKAGE)
         Issue.Fait
     }
 
@@ -381,13 +424,30 @@ class Assistant(
         val cible = mails.firstOrNull { it.cle == actuel.mail }
         if (!permis(actuel.destinataire, cible, mails, suivi.liens)) return Depot.Refuse
         val connus = brouillons()
-        val lettre = Lettre(
-            compte.adresse, actuel.destinataire, actuel.objet, actuel.texte,
-            reponseA = cible?.identifiant.orEmpty(), references = cible?.cites.orEmpty(), quand = horloge(),
-        )
-        val fait = when (val r = imap.ouvrir(compte, null) { it.deposer(lettre, dossier ?: connus.choisi) }) {
-            is Releve.Rate -> return Depot.Rate(r.panne)
-            is Releve.Reussi -> when (val d = r.valeur) {
+        if (actuel.pieces.sumOf { it.taille } > JOINTES_MAX) return Depot.TropLourd
+        // Les fichiers de la tâche viennent du Nextcloud, les pièces jointes des mails de la boîte elle-même.
+        val attaches = mutableMapOf<String, ByteArray>()
+        for (piece in actuel.pieces.filter { it.ref.startsWith(Lecture.duDossier("")) }) {
+            attaches[piece.ref] = duNextcloud(suivi, piece) ?: return Depot.SansPiece(piece.nom)
+        }
+        var manque: String? = null
+        val issue = imap.ouvrir(compte, Envoyes.depuisTexte(coffre.lire(CoffreFort.ENVOYES)).choisi) { ouverte ->
+            for (piece in actuel.pieces.filterNot { it.ref in attaches }) {
+                val trouvee = mails.firstNotNullOfOrNull { m -> m.pieces.firstOrNull { Lecture.duMail(m.cle, it.chemin) == piece.ref }?.let { m to it } }
+                attaches[piece.ref] = trouvee?.let { (m, p) -> ouverte.piece(m, p, JOINTES_MAX.toInt()) } ?: run { manque = piece.nom; return@ouvrir null }
+            }
+            if (attaches.values.sumOf { it.size.toLong() } > JOINTES_MAX) return@ouvrir null
+            val lettre = Lettre(
+                compte.adresse, actuel.destinataire, actuel.objet, actuel.texte,
+                reponseA = cible?.identifiant.orEmpty(), references = cible?.cites.orEmpty(), quand = horloge(),
+                attaches = actuel.pieces.map { Attache(it.nom, it.type, attaches.getValue(it.ref)) },
+            )
+            ouverte.deposer(lettre, dossier ?: connus.choisi)
+        }
+        val fait = when (issue) {
+            is Releve.Rate -> return Depot.Rate(issue.panne)
+            is Releve.Reussi -> when (val d = issue.valeur) {
+                null -> return manque?.let { Depot.SansPiece(it) } ?: Depot.TropLourd
                 is Depose.AChoisir -> return Depot.AChoisir(d.dossiers)
                 is Depose.Fait -> d.dossier
             }
@@ -398,6 +458,13 @@ class Assistant(
         suivis.changer(tache) { s -> s.copy(avis = s.avis?.avecBrouillon(actuel.copy(regle = true, depose = horloge(), dossier = fait))) }
         // [encore] : une version d'avant sa retouche est déjà dans la boîte, et y reste.
         Depot.Fait(fait, compte.adresse, encore = actuel.dossier.isNotEmpty())
+    }
+
+    /** Le contenu d'un fichier rangé dans la tâche, ou null s'il a disparu ou si le Nextcloud ne répond pas. */
+    private fun duNextcloud(suivi: Suivi, piece: PieceJointe): ByteArray? {
+        val compte = coffre.lire(CoffreFort.COMPTE)?.let(Compte::depuisTexte) ?: return null
+        val rangement = suivi.dossier ?: return null
+        return (fichiers.lire(compte, rangement, piece.ref.removePrefix(Lecture.duDossier("")), JOINTES_MAX) as? Resultat.Reussi)?.valeur
     }
 
     /** Ce que l'app écrit, ou écrirait, dans son bloc à la fin de la note de la tâche. Vide s'il n'y a rien à y mettre. */
@@ -443,6 +510,12 @@ class Assistant(
         const val PAR_FICHIER = 15L * 1024 * 1024
         /** Ce que tous les fichiers d'une tâche peuvent peser ensemble, pour rester sous la limite de l'API. */
         const val EN_TOUT = 20L * 1024 * 1024
+        /** Ce que les pièces jointes d'un mail peuvent peser ensemble : au-delà, beaucoup de boîtes le refusent. */
+        const val JOINTES_MAX = 18L * 1024 * 1024
+        /** À l'ouverture de l'app, un point qui vient de rater attend ce temps avant d'être redemandé. */
+        private const val REPOS = 6 * 3600 * 1000L
+        /** À augmenter quand la réponse demandée à l'IA dit des choses nouvelles. */
+        private const val FORME = 2
         private const val TEXTE_DU_MAIL = 8000
         private const val DEMANDE = 500
         private const val ANCIENNES = 30

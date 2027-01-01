@@ -1,5 +1,33 @@
 # Journal des changements · Changelog
 
+## 0.4 — 2027-01-01
+
+### Français
+- L'accueil dit tout de suite où on en est : « Je travaille… », « 2 choses à faire » ou « Rien à faire pour toi ». Les tâches tiennent en une seule liste : à toi, je m'en occupe, on attend une réponse.
+- Chaque tâche commence par dire à qui c'est de jouer, puis montre ses étapes et ce que l'assistant est en train de faire. Les mails, les fichiers, les liens et la note sont rangés dans « Détails ».
+- Tu peux corriger l'assistant dans une tâche, à tout moment : « Corrige-moi ou précise… », en bas de l'écran. Ta remarque vaut pour cette tâche jusqu'à ce que tu la retires.
+- Joins des fichiers à un mail avant de le déposer : ceux de la tâche, une photo ou un fichier du téléphone. L'app prévient si le mail dit « ci-joint » et que rien n'est joint.
+- L'assistant se met aussi au travail quand tu ouvres l'app, si une tâche a bougé. La limite d'appels par jour ne change pas.
+- L'écran de la boîte mail montre ce que l'app y voit : nombre de mails, dossiers regardés, dernier mail.
+- « Connexion réussie » dit maintenant vrai : l'app essaie aussi de chercher dans ta boîte, pas seulement de l'ouvrir.
+- Si ta boîte refuse une recherche, l'app le dit, au lieu d'afficher « Aucun mail ni fichier trouvé ».
+- Une recherche ratée pour une tâche n'empêche plus de lire les mails des autres.
+- Les mails archivés ou classés dans un dossier sont retrouvés. La corbeille, les indésirables et les brouillons ne sont jamais regardés.
+- Une boîte ajoutée pendant un passage est lue juste après.
+
+### English
+- The home screen says at once where things stand: “I'm working…”, “2 things to do” or “Nothing for you to do”. Tasks are in a single list: your turn, I'm on it, waiting for a reply.
+- Each task first says whose turn it is, then shows its steps and what the assistant is doing. Emails, files, links and the note are under “Details”.
+- You can correct the assistant inside a task at any time: “Correct me or add details…”, at the bottom of the screen. Your note applies to that task until you remove it.
+- Attach files to an email before saving it to Drafts: files from the task, a photo or a file from the phone. The app warns you if the email mentions an attachment and nothing is attached.
+- The assistant also starts working when you open the app, if a task has changed. The daily limit on calls stays the same.
+- The mailbox screen shows what the app can see in it: number of emails, folders searched, latest email.
+- “Connected” now means it: the app also tries a search in your mailbox, instead of only opening it.
+- If your mailbox refuses a search, the app says so, instead of showing that no mail was found.
+- A failed search for one task no longer stops the mail of the others from being read.
+- Mail you archived or filed in a folder is found. Trash, junk and drafts are never searched.
+- A mailbox added while a round is running is read right after it.
+
 ## 0.4 — 2026-12-31
 
 ### Français

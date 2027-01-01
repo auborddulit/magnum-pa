@@ -56,7 +56,6 @@
 
     <!-- Nextcloud account -->
     <string name="compte_ligne_adresse">Address</string>
-    <string name="compte_tester_connexion">Test the connection</string>
     <string name="compte_test_reussi">Connection works</string>
     <string name="compte_identifiant">Username</string>
     <string name="compte_afficher">Show</string>
@@ -136,7 +135,6 @@
     <string name="pb_autre_texte">Your Nextcloud gave an answer I do not understand. Try again in a moment.</string>
 
     <!-- Accueil, étape 2 -->
-    <string name="point_tache">Task %1$d of %2$d…</string>
     <string name="boite_invitation">Add your mailbox</string>
     <string name="boite_invitation_texte">I\'ll find the emails linked to each task. I change nothing there, and I mark nothing as read.</string>
     <string name="boite_ajouter">Add my mailbox</string>
@@ -151,9 +149,7 @@
     <string name="relier_dit">Link the task %1$s</string>
     <string name="je_cherche">Searching your mailbox…</string>
     <string name="rien_trouve">No email or file found</string>
-    <string name="pbm_devant">Mailbox · %1$s</string>
     <string name="pbm_gardes">The linked emails shown are the earlier ones.</string>
-    <string name="pbm_voir_boite">Check the mailbox</string>
     <string name="pbf_titre">Can\'t read the PDF folder</string>
     <string name="pbf_gardes">The files shown are the earlier ones.</string>
     <string name="annuler">Undo</string>
@@ -256,12 +252,9 @@
     <string name="boite_securite_aide">Both encrypt the connection. When in doubt, keep SSL/TLS.</string>
     <string name="boite_port">Port</string>
     <string name="boite_lecture_seule">I only read: I don\'t send, move or delete any email, and I don\'t mark any as read.</string>
-    <string name="boite_connectee">Connected</string>
     <string name="boite_ligne_serveur">Server</string>
     <string name="boite_chiffre">The password stays encrypted on your phone. If it changes, forget this mailbox then add it again: your links stay.</string>
-    <string name="boite_dossiers">Folders read</string>
     <string name="boite_reception">Inbox</string>
-    <string name="boite_toujours">Always</string>
     <string name="boite_envoyes">Sent folder</string>
     <string name="boite_envoyes_trouve">Found on my own. Tap the line if I should use another one.</string>
     <string name="boite_envoyes_choisi">Chosen by you. Tap the line to pick another one.</string>
@@ -286,6 +279,8 @@
     <string name="pbm_muet">No answer</string>
     <string name="pbm_muet_texte">Your mailbox isn\'t answering. Check your connection, then try again in a moment.</string>
     <string name="pbm_certificat_texte">I couldn\'t verify this server\'s identity, so I didn\'t give it your password. Check the server name.</string>
+    <string name="pbm_recherche">Search refused</string>
+    <string name="pbm_recherche_texte">Your mailbox accepts your password, but refuses to search your mail. Try again in a while.</string>
     <string name="pbm_autre">Unexpected answer</string>
     <string name="pbm_autre_texte">Your mailbox gave an answer I don\'t understand. Try again in a moment.</string>
 
@@ -353,12 +348,7 @@
     <string name="nom_document_seul" translatable="false">Document.pdf</string>
 
     <!-- Step 3: the assistant -->
-    <string name="a_toi">Your turn</string>
     <string name="a_toi_combien">Your turn · %1$d</string>
-    <string name="toutes_combien">All · %1$d</string>
-    <string name="dernier_passage">Last check %1$s</string>
-    <string name="rien_ne_tattend">Nothing is waiting for you.</string>
-    <string name="rien_ne_tattend_texte">Tap “Check in” and I\'ll see what has moved.</string>
     <string name="je_prepare_la_suite">I\'m preparing what comes next…</string>
     <string name="autre">Other…</string>
     <string name="autre_dit">Write another answer to: %1$s</string>
@@ -398,7 +388,6 @@
     <string name="ia_invalide_texte">I threw it away, to be safe. Tap “Check in” to try again.</string>
     <string name="voir_ma_cle">See my key</string>
     <string name="voir_les_reglages">See the settings</string>
-    <string name="point_a_refaire">Check-in to redo</string>
     <string name="semble_terminee">Looks finished</string>
     <string name="semble_terminee_texte">This task looks finished. You\'re the one who ticks it off, in your list.</string>
     <string name="points_aucun">Nothing new since my last check-in</string>
@@ -408,7 +397,7 @@
     <string name="dit_retouche">Draft rewritten · %1$s</string>
     <string name="depart_sans_lien_une">“%1$s” has no link: it stays here.</string>
     <string name="depart_sans_lien">%1$d tasks have no link: they stay here.</string>
-    <string name="depart_cout">Expect a few cents per task. I won\'t ask again.</string>
+    <string name="depart_cout">Expect a few cents per task. I won\'t ask again: after that, I check in when a task has changed, also when you open the app.</string>
     <string name="continuer">Continue</string>
     <string name="point_du">Check-in of %1$s</string>
     <string name="prochaine_action">Next: %1$s</string>
@@ -429,9 +418,6 @@
     <string name="pas_lu_lourd">Not read: too heavy for Claude</string>
     <string name="pas_lu_illisible">Not read: unreadable or password-protected</string>
     <string name="pas_lu_introuvable">Not read: I couldn\'t find it</string>
-    <string name="brouillon_a">To</string>
-    <string name="brouillon_objet">Subject</string>
-    <string name="retoucher">Adjust</string>
     <string name="plus_court">Shorter</string>
     <string name="plus_court_demande">Rewrite this email shorter, without dropping anything important.</string>
     <string name="plus_ferme">Firmer</string>
@@ -441,11 +427,9 @@
     <string name="retouche_compte">An adjustment counts as one call to Claude.</string>
     <string name="retouche_en_cours">Rewriting the draft…</string>
     <string name="retouche_libre">as you asked</string>
-    <string name="que_changer">What should I change?</string>
-    <string name="que_changer_champ">What to change</string>
     <string name="reecrire">Rewrite</string>
     <string name="copier_le_texte">Copy the text</string>
-    <string name="brouillon_rien_envoye">I send nothing. You\'ll find it in your mailbox\'s drafts: you reread it, and you send it yourself.</string>
+    <string name="brouillon_rien_envoye">Nothing is sent. You send it from your mail app.</string>
     <string name="devis_date">Quote date</string>
     <string name="devis_validite">Valid until</string>
     <string name="devis_ht">Total excl. tax</string>
@@ -463,7 +447,7 @@
     <string name="accord_titre">Before adding your key</string>
     <string name="accord_sort">What will leave the phone</string>
     <string name="accord_sort_texte">For each linked task, I send to Claude, Anthropic\'s service:</string>
-    <string name="accord_sort_1">its title and its note;</string>
+    <string name="accord_sort_1">its title, its note and your corrections;</string>
     <string name="accord_sort_2">the text of the linked emails;</string>
     <string name="accord_sort_3">its PDFs and photos.</string>
     <string name="accord_tiers">Part of it comes from other people: your correspondents, your suppliers.</string>
@@ -471,7 +455,7 @@
     <string name="accord_reste_1">A task with no link, and the emails you set aside.</string>
     <string name="accord_reste_2">Your passwords and the rest of your mailbox.</string>
     <string name="accord_cout">What it costs</string>
-    <string name="accord_cout_1">A few cents per task at each check-in, paid from your Anthropic account.</string>
+    <string name="accord_cout_1">A few cents per task at each check-in, paid from your Anthropic account. I check in again when a task has changed, also when you open the app.</string>
     <string name="accord_cout_2">Never more than %1$d calls a day.</string>
     <string name="accord_continuer">I understand, continue</string>
     <string name="accord_sans_cle">Without a key, the app works as it does today: tasks, emails and files, without my opinion.</string>
@@ -540,7 +524,7 @@
     <string name="quitter_mode_test_oui">Write in the notes</string>
     <string name="quitter_mode_test_non">Stay in test mode</string>
     <string name="a_propos_claude">Claude, Anthropic\'s service</string>
-    <string name="a_propos_claude_avec">When you tap “Check in”, for each linked task: its title, its note, the text of its linked emails, its PDFs and photos, over an encrypted link. This data leaves the phone, and part of it comes from other people: your correspondents, your suppliers.</string>
+    <string name="a_propos_claude_avec">When you tap “Check in”, when you answer or correct me, and when a task has changed, as you open the app or on my rounds. For each linked task: its title, its note, your corrections, the text of its linked emails, its PDFs and photos, over an encrypted link. This data leaves the phone, and part of it comes from other people: your correspondents, your suppliers.</string>
     <string name="a_propos_claude_sans">Only if you add a Claude key in the settings. Without a key, nothing goes to Anthropic.</string>
     <plurals name="mails_parlent_de">
         <item quantity="one">%1$d email mentions %2$s</item>
@@ -558,16 +542,6 @@
     </plurals>
     <string name="depart_quoi_un">Its title, its note, its linked emails, its PDFs and photos.</string>
     <string name="depart_quoi">For each one: its title, its note, its linked emails, its PDFs and photos.</string>
-    <plurals name="pastille_questions">
-        <item quantity="one">%1$d question</item>
-        <item quantity="other">%1$d questions</item>
-    </plurals>
-    <plurals name="pastille_brouillons">
-        <item quantity="one">%1$d draft</item>
-        <item quantity="other">%1$d drafts</item>
-    </plurals>
-    <string name="pastille_devis_un">Quote read</string>
-    <string name="pastille_devis">Quotes read</string>
     <plurals name="points_faits">
         <item quantity="one">%1$d check-in done</item>
         <item quantity="other">%1$d check-ins done</item>
@@ -587,8 +561,8 @@
     <string name="deposer_dans">Save to Drafts</string>
     <string name="depot_en_cours">Saving the draft…</string>
     <string name="brouillon_a_coller">I send nothing: paste it into your mail app.</string>
-    <string name="depose_le">Saved %1$s in “%2$s”. Open your mail app to reread it and send it.</string>
-    <string name="depose_aujourdhui">today %1$s</string>
+    <string name="depose_le">%1$s, in “%2$s”. Open your mail app to read it again and send it.</string>
+    <string name="depose_aujourdhui">Today %1$s</string>
     <string name="depose_retouche">If you rework it, I save a new one. The old one stays in your mailbox: I delete nothing.</string>
     <string name="dit_depose">Saved in “%1$s” · %2$s</string>
     <string name="dit_depose_encore">New draft saved in “%1$s” · %2$s. The old one is still there.</string>
@@ -706,5 +680,159 @@
     <plurals name="dit_trouves">
         <item quantity="one">%1$d contact found, to be checked.</item>
         <item quantity="other">%1$d contacts found, to be checked.</item>
+    </plurals>
+
+    <!-- Clarity: where things stand, correcting the assistant, attachments -->
+    <string name="je_travaille">I\'m working…</string>
+    <string name="travail_suite">I\'m preparing what\'s next</string>
+    <string name="travail_mails">I\'m reading your emails</string>
+    <string name="travail_points">I\'m checking in</string>
+    <string name="travail_ou">%1$s · task %2$d of %3$d</string>
+    <string name="travail_a_toi">You can already answer what\'s waiting for you.</string>
+    <string name="jai_fini">I finished %1$s.</string>
+    <string name="le_reste_attend">The rest is waiting for a reply.</string>
+    <string name="rien_a_faire">Nothing for you to do</string>
+    <string name="pret_a_faire_le_point">Ready to check in</string>
+    <string name="pret_a_faire_le_point_texte">Tap “Check in”: I\'ll look at where each task stands.</string>
+    <string name="je_men_occupe">I\'m on it</string>
+    <string name="je_men_occupe_combien">I\'m on it · %1$d</string>
+    <string name="pas_a_jour">Not up to date</string>
+    <string name="pas_a_jour_combien">Not up to date · %1$d</string>
+    <string name="on_attend">Waiting for a reply</string>
+    <string name="on_attend_combien">Waiting · %1$d</string>
+    <string name="a_suivre_combien">Keeping an eye on · %1$d</string>
+    <string name="semble_terminee_combien">Looks finished · %1$d</string>
+    <string name="je_lis_ses_mails">I\'m reading its emails…</string>
+    <string name="cest_la_suivante">Next up</string>
+    <string name="juste_apres">Right after</string>
+    <string name="je_reprends">Starting again with your note…</string>
+    <string name="mails_pas_lus">Its emails couldn\'t be read.</string>
+    <string name="remarque_attend">Your note is waiting for my next check-in</string>
+    <string name="point_a_faire">I haven\'t checked in on it yet</string>
+    <string name="dernier_point">Last check-in: %1$s.</string>
+    <string name="coche_la">Tick it off in Tasks.</string>
+    <string name="aucun_lien">No link: I don\'t know which emails to read.</string>
+    <string name="a_faire_toi_meme">For you to do, outside the app.</string>
+    <string name="cest_fait">Done</string>
+    <string name="cest_fait_remarque">Done: %1$s</string>
+    <string name="a_envoyer">An email is waiting for you to send it</string>
+    <string name="a_envoyer_texte">It\'s in “%1$s”. Read it again and send it from your mail app.</string>
+    <string name="cest_envoye">Sent</string>
+    <string name="cest_envoye_remarque">I sent the email “%1$s” to %2$s.</string>
+    <string name="ci_joint_sans_piece">The email mentions an attachment, but nothing is attached.</string>
+    <string name="pas_tout_lu">I couldn\'t read everything</string>
+    <string name="pas_lu_tes_mails">I couldn\'t read your emails</string>
+    <string name="voir_la_boite">See the mailbox</string>
+    <string name="stade_faite">Done</string>
+    <string name="stade_en_cours">Now</string>
+    <string name="stade_a_venir">To come</string>
+    <string name="corrige_moi">Correct me or add details…</string>
+    <string name="corrige_moi_aide">I\'ll check in again as soon as you send.</string>
+    <string name="corrige_moi_plus_tard">I\'ll take it into account at my next check-in.</string>
+    <string name="amorce_fait">Already done</string>
+    <string name="amorce_trompe">You\'re wrong</string>
+    <string name="amorce_attends">Wait</string>
+    <string name="envoyer_la_remarque">Send the note</string>
+    <string name="tes_remarques">Your notes · %1$d</string>
+    <string name="remarques_aide">They apply to this task until you remove them.</string>
+    <string name="remarque_prise">%1$s · taken into account</string>
+    <string name="a_linstant">Just now</string>
+    <string name="retirer">Remove</string>
+    <string name="retirer_dit">Remove: %1$s</string>
+    <string name="ce_que_je_fais">What I\'m doing</string>
+    <string name="ou_on_en_est">Where things stand</string>
+    <string name="je_revois">I\'m rethinking this step</string>
+    <string name="details">Details</string>
+    <string name="details_mails">Emails</string>
+    <string name="details_fichiers">Files</string>
+    <string name="details_note">Your note and mine</string>
+    <string name="tu_nas_rien_a_faire">Nothing for you to do.</string>
+    <string name="tu_nas_rien_a_faire_instant">Nothing for you to do right now.</string>
+    <string name="cest_a_toi">Your turn</string>
+    <string name="manque_choix">I need your choice to go on.</string>
+    <string name="manque_reponse">I need your answer to go on.</string>
+    <string name="manque_depot">An email is ready: read it, then save it to Drafts.</string>
+    <string name="manque_accord">Tell me if I can read these emails.</string>
+    <string name="manque_lien">Tell me where to look.</string>
+    <string name="manque_geste">There\'s something to do outside the app.</string>
+    <string name="manque_envoi">All that\'s left is to send the email.</string>
+    <string name="je_reprends_titre">Starting again with your note</string>
+    <string name="je_reprends_texte">You can still add another one.</string>
+    <string name="point_a_faire_titre">No check-in yet</string>
+    <string name="point_a_faire_texte">Tap “Check in”, or let me do it on my next pass.</string>
+    <string name="je_surveille">I\'m watching its emails and files. I\'ll tell you here if anything changes.</string>
+    <string name="en_cours">In progress…</string>
+    <string name="fais_remarque">Read your note</string>
+    <string name="fais_refaire">Check in again</string>
+    <string name="fais_mails">Read the emails</string>
+    <string name="fais_fichiers">Read the files</string>
+    <string name="fais_reflexion">Think and prepare what\'s next</string>
+    <string name="dis_moi_quoi_changer">Tell me what to change…</string>
+    <string name="depose_titre">Saved to Drafts</string>
+    <string name="brouillon_a_qui">To: %1$s</string>
+    <string name="brouillon_quel_objet">Subject: %1$s</string>
+    <string name="pieces_jointes">Attachments</string>
+    <string name="pieces_jointes_combien">Attachments · %1$d</string>
+    <string name="rien_nest_joint">Nothing is attached yet</string>
+    <string name="rien_nest_joint_texte">The email mentions an attachment.</string>
+    <string name="joindre_un_fichier">Attach a file</string>
+    <string name="joindre_titre">Attach to this email</string>
+    <string name="joindre_deja">Already in the task</string>
+    <string name="joindre_aucun">No file in this task.</string>
+    <string name="joindre_recu">Received by email · %1$s · %2$s</string>
+    <string name="joindre_envoye">Sent by you · %1$s · %2$s</string>
+    <string name="joindre_telephone">On the phone</string>
+    <string name="joindre_photo_aide">A paper to send</string>
+    <string name="joindre_fichier_aide">A PDF or a photo</string>
+    <string name="joindre_note">A file from the phone is also filed in the task, on your Nextcloud. Claude will read it at my next check-in.</string>
+    <string name="joindre_rien">Attach nothing</string>
+    <string name="depot_sans_piece">I couldn\'t read “%1$s”: nothing was saved. Check your connection, or remove this file.</string>
+    <string name="depot_trop_lourd">These files are over 18 MB together, too much for an email. Remove one.</string>
+    <string name="dit_remarque_notee">Note saved · I\'ll take it into account at my next check-in</string>
+    <string name="dit_remarque_retiree">Note removed</string>
+    <string name="jour_virgule_heure">%1$s, %2$s</string>
+    <string name="boite_tout_marche">Everything works</string>
+    <string name="boite_essayee">Connection and search tried %1$s.</string>
+    <string name="boite_je_regarde">Checking your mailbox…</string>
+    <string name="boite_je_regarde_texte">I\'m trying the connection and the search.</string>
+    <string name="boite_ce_que_je_vois">What I can see</string>
+    <string name="boite_mails_de">Emails over %1$s</string>
+    <string name="boite_dossiers_regardes">Folders I look in</string>
+    <string name="boite_dossiers_regardes_texte">I only read them.</string>
+    <string name="boite_dernier_mail">Latest email seen</string>
+    <string name="boite_aucun">None</string>
+    <string name="boite_jamais">I never look in trash, junk or drafts. I only read: nothing is marked, moved or deleted.</string>
+    <string name="boite_tester_de_nouveau">Test again</string>
+    <plurals name="choses_a_faire">
+        <item quantity="one">%1$d thing to do</item>
+        <item quantity="other">%1$d things to do</item>
+    </plurals>
+    <plurals name="refus_pour">
+        <item quantity="one">Your mailbox refused to search for %1$d task.</item>
+        <item quantity="other">Your mailbox refused to search for %1$d tasks.</item>
+    </plurals>
+    <plurals name="coupure_pour">
+        <item quantity="one">The connection to your mailbox dropped for %1$d task.</item>
+        <item quantity="other">The connection to your mailbox dropped for %1$d tasks.</item>
+    </plurals>
+    <plurals name="autres_a_jour">
+        <item quantity="one">%1$d other is up to date.</item>
+        <item quantity="other">The other %1$d are up to date.</item>
+    </plurals>
+    <plurals name="nouveaux">
+        <item quantity="one">%1$d new</item>
+        <item quantity="other">%1$d new</item>
+    </plurals>
+    <plurals name="depose_avec">
+        <item quantity="one">Saved with %1$d attachment</item>
+        <item quantity="other">Saved with %1$d attachments</item>
+    </plurals>
+    <plurals name="deposer_avec">
+        <item quantity="one">Save with %1$d attachment</item>
+        <item quantity="other">Save with %1$d attachments</item>
+    </plurals>
+    <plurals name="joindre_fichiers">
+        <item quantity="one">Attach %1$d file</item>
+        <item quantity="other">Attach %1$d files</item>
     </plurals>
 </resources>

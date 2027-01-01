@@ -26,9 +26,12 @@ class ConnexionImapTest {
         val f = demarrer()
         f.envoye("contact@couverture.example", "Demande de devis")
         f.dossier("Archives")
-        assertEquals(Releve.Reussi(Dossiers("Sent", listOf("Sent", "Archives"))), f.connexion().tester(f.compte()).let { r ->
-            (r as Releve.Reussi).copy(valeur = r.valeur.copy(autres = r.valeur.autres.filter { it == "Sent" || it == "Archives" }))
-        })
+        val dossiers = (f.connexion().tester(f.compte()) as Releve.Reussi).valeur
+        assertEquals(Dossiers("Sent", listOf("Sent", "Archives")), dossiers.copy(autres = dossiers.autres.filter { it == "Sent" || it == "Archives" }, vue = null))
+        // L'essai cherche aussi pour de bon, partout où la recherche ira : une connexion seule ne prouve rien.
+        val vue = dossiers.vue!!
+        assertEquals(1, vue.mails)
+        assertEquals(listOf("INBOX", "Sent", "Archives"), vue.dossiers)
     }
 
     @Test fun `le dossier des envoyés choisi à la main passe avant celui trouvé tout seul`() {
@@ -220,5 +223,55 @@ class ConnexionImapTest {
         f.recu("contact@couverture.example", "Votre devis")
         f.coupure = "SEARCH"
         assertEquals(Releve.Rate(PanneMail.SERVEUR_MUET), f.connexion().ouvrir(f.compte(), null) { it.chercher(Liens(mots = setOf("devis")), depuis, 20) })
+    }
+
+    @Test fun `une recherche refusée par la boîte se dit, elle ne passe pas pour « aucun mail »`() {
+        val boite = demarrer()
+        boite.recu("contact@couverture.example", "Devis toiture")
+        boite.refus = "toiture"
+        assertEquals(Releve.Rate(PanneMail.RECHERCHE_REFUSEE), boite.connexion().ouvrir(boite.compte(), null) { it.chercher(Liens(mots = setOf("toiture")), 0, 20) })
+    }
+
+    @Test fun `la connexion n'est réussie que si la boîte accepte aussi de chercher`() {
+        val boite = demarrer()
+        boite.recu("contact@couverture.example", "Devis toiture")
+        boite.refus = "SUBJECT"
+        assertEquals(Releve.Rate(PanneMail.RECHERCHE_REFUSEE), boite.connexion().tester(boite.compte()))
+    }
+
+    @Test fun `un mail classé dans un dossier est retrouvé, avec son texte et ses pièces`() {
+        val boite = demarrer()
+        val devis = FauxServeurMail.pdf(3000)
+        boite.recu("contact@couverture.example", "Devis toiture", "Voici.", jours = 3, dossier = "Travaux", pieces = listOf(Jointe("Devis.pdf", "application/pdf", devis)))
+        boite.recu("contact@couverture.example", "Relance toiture", jours = 1)
+        val mails = boite.lire { b -> b.chercher(Liens(contacts = setOf("contact@couverture.example")), 0, 20).map(b::completer) }
+        assertEquals(listOf("Relance toiture", "Devis toiture"), mails.map { it.objet })
+        assertEquals(listOf(null, "Travaux"), mails.map { it.dossier })
+        assertEquals("Voici.", mails[1].texte?.trim())
+        assertArrayEquals(devis, boite.lire { it.piece(mails[1], mails[1].pieces.single(), 10_000) })
+        assertEquals(2, boite.lire { it.compter("toiture", 0) })
+        assertFalse("SELECT" in boite.commandes())
+    }
+
+    @Test fun `la corbeille, les indésirables et les brouillons ne sont jamais fouillés`() {
+        val boite = demarrer()
+        listOf("Trash", "Corbeille", "Spam", "Courrier indésirable", "Brouillons", "Drafts").forEach { boite.recu("contact@couverture.example", "Devis toiture · $it", dossier = it) }
+        boite.recu("contact@couverture.example", "Devis toiture · archivé", dossier = "Archive")
+        assertEquals(listOf("Devis toiture · archivé"), boite.lire { it.chercher(Liens(mots = setOf("toiture")), 0, 20) }.map { it.objet })
+        assertEquals(1, boite.lire { it.compter("toiture", 0) })
+    }
+
+    @Test fun `un mail que l'on a envoyé puis classé reste un mail envoyé`() {
+        val boite = demarrer()
+        boite.recu(FauxServeurMail.ADRESSE, "Ma demande", dossier = "Travaux")
+        assertTrue(boite.lire { it.chercher(Liens(mots = setOf("demande")), 0, 20) }.single().envoye)
+    }
+
+    @Test fun `beaucoup de dossiers n'ouvrent pas beaucoup de connexions`() {
+        val boite = demarrer()
+        repeat(15) { boite.recu("contact@couverture.example", "Devis $it", dossier = "Dossier $it") }
+        assertEquals(15, boite.lire { it.chercher(Liens(contacts = setOf("contact@couverture.example")), 0, 20) }.size)
+        // La liaison de départ, la réception, les envoyés, et un seul dossier de plus à la fois.
+        assertTrue("${boite.connexions} connexions", boite.connexions <= 4)
     }
 }

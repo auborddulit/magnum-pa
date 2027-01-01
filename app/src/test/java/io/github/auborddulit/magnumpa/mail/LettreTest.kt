@@ -55,4 +55,27 @@ class LettreTest {
         // Un dossier qui s'appelle « Drafts » sans le rôle n'est pas pris d'office.
         assertNull(Lettre.dossier(listOf("Drafts" to emptyList(), "Brouillons" to listOf("\\HasNoChildren")), null))
     }
+
+    @Test fun `les pièces jointes suivent le texte, avec leur nom et leurs octets, sans en-tête glissé dans un nom`() {
+        val photo = ByteArray(300) { it.toByte() }
+        val message = Lettre(
+            "camille@exemple.fr", "contact@cabinet.example", "Dossier", "Bonjour,\nCi-joint.", quand = 1_799_751_600_000,
+            attaches = listOf(Attache("Devis signé.pdf", "application/pdf", FauxServeurMail.pdf(700)), Attache("../a\r\nBcc: pirate@ailleurs.example", "image/png\r\nX-Autre: 1", photo)),
+        ).message()
+        // Relu comme le fera l'app de mail : depuis les octets écrits.
+        val relu = jakarta.mail.internet.MimeMessage(jakarta.mail.Session.getInstance(java.util.Properties()), java.io.ByteArrayOutputStream().also { message.writeTo(it) }.toByteArray().inputStream())
+        assertNull(relu.getHeader("Bcc")); assertNull(relu.getHeader("X-Autre"))
+        val parties = relu.content as jakarta.mail.Multipart
+        assertEquals(3, parties.count)
+        assertEquals("Bonjour,\r\nCi-joint.", parties.getBodyPart(0).content)
+        val (pdf, autre) = listOf(parties.getBodyPart(1), parties.getBodyPart(2))
+        assertEquals("Devis signé.pdf", jakarta.mail.internet.MimeUtility.decodeText(pdf.fileName))
+        assertTrue(pdf.isMimeType("application/pdf")); assertEquals("attachment", pdf.disposition)
+        assertEquals(FauxServeurMail.pdf(700).toList(), pdf.inputStream.readBytes().toList())
+        assertEquals(photo.toList(), autre.inputStream.readBytes().toList())
+        for (partie in listOf(pdf, autre)) {
+            assertNull(partie.getHeader("Bcc")); assertNull(partie.getHeader("X-Autre"))
+            assertFalse(partie.fileName.contains('/')); assertFalse(partie.fileName.contains('\n'))
+        }
+    }
 }

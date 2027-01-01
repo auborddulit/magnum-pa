@@ -12,6 +12,7 @@ import io.github.auborddulit.magnumpa.mail.Domaines
 import io.github.auborddulit.magnumpa.mail.Mail
 import io.github.auborddulit.magnumpa.mail.PanneMail
 import io.github.auborddulit.magnumpa.mail.Piece
+import io.github.auborddulit.magnumpa.mail.RechercheRefusee
 import io.github.auborddulit.magnumpa.mail.Releve
 import io.github.auborddulit.magnumpa.mail.Trouve
 import io.github.auborddulit.magnumpa.nextcloud.Compte
@@ -36,8 +37,15 @@ data class Envoyes(val choisi: String? = null, val trouve: String? = null) {
     }
 }
 
-/** Ce que la suite du passage a donné, après la lecture des tâches. Une panne laisse chaque tâche dans son dernier état connu (règle 10). */
-data class Constat(val mailsLies: Int = 0, val mail: PanneMail? = null, val fichiers: Panne? = null)
+/**
+ * Ce que la suite du passage a donné, après la lecture des tâches. Une panne laisse chaque tâche dans
+ * son dernier état connu (règle 10). [ratees] : les tâches dont les mails n'ont pas pu être lus, quand
+ * d'autres l'ont été ; vide si la boîte entière est restée fermée.
+ */
+data class Constat(val mailsLies: Int = 0, val mail: PanneMail? = null, val fichiers: Panne? = null, val ratees: Set<String> = emptySet()) {
+    /** Vrai si rien n'est sûr pour aucune tâche : l'assistant ne doit faire aucun point. */
+    val bloque: Boolean get() = fichiers != null || (mail != null && ratees.isEmpty())
+}
 
 /** Ce que la boîte propose pour un texte écrit dans « Relier… ». */
 data class Propositions(
@@ -87,6 +95,9 @@ class Enquete(
     /**
      * Lit les fichiers et les mails de [taches]. [avance] dit où en est la lecture de la boîte :
      * « tâche 2 sur 6 ». Un seul passage à la fois.
+     *
+     * Une recherche refusée ou une liaison coupée pendant une tâche ne prive pas les suivantes de leurs
+     * mails : la lecture reprend à la prochaine, et s'arrête après [COUPURES] coupures de suite.
      */
     fun passer(taches: List<Tache>, avance: (Int, Int) -> Unit = { _, _ -> }): Constat = synchronized(verrou) {
         reprendreLesLiens(taches)
@@ -95,18 +106,37 @@ class Enquete(
         val depuis = depuis()
         var lies = 0
         var stockage = false
-        val lecture = imap.ouvrir(boite, envoyes().choisi) { ouverte ->
-            noterEnvoyes(ouverte.envoyes)
-            taches.forEachIndexed { i, tache ->
-                avance(i + 1, taches.size)
-                lies += chercher(ouverte, tache, depuis) ?: run { stockage = true; throw Illisible() }
+        var panne: PanneMail? = null
+        val ratees = mutableSetOf<String>()
+        var i = 0
+        var coupures = 0
+        while (i < taches.size) {
+            var enTache = false
+            val lecture = imap.ouvrir(boite, envoyes().choisi) { ouverte ->
+                noterEnvoyes(ouverte.envoyes)
+                enTache = true
+                while (i < taches.size) {
+                    val tache = taches[i]
+                    avance(i + 1, taches.size)
+                    try {
+                        lies += chercher(ouverte, tache, depuis) ?: run { stockage = true; throw Illisible() }
+                        coupures = 0
+                    } catch (_: RechercheRefusee) {
+                        panne = PanneMail.RECHERCHE_REFUSEE
+                        ratees += tache.cle
+                    }
+                    i++
+                }
             }
+            // Une liaison qui casse en se refermant, tout étant lu, n'enlève rien.
+            if (lecture !is Releve.Rate || i >= taches.size) break
+            panne = if (stockage) PanneMail.STOCKAGE else lecture.panne
+            if (stockage || (!enTache && i == 0)) { ratees.clear(); break }
+            // Coupée au milieu d'une tâche : on la saute. Coupée avant d'en reprendre une, ou trop souvent : on s'arrête là.
+            if (enTache && ++coupures < COUPURES) { ratees += taches[i].cle; i++ } else { ratees += taches.drop(i).map { it.cle }; break }
         }
         suivis.nettoyer()
-        when (lecture) {
-            is Releve.Reussi -> Constat(lies, fichiers = panneFichiers)
-            is Releve.Rate -> Constat(lies, mail = if (stockage) PanneMail.STOCKAGE else lecture.panne, fichiers = panneFichiers)
-        }
+        Constat(lies, mail = panne, fichiers = panneFichiers, ratees = ratees)
     }
 
     /**
@@ -138,7 +168,7 @@ class Enquete(
         // Avec un contact et un mot, ceux qui écrivent sur le sujet sans être rattachés restent proposés.
         val surLeSujet = if (liens.aQuelquUn && liens.mots.isNotEmpty()) boite.chercher(Liens(mots = liens.mots), depuis, 2 * MAILS).filterNot { Regles.ecarte(it, avant.ecartes) } else emptyList()
         val connus = suivis.mails(trouves.map { it.cle }).filter { it.texte != null }.associateBy { it.cle }
-        val complets = trouves.map { connus[it.cle]?.takeIf { connu -> connu.uid == it.uid && connu.validite == it.validite && connu.envoye == it.envoye } ?: boite.completer(it) }
+        val complets = trouves.map { connus[it.cle]?.takeIf { connu -> connu.uid == it.uid && connu.validite == it.validite && connu.envoye == it.envoye && connu.dossier == it.dossier } ?: boite.completer(it) }
         if (!suivis.garder(complets)) return null
         val moi = boite()?.adresse.orEmpty()
         return suivis.changer(tache.cle) { actuel ->
@@ -238,12 +268,14 @@ class Enquete(
         private val verrou = Any()
         const val JOUR = 24 * 3600 * 1000L
         /** Entre deux passages faits d'office à l'ouverture de l'app. */
-        const val FRAICHEUR = 6 * 3600 * 1000L
+        const val FRAICHEUR = 15 * 60 * 1000L
         /** La période de recherche par défaut, en jours. */
         const val PERIODE = 90
         /** Le nombre de mails liés gardés par tâche, au plus. */
         const val MAILS = 20
         private const val AUTRES = 8
+        /** Le nombre de liaisons coupées de suite qui arrête la lecture de la boîte. */
+        private const val COUPURES = 2
         /** Au-delà, un PDF ou une photo n'est ni rangé ni ouvert : l'app le dit, au lieu de le tronquer. */
         const val TAILLE_MAX = 30 * 1024 * 1024
         /** Le dossier d'une tâche sans titre. */

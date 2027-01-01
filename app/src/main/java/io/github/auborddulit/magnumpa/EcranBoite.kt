@@ -1,5 +1,6 @@
 package io.github.auborddulit.magnumpa
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -21,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -31,8 +33,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.auborddulit.kit.Aide
 import io.github.auborddulit.kit.BoutonPrincipal
+import io.github.auborddulit.kit.BoutonSecondaire
 import io.github.auborddulit.kit.Carte
 import io.github.auborddulit.kit.Kit
+import io.github.auborddulit.kit.KitIcones
 import io.github.auborddulit.kit.LigneReglage
 import io.github.auborddulit.kit.Selecteur
 import io.github.auborddulit.kit.Separateur
@@ -40,7 +44,7 @@ import io.github.auborddulit.kit.TitreSection
 import io.github.auborddulit.magnumpa.mail.PanneMail
 import io.github.auborddulit.magnumpa.mail.Securite
 
-/** La boîte mail : à ajouter, ou déjà connectée. Maquettes : maquettes/06-etape-2-a-*.png, écrans 3 et 4. */
+/** La boîte mail : à ajouter, ou déjà connectée. Maquettes : maquettes/06-etape-2-a-*.png, écran 3 ; maquettes/09-clarte-b-*.png, écran 8. */
 @Composable
 fun EcranBoite(modele: BoiteViewModel, bandeau: SnackbarHostState, onRetour: () -> Unit) {
     if (modele.adresse != null) BoiteConnectee(modele, bandeau, onRetour) else AjouterLaBoite(modele, bandeau, onRetour)
@@ -149,22 +153,37 @@ private fun BoiteConnectee(modele: BoiteViewModel, bandeau: SnackbarHostState, o
     var confirmer by rememberSaveable { mutableStateOf(false) }
     var choisir by rememberSaveable { mutableStateOf(false) }
     var choisirBrouillons by rememberSaveable { mutableStateOf(false) }
+    var voirDossiers by rememberSaveable { mutableStateOf(false) }
+    val contexte = LocalContext.current
+    val vue = modele.vue
+    LaunchedEffect(Unit) { modele.regarder() }
     val souci = modele.souci
     val envoyes = modele.envoyes
     val brouillons = modele.brouillons
     val dossiers = modele.dossiers
     Cadre(stringResource(R.string.boite_titre), bandeau, onRetour, souci) {
-        TitreSection(stringResource(R.string.boite_connectee))
+        when {
+            modele.enCours -> CarteEtat(Ton.DOUX, null, stringResource(R.string.boite_je_regarde), stringResource(R.string.boite_je_regarde_texte))
+            souci != null -> EncadreSouci(souci, stringResource(R.string.boite_garde), connectee = true)
+            vue != null -> CarteEtat(Ton.DOUX, KitIcones.Fait, stringResource(R.string.boite_tout_marche), stringResource(R.string.boite_essayee, quandLu(contexte, vue.quand)))
+        }
+        if (vue != null) {
+            TitreSection(stringResource(R.string.boite_ce_que_je_vois))
+            Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
+                LigneValeur(stringResource(R.string.boite_mails_de, nomDeLaPeriode(vue.jours)), vue.mails.toString())
+                Separateur()
+                LigneValeur(stringResource(R.string.boite_dossiers_regardes), vue.dossiers.size.toString(), onClick = { voirDossiers = true })
+                Separateur()
+                LigneValeur(stringResource(R.string.boite_dernier_mail), if (vue.dernier == 0L) stringResource(R.string.boite_aucun) else jourEtHeure(contexte, vue.dernier))
+            }
+            Aide(stringResource(R.string.boite_jamais), Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp))
+        }
+
+        TitreSection(stringResource(R.string.compte))
         Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
             LigneValeur(stringResource(R.string.compte_ligne_adresse), modele.adresse.orEmpty())
             Separateur()
             LigneValeur(stringResource(R.string.boite_ligne_serveur), modele.serveur.orEmpty())
-        }
-        Aide(stringResource(R.string.boite_chiffre), Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp))
-
-        TitreSection(stringResource(R.string.boite_dossiers))
-        Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
-            LigneValeur(stringResource(R.string.boite_reception), stringResource(R.string.boite_toujours))
             Separateur()
             LigneValeur(
                 stringResource(R.string.boite_envoyes), envoyes.nom ?: stringResource(R.string.a_choisir),
@@ -191,11 +210,10 @@ private fun BoiteConnectee(modele: BoiteViewModel, bandeau: SnackbarHostState, o
             stringResource(if (brouillons.nom == null) R.string.boite_brouillons_manque else R.string.boite_brouillons_aide),
             Modifier.padding(start = 10.dp, end = 10.dp, top = 6.dp),
         )
-        if (souci != null) EncadreSouci(souci, stringResource(R.string.boite_garde), connectee = true)
-        PetitBouton(
-            stringResource(if (modele.enCours) R.string.compte_en_cours else R.string.compte_tester_connexion),
-            onClick = { choisir = false; choisirBrouillons = false; modele.tester() }, actif = !modele.enCours,
-            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 20.dp),
+        Aide(stringResource(R.string.boite_chiffre), Modifier.padding(start = 10.dp, end = 10.dp, top = 6.dp))
+        BoutonSecondaire(
+            stringResource(if (modele.enCours) R.string.compte_en_cours else R.string.boite_tester_de_nouveau),
+            onClick = { if (!modele.enCours) { choisir = false; choisirBrouillons = false; modele.tester() } }, modifier = Modifier.padding(top = 20.dp),
         )
         TextButton(
             onClick = { confirmer = true }, enabled = !modele.enCours,
@@ -205,6 +223,13 @@ private fun BoiteConnectee(modele: BoiteViewModel, bandeau: SnackbarHostState, o
 
     // La lecture des dossiers a raté : l'encadré le dit, le panneau ne s'ouvre pas.
     LaunchedEffect(souci) { if (souci != null) { choisir = false; choisirBrouillons = false } }
+    if (voirDossiers && vue != null) {
+        Feuille(stringResource(R.string.boite_dossiers_regardes), stringResource(R.string.boite_dossiers_regardes_texte), { voirDossiers = false }) {
+            Column {
+                vue.dossiers.forEachIndexed { i, nom -> if (i > 0) Separateur(); LigneReglage(if (nom.equals("INBOX", true)) stringResource(R.string.boite_reception) else nom) }
+            }
+        }
+    }
     if (choisirBrouillons && dossiers != null) {
         Panneau(
             stringResource(R.string.ou_ranger), stringResource(R.string.boite_brouillons_question),
