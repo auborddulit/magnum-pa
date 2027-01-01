@@ -19,6 +19,7 @@ import io.github.auborddulit.magnumpa.nextcloud.Compte
 import io.github.auborddulit.magnumpa.nextcloud.Fichiers
 import io.github.auborddulit.magnumpa.nextcloud.Panne
 import io.github.auborddulit.magnumpa.nextcloud.Resultat
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -45,6 +46,26 @@ data class Envoyes(val choisi: String? = null, val trouve: String? = null) {
 data class Constat(val mailsLies: Int = 0, val mail: PanneMail? = null, val fichiers: Panne? = null, val ratees: Set<String> = emptySet()) {
     /** Vrai si rien n'est sûr pour aucune tâche : l'assistant ne doit faire aucun point. */
     val bloque: Boolean get() = fichiers != null || (mail != null && ratees.isEmpty())
+}
+
+/** Ce que le dernier passage n'a pas pu lire : les tâches, la boîte, les fichiers, ou les mails de quelques tâches ([nonLues]). */
+data class Pannes(val taches: Panne? = null, val boite: PanneMail? = null, val fichiers: Panne? = null, val nonLues: Set<String> = emptySet()) {
+    fun versTexte(): String = JSONObject()
+        .putOpt("taches", taches?.name).putOpt("boite", boite?.name).putOpt("fichiers", fichiers?.name)
+        .put("nonLues", JSONArray(nonLues)).toString()
+
+    companion object {
+        fun depuisTexte(texte: String): Pannes? = try {
+            val o = JSONObject(texte)
+            val cles = o.optJSONArray("nonLues") ?: JSONArray()
+            Pannes(
+                Panne.entries.firstOrNull { it.name == o.optString("taches") }, PanneMail.entries.firstOrNull { it.name == o.optString("boite") },
+                Panne.entries.firstOrNull { it.name == o.optString("fichiers") }, (0 until cles.length()).map(cles::getString).toSet(),
+            )
+        } catch (_: JSONException) {
+            null // gardé par une version d'avant, ou abîmé
+        }
+    }
 }
 
 /** Ce que la boîte propose pour un texte écrit dans « Relier… ». */
@@ -76,14 +97,11 @@ class Enquete(
 
     fun envoyes(): Envoyes = Envoyes.depuisTexte(coffre.lire(CoffreFort.ENVOYES))
 
-    /** Vrai si un passage complet a réussi il y a moins de [FRAICHEUR] : inutile d'en refaire un à chaque ouverture de l'app. */
-    fun recent(): Boolean = (coffre.lire(CoffreFort.PASSAGE)?.toLongOrNull() ?: 0).let { it > 0 && horloge() - it in 0 until FRAICHEUR }
+    /** Ce que le dernier passage n'a pas pu lire. */
+    fun pannes(): Pannes = coffre.lire(CoffreFort.PANNES)?.let(Pannes::depuisTexte) ?: Pannes()
 
-    /** Toutes les tâches viennent d'être passées en revue, sans panne. */
-    fun passageFait() { coffre.ecrire(CoffreFort.PASSAGE, horloge().toString()) }
-
-    /** Ce qui a changé (liens, boîte, période) demande un nouveau passage complet à la prochaine occasion. */
-    fun perime() { coffre.effacer(CoffreFort.PASSAGE) }
+    /** Garde ce que ce passage n'a pas pu lire : rien n'étant relu à l'ouverture, l'accueil le dit d'après cela. */
+    fun retenir(pannes: Pannes) { if (pannes == Pannes()) coffre.effacer(CoffreFort.PANNES) else coffre.ecrire(CoffreFort.PANNES, pannes.versTexte()) }
 
     /** Vrai si un Nextcloud est réglé. */
     fun nextcloud(): Boolean = compte() != null
@@ -267,8 +285,6 @@ class Enquete(
     companion object {
         private val verrou = Any()
         const val JOUR = 24 * 3600 * 1000L
-        /** Entre deux passages faits d'office à l'ouverture de l'app. */
-        const val FRAICHEUR = 15 * 60 * 1000L
         /** La période de recherche par défaut, en jours. */
         const val PERIODE = 90
         /** Le nombre de mails liés gardés par tâche, au plus. */

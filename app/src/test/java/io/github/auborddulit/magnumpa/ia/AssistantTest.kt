@@ -305,10 +305,7 @@ class AssistantTest {
         ratees.forEach { (reponse, panne) ->
             claude.file += reponse
             assertEquals(Issue.Rate(panne), assistant.point(change))
-            // Seule trace : de quoi ne pas redemander aussitôt le même point à l'ouverture de l'app.
-            val apres = suivis.lire(toiture.cle)
-            assertEquals(heure, apres.echecLe)
-            assertEquals(avant, apres.copy(echec = avant.echec, echecLe = avant.echecLe))
+            assertEquals(avant, suivis.lire(toiture.cle))
         }
         // Une fois la panne passée, le point se refait : rien n'a été noté comme « déjà vu ».
         assertEquals(Issue.Fait, assistant.point(change))
@@ -595,13 +592,14 @@ class AssistantTest {
         assertFalse("<remarques_utilisateur>" in claude.donnees())
     }
 
-    @Test fun `à l'ouverture, un point qui vient de rater attend, et un brouillon en préparation n'est pas remplacé`() {
+    @Test fun `un point raté laisse la tâche parmi celles qui ont bougé`() {
         dossierToiture()
+        assertEquals(setOf(toiture.cle), assistant.bougees(listOf(toiture), suivis.tous()))
         claude.file += FauxClaude.message("""{"point":"Tronqué"}""")
         assertEquals(Issue.Rate(PanneIa.REPONSE_INVALIDE), assistant.point(toiture))
-        assertEquals(emptyList<Tache>(), assistant.partantes(listOf(toiture), doffice = true))
-        assertEquals(listOf(toiture), assistant.partantes(listOf(toiture)))
-        heure += 7 * 3_600_000L
-        assertEquals(listOf(toiture), assistant.partantes(listOf(toiture), doffice = true))
+        assertEquals(setOf(toiture.cle), assistant.bougees(listOf(toiture), suivis.tous()))
+        assertEquals(Issue.Fait, assistant.point(toiture))
+        assertEquals(emptySet<String>(), assistant.bougees(listOf(toiture), suivis.tous()))
+        assertEquals(emptyList<Tache>(), assistant.partantes(listOf(toiture)))
     }
 }

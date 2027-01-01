@@ -68,7 +68,7 @@ class TachesViewModelEtape2Test {
         return boite.recu("promo@brico.example", "Votre toiture en promotion", jours = 3, nom = "Brico Promo")
     }
 
-    @Test fun `à l'ouverture, la boîte compte les mots du titre des tâches sans lien`() {
+    @Test fun `à la première lecture, la boîte compte les mots du titre des tâches sans lien`() {
         brancher()
         desMails()
         val m = modele().apply { ouverture() }
@@ -91,7 +91,6 @@ class TachesViewModelEtape2Test {
         coffre.ecrire(CoffreFort.BOITE, boite.compte().versTexte())
         m.relancer()
         assertEquals(0L, m.suivi[m.cle("Devis")]?.cherche ?: 0L)
-        enquete.passageFait()
         verrou.rendre()
         verrou.faits.value++
         org.robolectric.shadows.ShadowLooper.idleMainLooper()
@@ -255,20 +254,23 @@ class TachesViewModelEtape2Test {
         assertFalse(boite.marques())
     }
 
-    @Test fun `à l'ouverture suivante, la boîte n'est pas relue si le dernier passage est récent`() {
+    @Test fun `ouvrir l'app ne relit ni le Nextcloud ni la boîte, même longtemps après`() {
         brancher()
         desMails()
         val m = modele().apply { ouverture() }
         m.relier(m.cle("Devis"), Lien.Mot("toiture"))
         m.fairePoint()
-        val avant = boite.demandes.size
+        val avant = boite.demandes.size to nuage.recues.size
         m.ouverture()
-        assertEquals(avant, boite.demandes.size)
-        // Six heures plus tard, l'ouverture relit la boîte d'elle-même.
-        heure += Enquete.FRAICHEUR + 1
+        heure += 30 * Enquete.JOUR
         m.ouverture()
-        assertTrue(boite.demandes.size > avant)
-        assertNull(m.avancement)
+        // L'app relancée montre ce qu'elle savait, sans rien demander non plus.
+        val relancee = modele().apply { ouverture() }
+        assertEquals(avant, boite.demandes.size to nuage.recues.size)
+        assertEquals(3, relancee.suivi[relancee.cle("Devis")]!!.mails.size)
+        assertFalse(relancee.enCours)
+        m.fairePoint()
+        assertTrue(boite.demandes.size > avant.first)
     }
 
     @Test fun `une boîte en panne est dite, et les mails liés restent ceux d'avant`() {
@@ -283,6 +285,10 @@ class TachesViewModelEtape2Test {
         assertEquals(PanneMail.IDENTIFIANTS_REFUSES, m.panneBoite)
         assertEquals(3, m.mails.size)
         assertEquals(3, m.suivi[cle]!!.mails.size)
+        // L'app relancée le dit encore, sans réessayer.
+        val avant = boite.demandes.size
+        assertEquals(PanneMail.IDENTIFIANTS_REFUSES, modele().apply { ouverture() }.panneBoite)
+        assertEquals(avant, boite.demandes.size)
         // La boîte remise en place : la panne s'efface.
         coffre.ecrire(CoffreFort.BOITE, boite.compte().versTexte())
         m.relancer()

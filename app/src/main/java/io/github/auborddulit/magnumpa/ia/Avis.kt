@@ -148,9 +148,6 @@ data class Avis(
     /** Les brouillons que l'utilisateur n'a pas encore copiés. */
     val prets: List<Brouillon> get() = brouillons.filterNot { it.regle }
 
-    /** L'utilisateur prépare un brouillon : il l'a fait réécrire, ou il y a joint des fichiers. */
-    val enPreparation: Boolean get() = prets.any { it.retouche || it.pieces.isNotEmpty() }
-
     /**
      * Un nouveau point refait les brouillons : les fichiers que l'utilisateur avait joints à [ancien]
      * suivent le brouillon qui répond au même mail, pour la même personne.

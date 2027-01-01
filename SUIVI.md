@@ -126,7 +126,7 @@ Par Claude Code (choix techniques, à reprendre aux étapes suivantes) :
 - Tâches affichées : non terminées (ni `COMPLETED`, ni `STATUS:COMPLETED` ou
   `CANCELLED`), triées par échéance la plus proche, puis sans échéance, par titre.
 - « Faire le point » ne fait que relire la liste à cette étape, et le dit dans
-  le bandeau. L'app relit aussi la liste, sans rien annoncer, à chaque ouverture.
+  le bandeau. (Jusqu'au 01/01/2027, l'app relisait aussi la liste à chaque ouverture.)
 - La ligne « Mode test » est déjà sur l'accueil : à cette étape, l'app ne sait
   de toute façon rien écrire.
 - « Ajouter mon Nextcloud » plutôt que « Relier » : ce mot est réservé aux liens
@@ -220,8 +220,8 @@ Par Claude Code (choix techniques, à reprendre aux étapes suivantes) :
   20 mails au plus par tâche, texte gardé jusqu'à 20 000 caractères. Un mail
   déjà lu n'est pas relu. En cas de panne, chaque tâche garde son dernier état
   (règle 10).
-- Quand la boîte est relue : « Faire le point » relit tout ; à l'ouverture de
-  l'app, seulement si le dernier passage complet a plus de 6 heures ; une tâche
+- Quand la boîte est relue : « Faire le point » relit tout ; l'ouverture de
+  l'app ne relit rien (depuis le 01/01/2027) ; une tâche
   dont un lien vient de changer est relue tout de suite, seule.
 - Fichiers (`nextcloud/Fichiers.kt`) : WebDAV sous
   `remote.php/dav/files/<compte>/Assistant-IA/` et nulle part ailleurs, même
@@ -463,8 +463,8 @@ Par Claude Code :
   noms, même format, même clé. Le compte d'avant reste bon, et les passages
   automatiques le lisent comme toujours. Remplace `ConnexionNavigateur.kt`.
 - L'écran « Compte Nextcloud » disparaît : la section « Compte » du kit est en tête
-  des réglages. « Tester la connexion » part avec lui : l'accueil relit la liste à
-  chaque ouverture et dit ce qui ne va pas.
+  des réglages. « Tester la connexion » part avec lui : « Faire le point » relit la
+  liste, et l'accueil dit ce qui ne va pas.
 - Accès refusé (401) : la carte « Se reconnecter » du kit, sur l'accueil. Le même
   compte garde sa liste et ses tâches.
 - Le navigateur du téléphone s'ouvre à part, et non plus par-dessus l'app : on y
@@ -482,7 +482,7 @@ Décidé par l'utilisateur :
 - Chercher les mails **partout**, sauf la corbeille, les indésirables et les brouillons.
 - Accueil en **une seule liste**, rangée par état (à toi, je m'en occupe, on attend), sans onglets.
 - L'IA se met au travail **à l'ouverture de l'app aussi**, si quelque chose a changé pour une tâche,
-  dans la limite d'appels du jour.
+  dans la limite d'appels du jour. (Abandonné le même jour, voir « Retours du deuxième essai ».)
 
 - [x] La boîte mail — corrigée le 01/01/2027, **validée sur le téléphone** (« Ça marche »).
 - [x] Les écrans, l'IA à l'ouverture, la correction de l'assistant et les pièces jointes — maquettes
@@ -500,9 +500,6 @@ Décidé par Claude Code, à confirmer à l'usage :
 - Deux cartes « À toi » qui n'étaient pas sur les maquettes : « À faire toi-même, hors de l'app »
   avec « C'est fait », et un brouillon déposé avec « C'est envoyé ». Les deux ajoutent une remarque.
 - Une section « À suivre » pour les tâches où personne n'est attendu.
-- À l'ouverture, rien ne part avant l'accord du premier envoi, ni après une clé refusée ou un crédit
-  épuisé ; un point qui vient de rater attend 6 heures. Un brouillon que l'utilisateur prépare (retouché
-  ou avec pièces) n'est remplacé d'office que si un nouveau mail est arrivé.
 - Une remarque part vers l'IA hors des balises de données : c'est l'utilisateur qui parle. Les balises
   imitées dans un mail sont neutralisées. 500 caractères par remarque, 20 remarques par tâche.
 - Pièces jointes : 18 Mo en tout. Si une seule manque, rien n'est déposé.
@@ -510,7 +507,29 @@ Décidé par Claude Code, à confirmer à l'usage :
   refaite une fois après la mise à jour.
 
 Écarts avec le cahier des charges, décidés par l'utilisateur et reportés dans `CLAUDE.md` : plus de
-sélecteur « À toi · Toutes », plus de bouton flottant « Ajouter un PDF », IA aussi à l'ouverture.
+sélecteur « À toi · Toutes », plus de bouton flottant « Ajouter un PDF ».
+
+## Retours du deuxième essai (01/01/2027)
+L'utilisateur ne veut plus que l'app se relance à chaque ouverture, et ne retrouvait plus la recherche
+de mails d'une tâche, cachée dans « Détails ».
+
+Décidé par l'utilisateur (annule « l'IA à l'ouverture » plus haut) :
+- À l'ouverture, **rien du tout** : ni tâches, ni mails, ni Claude. Seulement « Faire le point ».
+- Une section « Mails » complète **après le point**, d'après un croquis montré dans la question.
+  Rendu : `maquettes/10-mails-clair.png` et `10-mails-sombre.png` (données fictives).
+
+- [ ] Codé le 01/01/2027, **pas encore essayé sur le téléphone**.
+
+Décidé par Claude Code :
+- Les passages prévus (lundi, ou le rythme choisi) restent : ils se coupent dans les réglages.
+- Après un réglage changé (boîte, période), la boîte est relue, mais Claude n'est plus appelé.
+- Rien ne se relançant tout seul, une tâche qui a changé depuis son point passe dans « Pas à jour »,
+  avec « Ça a bougé depuis mon dernier point » (`Assistant.bougees`).
+- Ce que le dernier passage n'a pas pu lire est gardé (`Pannes`, chiffré) : sans cela, un mot de passe
+  refusé pendant le passage du lundi ne se serait plus vu à l'ouverture.
+- Seule exception : si la toute première lecture de la liste choisie a été coupée, l'ouverture la
+  refait, sans Claude. Sans elle, l'accueil resterait vide.
+- L'attente de 6 heures après un point raté disparaît, avec la relance qu'elle freinait.
 
 La boîte mail, ce qui n'allait pas et ce qui a changé (Claude Code) :
 - Une recherche refusée par le serveur passait pour « aucun mail ». Elle se dit maintenant

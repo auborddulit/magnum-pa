@@ -32,6 +32,7 @@ import io.github.auborddulit.magnumpa.passage.Verrou
 import io.github.auborddulit.magnumpa.nextcloud.Resultat
 import io.github.auborddulit.magnumpa.taches.Bilan
 import io.github.auborddulit.magnumpa.taches.Enquete
+import io.github.auborddulit.magnumpa.taches.Pannes
 import io.github.auborddulit.magnumpa.taches.Propositions
 import io.github.auborddulit.magnumpa.taches.Remarque
 import io.github.auborddulit.magnumpa.taches.Stock
@@ -141,7 +142,7 @@ class TachesViewModel(
 
     init {
         // Un passage vient de se faire sans écran, app ouverte : on montre ce qu'il a trouvé.
-        viewModelScope.launch { verrou.faits.drop(1).collect { if (aReprendre) reprendre() else passer(annoncer = false) } }
+        viewModelScope.launch { verrou.faits.drop(1).collect { if (aReprendre) reprendre() else montrer() } }
     }
 
     /** Null tant que la liste n'a jamais été lue. */
@@ -227,11 +228,13 @@ class TachesViewModel(
     var enRetouche: String? by mutableStateOf(null)
         private set
 
-    private var charge = false
     /** Un réglage a changé pendant un passage : ce passage ne l'a pas vu, un autre doit suivre. */
     private var aReprendre = false
     /** Les tâches dont les mails n'ont pas pu être lus au dernier passage : leur point ne se refait pas. */
     var nonLues: Set<String> by mutableStateOf(emptySet())
+        private set
+    /** Les tâches dont quelque chose a changé depuis leur point. Rien ne repart tout seul : l'écran le dit. */
+    var bougees: Set<String> by mutableStateOf(emptySet())
         private set
     /** Ce qu'un passage est en train de faire. */
     var phase by mutableStateOf(Phase.TACHES)
@@ -245,8 +248,46 @@ class TachesViewModel(
     private var question: Job? = null
     private val suites = mutableMapOf<String, Job>()
 
-    /** À chaque retour dans l'app : montre ce qui est gardé, puis relit la liste sans rien annoncer. */
-    fun ouverture() = passer(annoncer = false)
+    /**
+     * À chaque retour dans l'app : montre ce qui est gardé sur le téléphone, et rien d'autre. Ni le
+     * Nextcloud, ni la boîte, ni Claude ne sont appelés sans un geste (décidé le 01/01/2027).
+     */
+    fun ouverture() {
+        if (enCours) return
+        viewModelScope.launch {
+            montrer()
+            // La toute première lecture de la liste choisie a été coupée : sans elle, l'accueil resterait vide.
+            if (taches == null && panne == null && withContext(fond) { tournee().liste() != null }) passer(annoncer = false)
+        }
+    }
+
+    /** Affiche ce que le téléphone garde : les tâches, leur suivi, et ce que le dernier passage n'a pas pu lire. */
+    private suspend fun montrer() {
+        val (gardees, quand) = withContext(fond) { tournee().let { t -> (if (t.liste() != null) stock().taches() else null) to t.derniereLecture() } }
+        taches = gardees.takeIf { quand > 0 }
+        luLe = if (taches == null) 0 else quand
+        val pannes = withContext(fond) { enquete().pannes() }
+        panne = pannes.taches
+        panneBoite = pannes.boite
+        panneFichiers = pannes.fichiers
+        nonLues = pannes.nonLues
+        suivi = withContext(fond) { suivis().tous() }
+        lireLesReglages()
+        recharger()
+        jauger()
+    }
+
+    private suspend fun retenirLesPannes() {
+        val pannes = Pannes(panne, panneBoite, panneFichiers, nonLues)
+        withContext(fond) { enquete().retenir(pannes) }
+    }
+
+    /** Regarde quelles tâches ont changé depuis leur point, d'après ce qui est déjà lu. */
+    private suspend fun jauger() {
+        val lues = taches.orEmpty()
+        val connus = suivi
+        bougees = withContext(fond) { assistant().bougees(lues, connus) }
+    }
 
     /** Le bouton « Faire le point ». */
     fun fairePoint() = passer(annoncer = true)
@@ -256,7 +297,6 @@ class TachesViewModel(
         taches = null
         luLe = 0
         panne = null
-        charge = false
         viewModelScope.launch {
             // Sans Nextcloud, les fichiers vus et les dossiers fixés n'ont plus cours ; les liens restent.
             withContext(fond) { if (!enquete().nextcloud()) suivis().oublierLesFichiers() }
@@ -267,9 +307,10 @@ class TachesViewModel(
     /** La boîte, son dossier des envoyés ou la période de recherche a changé : les mails liés sont à relire. */
     fun relancer() {
         viewModelScope.launch {
-            withContext(fond) { enquete().perime() }
+            withContext(fond) { enquete().retenir(Pannes()) }
             panneBoite = null
             panneFichiers = null
+            nonLues = emptySet()
             suivi = withContext(fond) { suivis().tous() }
             recharger()
             passer(annoncer = false, tenir = true)
@@ -285,7 +326,7 @@ class TachesViewModel(
 
     /** La clé, le mode test ou une limite a changé dans les réglages. */
     fun rafraichirIa() {
-        viewModelScope.launch { lireLesReglages() }
+        viewModelScope.launch { lireLesReglages(); jauger() }
     }
 
     private suspend fun lireLesReglages() {
@@ -355,47 +396,38 @@ class TachesViewModel(
     fun etat(tache: Tache, boite: Boolean): Etat = etatDe(
         decisions(tache, boite), suivi[tache.cle],
         occupe = tache.cle in enPoint || tache.cle in enAttente || tache.cle in enRecherche, rate = tache.cle in nonLues || tache.cle in rates,
+        bouge = tache.cle in bougees,
     )
 
     private suspend fun passage(annoncer: Boolean) {
         run {
             phase = Phase.TACHES
-            if (!charge) {
-                // D'abord ce qui est déjà sur le téléphone : l'accueil ne reste pas vide sans réseau.
-                val (gardees, quand) = withContext(fond) { tournee().let { t -> (if (t.liste() != null) stock().taches() else null) to t.derniereLecture() } }
-                if (quand > 0 && gardees != null) { taches = gardees; luLe = quand }
-                charge = true
-            }
-            suivi = withContext(fond) { suivis().tous() }
-            lireLesReglages()
+            // D'abord ce qui est déjà sur le téléphone : l'accueil ne reste pas vide sans réseau.
+            montrer()
             when (val bilan = withContext(fond) { tournee().relire() }) {
                 Bilan.PasPret -> { taches = null; luLe = 0; panne = null }
                 is Bilan.Lu -> {
                     taches = bilan.taches
                     luLe = bilan.quand
                     panne = null
-                    val mails = enqueter(bilan.taches, tout = annoncer)
-                    // À l'ouverture aussi, l'IA refait le point des tâches qui ont bougé, dans la limite du jour (décidé le 01/01/2027).
-                    val points = if (panneFichiers == null && (panneBoite == null || nonLues.isNotEmpty())) lancerLesPoints(bilan.taches.filterNot { it.cle in nonLues }, doffice = !annoncer) else null
+                    val mails = enqueter(bilan.taches)
+                    // Claude n'est appelé que si l'utilisateur a touché « Faire le point », pas après un réglage changé.
+                    val points = if (annoncer && panneFichiers == null && (panneBoite == null || nonLues.isNotEmpty())) lancerLesPoints(bilan.taches.filterNot { it.cle in nonLues }) else null
                     if (annoncer && depart == null) annonce = if (points != null) Annonce.Points(points) else Annonce.Relues(bilan.taches.size, mails)
                 }
                 is Bilan.Rate -> panne = bilan.panne
             }
+            retenirLesPannes()
+            jauger()
         }
     }
 
     /**
-     * La suite du passage : les fichiers et les mails. Demandée par « Faire le point », elle relit
-     * tout ; faite d'office à l'ouverture, elle ne relit tout que si le dernier passage date, et
-     * sinon seulement les tâches jamais cherchées. Rend le nombre de mails liés, ou null sans boîte.
+     * La suite du passage : les fichiers et les mails de chaque tâche. Rend le nombre de mails liés,
+     * ou null sans boîte.
      */
-    private suspend fun enqueter(lues: List<Tache>, tout: Boolean): Int? {
-        val connus = suivi
-        val (aLaBoite, aFaire) = withContext(fond) {
-            val e = enquete()
-            val boite = e.boite() != null
-            boite to if (tout || !e.recent()) lues else if (boite) lues.filter { (connus[it.cle]?.cherche ?: 0L) == 0L } else emptyList()
-        }
+    private suspend fun enqueter(aFaire: List<Tache>): Int? {
+        val aLaBoite = withContext(fond) { enquete().boite() != null }
         if (aFaire.isNotEmpty()) {
             if (aLaBoite) { phase = Phase.MAILS; enAttente = aFaire.map { it.cle } }
             val constat = withContext(fond) {
@@ -407,24 +439,18 @@ class TachesViewModel(
             panneBoite = constat.mail
             nonLues = constat.ratees
             panneFichiers = constat.fichiers
-            // Seul un passage complet et sans panne compte comme « récent ».
-            if (aFaire.size == lues.size && constat.mail == null && constat.fichiers == null) withContext(fond) { enquete().passageFait() }
             recharger()
         }
-        return if (aLaBoite) lues.sumOf { suivi[it.cle]?.mails?.size ?: 0 } else null
+        return if (aLaBoite) aFaire.sumOf { suivi[it.cle]?.mails?.size ?: 0 } else null
     }
 
     /**
      * La fin du passage, avec une clé Claude : le point des tâches reliées dont quelque chose a changé.
      * Rend le nombre de points faits ; null sans clé, ou si le premier envoi attend l'accord de l'utilisateur.
-     *
-     * [doffice] : à l'ouverture de l'app. Rien n'est alors demandé, rien ne part sans l'accord déjà
-     * donné, et une panne que seul l'utilisateur peut lever n'est pas retentée à chaque ouverture.
      */
-    private suspend fun lancerLesPoints(lues: List<Tache>, doffice: Boolean): Int? {
+    private suspend fun lancerLesPoints(lues: List<Tache>): Int? {
         if (!cleIa) return null
-        if (doffice && (!preferences.annonceFaite || preferences.blocage != null)) return null
-        val partantes = withContext(fond) { assistant().partantes(lues, doffice) }
+        val partantes = withContext(fond) { assistant().partantes(lues) }
         suivi = withContext(fond) { suivis().tous() }
         if (partantes.isNotEmpty() && !preferences.annonceFaite) {
             depart = Depart(partantes, lues.filter { suivi[it.cle]?.aRelier != false }.map { it.titre })
@@ -486,6 +512,7 @@ class TachesViewModel(
         }
         if (passage) { avancement = null; enAttente = emptyList() }
         appels = withContext(fond) { assistant().appelsDuJour() }
+        jauger()
         return faits
     }
 
@@ -762,6 +789,8 @@ class TachesViewModel(
         suivi = withContext(fond) { suivis().tous() }
         panneBoite = constat.mail
         nonLues = nonLues - cle + constat.ratees
+        retenirLesPannes()
+        jauger()
         enRecherche = enRecherche - cle
         recharger()
     }
@@ -771,6 +800,7 @@ class TachesViewModel(
         val nouveau = withContext(fond) { suivis().changer(cle, changement) }
         if (nouveau == null) { annonce = Annonce.Echec(Raison.TELEPHONE); return false }
         suivi = suivi + (cle to nouveau)
+        jauger()
         return true
     }
 

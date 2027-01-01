@@ -376,13 +376,15 @@ jour. La carte affiche « Je prépare la suite… » pendant ce temps.
    - « Je m'en occupe », « Pas à jour », « On attend », « À suivre », « Semble
      terminée » : une ligne par tâche, avec ce que fait l'assistant ou ce qu'on attend.
    Bouton flottant « Faire le point », caché pendant que l'assistant travaille.
-   Il travaille aussi à l'ouverture de l'app, si une tâche a changé, une fois
-   le premier envoi accepté.
+   À l'ouverture de l'app, rien n'est relu et rien ne part (décidé le 01/01/2027) :
+   seulement au clic, et aux passages prévus. Une tâche qui a changé depuis son
+   point passe dans « Pas à jour ».
 2. **Tâche**, dans cet ordre : à qui c'est de jouer ; « À toi » ; les remarques
    de l'utilisateur, avec « Retirer » ; ce que fait l'assistant ; les étapes ; le
-   point ; les devis, avec leur comparaison ; les brouillons, à lire en entier,
-   avec leurs pièces jointes et « Déposer » ; « Détails », qui ouvre les mails
-   liés (avec « Écarter »), les fichiers, les liens (avec les contacts trouvés et
+   point ; les mails : ce qui est cherché, « + Ajouter », les deux dernières
+   conversations et « Voir les 6 mails » (avec « Écarter ») ; les devis, avec leur
+   comparaison ; les brouillons, à lire en entier, avec leurs pièces jointes et
+   « Déposer » ; « Détails », qui ouvre les fichiers, les liens (avec les contacts trouvés et
    « Chercher sur le Web »), la note. En bas, toujours là : « Corrige-moi ou
    précise… », et « + » pour ajouter un fichier.
 3. **Pour quelle tâche ?** : à l'arrivée d'un PDF partagé, le fichier en haut,

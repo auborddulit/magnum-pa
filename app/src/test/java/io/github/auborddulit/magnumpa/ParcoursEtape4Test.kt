@@ -524,6 +524,7 @@ class ParcoursEtape4Test {
     fun `corriger l'assistant depuis une tâche, puis retirer la remarque`() {
         brancher()
         lancer()
+        regle.onNodeWithContentDescription("Faire le point").performClick()
         regle.onNodeWithText("Devis toiture de l'atelier").performClick()
         regle.onNodeWithText("C'est à toi").assertIsDisplayed()
         regle.onNodeWithText(fr("Un mail est prêt : relis-le, puis dépose-le.")).assertIsDisplayed()
@@ -553,6 +554,40 @@ class ParcoursEtape4Test {
     }
 
     @Test
+    fun `les mails d'une tâche se voient et se cherchent depuis son écran, après le point`() {
+        brancher()
+        boite.recu("contact@couverture.example", "Offre toiture zinc", "Une variante.", jours = 1, nom = "Martin Couverture")
+        boite.recu("contact@couverture.example", "Passage sur place", "Je passe jeudi.", jours = 3, nom = "Martin Couverture")
+        boite.recu("n.leroy@assur-pro.example", "Votre assurance", "Votre échéance approche.", jours = 1, nom = "Nadia Leroy")
+        lancer()
+        // Ouvrir l'app, puis la tâche : rien n'est cherché, rien ne part.
+        regle.onNodeWithText("Devis toiture de l'atelier").performClick()
+        assertEquals(0, claude.demandes.size)
+        regle.onNodeWithText("Je n'ai pas encore cherché.", substring = true).assertExists()
+        regle.onNodeWithText("Point pas encore fait").assertIsDisplayed()
+        regle.onNodeWithText("Faire le point").performClick()
+        assertEquals(1, claude.demandes.size)
+
+        // La section dit ce qui est cherché, montre les deux dernières conversations, et mène aux autres.
+        regle.onNodeWithText("Mails · 4 trouvés").performScrollTo().assertIsDisplayed()
+        regle.onNodeWithText(fr("Je cherche :")).assertExists()
+        regle.onNodeWithText("contact@couverture.example").assertExists()
+        regle.onNodeWithText("Offre toiture zinc").assertExists()
+        regle.onNodeWithText("Passage sur place").assertDoesNotExist()
+        regle.onNodeWithText("Voir les 4 mails").performScrollTo().performClick()
+        regle.onNodeWithText("Passage sur place").assertExists()
+        regle.onNodeWithContentDescription("Retour").performClick()
+
+        // « + Ajouter » est là, sans passer par « Détails » : la boîte est relue, et la tâche dit qu'elle n'est plus à jour.
+        regle.onNodeWithContentDescription("Ajouter un lien").performScrollTo().performClick()
+        regle.onNodeWithContentDescription("Un nom, une adresse ou un mot").performTextInput("leroy")
+        regle.onNodeWithText("Nadia Leroy").performClick()
+        regle.onNodeWithText("Mails · 5 trouvés").assertExists()
+        assertEquals(1, claude.demandes.size)
+        assertEquals(emptySet<String>(), ecritures())
+    }
+
+    @Test
     fun `joindre un fichier de la tâche à un mail qui dit « ci-joint », puis le déposer avec`() {
         brancher()
         claude.file.clear()
@@ -560,6 +595,7 @@ class ParcoursEtape4Test {
         nuage.deposer("Assistant-IA/Devis toiture de l'atelier/Devis signé.pdf", FauxServeurMail.pdf(2500))
         coffre.ecrire(CoffreFort.BROUILLONS, Envoyes(choisi = "Drafts").versTexte())
         lancer()
+        regle.onNodeWithContentDescription("Faire le point").performClick()
         // L'accueil prévient, et ne propose pas de déposer d'un geste un mail incomplet.
         regle.onNodeWithText(fr("Le mail dit « ci-joint », mais rien n'est joint.")).assertIsDisplayed()
         regle.onNodeWithText("Déposer").assertDoesNotExist()

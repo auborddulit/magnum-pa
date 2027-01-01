@@ -370,29 +370,50 @@ class TachesViewModelEtape3Test {
         return pret().apply { fairePoint(); annonceDite() }
     }
 
-    @Test fun `à l'ouverture, l'accord donné, seules les tâches qui ont bougé repartent vers Claude`() {
+    @Test fun `ouvrir l'app n'appelle jamais Claude, et dit quelles tâches ont bougé`() {
         brancher()
         val m = pret()
-        // Le lien vient d'être posé : le point se fait à l'ouverture suivante, sans bandeau.
+        val cle = m.cle("Devis")
+        // Le lien vient d'être posé : la tâche attend « Faire le point ».
         m.ouverture()
+        assertEquals(0, claude.demandes.size)
+        assertEquals(setOf(cle), m.bougees)
+        m.fairePoint()
         assertEquals(1, claude.demandes.size)
-        assertNotNull(m.suivi[m.cle("Devis")]!!.avis)
-        assertNull(m.annonce)
-        m.ouverture()
+        assertTrue(m.bougees.isEmpty())
+
+        // Un lien de plus change ce que l'assistant sait : rien ne part, mais la tâche n'est plus à jour.
+        m.relier(cle, Lien.Contact("n.leroy@assur-pro.example"))
+        assertEquals(setOf(cle), m.bougees)
+        val relancee = modele().apply { ouverture() }
+        assertEquals(setOf(cle), relancee.bougees)
+        assertEquals(Etat.PAS_A_JOUR, relancee.etat(relancee.taches!!.first { it.cle == cle }, true))
         assertEquals(1, claude.demandes.size)
+        relancee.fairePoint()
+        assertEquals(2, claude.demandes.size)
+        assertTrue(relancee.bougees.isEmpty())
     }
 
-    @Test fun `à l'ouverture, une clé refusée n'est pas réessayée d'office`() {
+    @Test fun `un réglage changé relit la boîte, sans appeler Claude`() {
+        brancher()
+        val m = pret()
+        val avant = boite.demandes.size
+        m.relancer()
+        assertTrue(boite.demandes.size > avant)
+        assertEquals(0, claude.demandes.size)
+    }
+
+    @Test fun `une clé refusée reste dite à l'ouverture, sans être réessayée`() {
         brancher()
         val m = pret()
         claude.habituelle = FauxClaude.erreur(401, "authentication_error", "clé refusée")
         m.fairePoint()
         assertEquals(1, claude.demandes.size)
-        m.ouverture()
+        assertEquals(PanneIa.CLE_REFUSEE, modele().apply { ouverture() }.panneIa)
         assertEquals(1, claude.demandes.size)
         claude.habituelle = FauxClaude.message(FauxClaude.point())
         m.cleChangee()
-        m.ouverture()
+        m.fairePoint()
         assertEquals(2, claude.demandes.size)
     }
 

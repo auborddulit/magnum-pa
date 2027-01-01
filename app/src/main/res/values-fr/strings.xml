@@ -390,7 +390,7 @@
     <string name="dit_retouche">Brouillon réécrit · %1$s</string>
     <string name="depart_sans_lien_une">«\u00A0%1$s\u00A0» n\'a pas de lien\u00A0: elle ne part pas.</string>
     <string name="depart_sans_lien">%1$d tâches n\'ont pas de lien\u00A0: elles ne partent pas.</string>
-    <string name="depart_cout">Compte quelques centimes par tâche. Je ne te le redemanderai pas\u00A0: ensuite, je refais le point quand une tâche a bougé, aussi à l\'ouverture de l\'app.</string>
+    <string name="depart_cout">Compte quelques centimes par tâche. Je ne te le redemanderai pas\u00A0: ensuite, je refais le point des tâches qui ont bougé quand tu touches «\u00A0Faire le point\u00A0», et à mes passages prévus.</string>
     <string name="continuer">Continuer</string>
     <string name="point_du">Point du %1$s</string>
     <string name="prochaine_action">Ensuite\u00A0: %1$s</string>
@@ -448,7 +448,7 @@
     <string name="accord_reste_1">Une tâche sans lien, et les mails que tu as écartés.</string>
     <string name="accord_reste_2">Tes mots de passe et le reste de ta boîte.</string>
     <string name="accord_cout">Ce que ça coûte</string>
-    <string name="accord_cout_1">Quelques centimes par tâche à chaque point, payés sur ton compte Anthropic. Je refais le point quand une tâche a bougé, aussi à l\'ouverture de l\'app.</string>
+    <string name="accord_cout_1">Quelques centimes par tâche à chaque point, payés sur ton compte Anthropic. Je ne refais le point que si une tâche a bougé, quand tu touches «\u00A0Faire le point\u00A0» et à mes passages prévus.</string>
     <string name="accord_cout_2">Jamais plus de %1$d appels par jour.</string>
     <string name="accord_continuer">J\'ai compris, continuer</string>
     <string name="accord_sans_cle">Sans clé, l\'app marche comme aujourd\'hui\u00A0: tâches, mails et fichiers, sans mon avis.</string>
@@ -518,7 +518,7 @@
     <string name="quitter_mode_test_oui">Écrire dans les notes</string>
     <string name="quitter_mode_test_non">Rester en mode test</string>
     <string name="a_propos_claude">Claude, le service d\'Anthropic</string>
-    <string name="a_propos_claude_avec">Quand tu touches «\u00A0Faire le point\u00A0», quand tu réponds ou que tu me corriges, et quand une tâche a bougé, à l\'ouverture de l\'app ou à mon passage. Pour chaque tâche reliée\u00A0: son titre, sa note, tes remarques, le texte de ses mails liés, ses PDF et ses photos, par une liaison chiffrée. Ces données sortent du téléphone, et une partie vient d\'autres personnes\u00A0: tes correspondants, tes fournisseurs.</string>
+    <string name="a_propos_claude_avec">Quand tu touches «\u00A0Faire le point\u00A0», quand tu réponds ou que tu me corriges, et à mes passages prévus si une tâche a bougé. Jamais quand tu ouvres l\'app. Pour chaque tâche reliée\u00A0: son titre, sa note, tes remarques, le texte de ses mails liés, ses PDF et ses photos, par une liaison chiffrée. Ces données sortent du téléphone, et une partie vient d\'autres personnes\u00A0: tes correspondants, tes fournisseurs.</string>
     <string name="a_propos_claude_sans">Seulement si tu ajoutes une clé Claude dans les réglages. Sans clé, rien ne part vers Anthropic.</string>
     <plurals name="mails_parlent_de">
         <item quantity="one">%1$d mail parle de %2$s</item>
@@ -712,6 +712,7 @@
     <string name="juste_apres">Juste après</string>
     <string name="je_reprends">Je reprends avec ta remarque…</string>
     <string name="mails_pas_lus">Ses mails n\'ont pas été lus.</string>
+    <string name="a_bouge">Ça a bougé depuis mon dernier point</string>
     <string name="remarque_attend">Ta remarque attend le prochain point</string>
     <string name="point_a_faire">Je n\'ai pas encore fait le point</string>
     <string name="dernier_point">Dernier point\u00A0: %1$s.</string>
@@ -749,6 +750,17 @@
     <string name="je_revois">Je revois cette étape</string>
     <string name="details">Détails</string>
     <string name="details_mails">Mails</string>
+    <string name="je_cherche_avec">Je cherche\u00A0:</string>
+    <plurals name="mails_section">
+        <item quantity="one">Mails · %1$d trouvé</item>
+        <item quantity="many">Mails · %1$d trouvés</item>
+        <item quantity="other">Mails · %1$d trouvés</item>
+    </plurals>
+    <plurals name="voir_les_mails">
+        <item quantity="one">Voir le mail (%1$d)</item>
+        <item quantity="many">Voir les %1$d mails</item>
+        <item quantity="other">Voir les %1$d mails</item>
+    </plurals>
     <string name="details_fichiers">Fichiers</string>
     <string name="details_note">Ta note et la mienne</string>
     <string name="tu_nas_rien_a_faire">Tu n\'as rien à faire.</string>
@@ -765,7 +777,7 @@
     <string name="je_reprends_texte">Tu peux encore en ajouter une.</string>
     <string name="point_a_faire_titre">Point pas encore fait</string>
     <string name="point_a_faire_texte">Touche «\u00A0Faire le point\u00A0», ou laisse-moi le faire à mon prochain passage.</string>
-    <string name="je_surveille">Je surveille ses mails et ses fichiers. Je te préviens ici si quelque chose bouge.</string>
+    <string name="je_surveille">Je regarderai de nouveau ses mails et ses fichiers quand tu toucheras «\u00A0Faire le point\u00A0», ou à mon prochain passage.</string>
     <string name="en_cours">En cours…</string>
     <string name="fais_remarque">Lire ta remarque</string>
     <string name="fais_refaire">Refaire le point</string>
