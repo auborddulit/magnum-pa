@@ -66,8 +66,6 @@ data class Suivi(
     val recherche: Trouvaille? = null,
     /** Les remarques de l'utilisateur sur cette tâche, de la plus ancienne à la plus récente. */
     val remarques: List<Remarque> = emptyList(),
-    /** L'empreinte du dernier point raté, et quand : à l'ouverture de l'app, le même n'est pas redemandé aussitôt. */
-    val echec: String = "", val echecLe: Long = 0,
 ) {
     /** Jamais le contenu d'un suivi dans un message technique ou un journal. */
     override fun toString() = "Suivi(…)"
@@ -103,7 +101,6 @@ data class Suivi(
         .putOpt("avis", avis?.versJson()).put("empreinte", empreinte).put("anciennes", JSONArray(anciennes.map { it.versJson() }))
         .put("lisTout", lisTout).put("touche", touche).putOpt("recherche", recherche?.versJson())
         .put("remarques", JSONArray(remarques.map { JSONObject().put("id", it.id).put("texte", it.texte).put("quand", it.quand).put("prise", it.prise) }))
-        .put("echec", echec).put("echecLe", echecLe)
 
     internal companion object {
         fun depuisJson(cle: String, o: JSONObject): Suivi? = try {
@@ -121,7 +118,6 @@ data class Suivi(
                 anciennes = objets("anciennes").map(Question::depuisJson), lisTout = o.optBoolean("lisTout"), touche = o.optBoolean("touche"),
                 recherche = Trouvaille.depuisJson(o.optJSONObject("recherche")),
                 remarques = objets("remarques").map { Remarque(it.getString("id"), it.getString("texte"), it.getLong("quand"), it.optBoolean("prise")) },
-                echec = o.optString("echec"), echecLe = o.optLong("echecLe"),
             )
         } catch (_: JSONException) {
             null

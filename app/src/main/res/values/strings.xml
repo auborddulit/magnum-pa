@@ -397,7 +397,7 @@
     <string name="dit_retouche">Draft rewritten · %1$s</string>
     <string name="depart_sans_lien_une">“%1$s” has no link: it stays here.</string>
     <string name="depart_sans_lien">%1$d tasks have no link: they stay here.</string>
-    <string name="depart_cout">Expect a few cents per task. I won\'t ask again: after that, I check in when a task has changed, also when you open the app.</string>
+    <string name="depart_cout">Expect a few cents per task. I won\'t ask again: after that, I check in on the tasks that have changed when you tap “Check in”, and on my scheduled rounds.</string>
     <string name="continuer">Continue</string>
     <string name="point_du">Check-in of %1$s</string>
     <string name="prochaine_action">Next: %1$s</string>
@@ -455,7 +455,7 @@
     <string name="accord_reste_1">A task with no link, and the emails you set aside.</string>
     <string name="accord_reste_2">Your passwords and the rest of your mailbox.</string>
     <string name="accord_cout">What it costs</string>
-    <string name="accord_cout_1">A few cents per task at each check-in, paid from your Anthropic account. I check in again when a task has changed, also when you open the app.</string>
+    <string name="accord_cout_1">A few cents per task at each check-in, paid from your Anthropic account. I only check in again if a task has changed, when you tap “Check in” and on my scheduled rounds.</string>
     <string name="accord_cout_2">Never more than %1$d calls a day.</string>
     <string name="accord_continuer">I understand, continue</string>
     <string name="accord_sans_cle">Without a key, the app works as it does today: tasks, emails and files, without my opinion.</string>
@@ -524,7 +524,7 @@
     <string name="quitter_mode_test_oui">Write in the notes</string>
     <string name="quitter_mode_test_non">Stay in test mode</string>
     <string name="a_propos_claude">Claude, Anthropic\'s service</string>
-    <string name="a_propos_claude_avec">When you tap “Check in”, when you answer or correct me, and when a task has changed, as you open the app or on my rounds. For each linked task: its title, its note, your corrections, the text of its linked emails, its PDFs and photos, over an encrypted link. This data leaves the phone, and part of it comes from other people: your correspondents, your suppliers.</string>
+    <string name="a_propos_claude_avec">When you tap “Check in”, when you answer or correct me, and on my scheduled rounds if a task has changed. Never when you open the app. For each linked task: its title, its note, your corrections, the text of its linked emails, its PDFs and photos, over an encrypted link. This data leaves the phone, and part of it comes from other people: your correspondents, your suppliers.</string>
     <string name="a_propos_claude_sans">Only if you add a Claude key in the settings. Without a key, nothing goes to Anthropic.</string>
     <plurals name="mails_parlent_de">
         <item quantity="one">%1$d email mentions %2$s</item>
@@ -707,6 +707,7 @@
     <string name="juste_apres">Right after</string>
     <string name="je_reprends">Starting again with your note…</string>
     <string name="mails_pas_lus">Its emails couldn\'t be read.</string>
+    <string name="a_bouge">Something changed since my last check-in</string>
     <string name="remarque_attend">Your note is waiting for my next check-in</string>
     <string name="point_a_faire">I haven\'t checked in on it yet</string>
     <string name="dernier_point">Last check-in: %1$s.</string>
@@ -744,6 +745,15 @@
     <string name="je_revois">I\'m rethinking this step</string>
     <string name="details">Details</string>
     <string name="details_mails">Emails</string>
+    <string name="je_cherche_avec">I search for:</string>
+    <plurals name="mails_section">
+        <item quantity="one">Emails · %1$d found</item>
+        <item quantity="other">Emails · %1$d found</item>
+    </plurals>
+    <plurals name="voir_les_mails">
+        <item quantity="one">See %1$d email</item>
+        <item quantity="other">See all %1$d emails</item>
+    </plurals>
     <string name="details_fichiers">Files</string>
     <string name="details_note">Your note and mine</string>
     <string name="tu_nas_rien_a_faire">Nothing for you to do.</string>
@@ -760,7 +770,7 @@
     <string name="je_reprends_texte">You can still add another one.</string>
     <string name="point_a_faire_titre">No check-in yet</string>
     <string name="point_a_faire_texte">Tap “Check in”, or let me do it on my next pass.</string>
-    <string name="je_surveille">I\'m watching its emails and files. I\'ll tell you here if anything changes.</string>
+    <string name="je_surveille">I\'ll look at its emails and files again when you tap “Check in”, or on my next round.</string>
     <string name="en_cours">In progress…</string>
     <string name="fais_remarque">Read your note</string>
     <string name="fais_refaire">Check in again</string>

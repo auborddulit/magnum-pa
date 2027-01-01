@@ -352,6 +352,7 @@ private fun LigneTache(tache: Tache, etat: Etat, modele: TachesViewModel, onClic
                                     tache.cle in modele.nonLues -> R.string.mails_pas_lus
                                     rate != null -> textes(rate).first
                                     suivi?.aReprendre == true -> R.string.remarque_attend
+                                    avis != null -> R.string.a_bouge
                                     else -> R.string.point_a_faire
                                 },
                             ).trimEnd('.') + "."

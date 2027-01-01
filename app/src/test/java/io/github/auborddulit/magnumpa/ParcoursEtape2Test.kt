@@ -229,6 +229,7 @@ class ParcoursEtape2Test {
         desMails()
         suivis.changer(cleDuDevis()) { it.copy(liens = Liens(mots = setOf("toiture"))) }
         lancer()
+        regle.onNodeWithContentDescription("Faire le point").performClick()
         regle.onNodeWithText("Devis toiture de l'atelier").performClick()
         regle.onNodeWithText("Demande de devis toiture").performScrollTo().performClick()
 
@@ -350,6 +351,7 @@ class ParcoursEtape2Test {
         boite.recu("contact@couverture.example", "Ancien devis de toiture", jours = 60)
         suivis.changer(cleDuDevis()) { it.copy(liens = Liens(mots = setOf("toiture"))) }
         lancer()
+        regle.onNodeWithContentDescription("Faire le point").performClick()
         regle.onNodeWithText("4 mails · 1 fichier").assertIsDisplayed()
         regle.onNodeWithContentDescription("Réglages").performClick()
         regle.onNodeWithText("Dossier des PDF").assertIsDisplayed()

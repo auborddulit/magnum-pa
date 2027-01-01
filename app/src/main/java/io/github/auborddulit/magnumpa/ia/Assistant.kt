@@ -110,23 +110,25 @@ class Assistant(
     /**
      * Les tâches qui partiraient vers l'IA si un passage commençait maintenant : reliées, et dont
      * quelque chose a changé depuis leur dernier point. Vide sans clé.
-     *
-     * [doffice] : à l'ouverture de l'app, sans que l'utilisateur l'ait demandé. Un point qui vient de
-     * rater n'est alors pas redemandé tout de suite : chaque essai coûte un appel.
      */
-    fun partantes(taches: List<Tache>, doffice: Boolean = false): List<Tache> {
+    fun partantes(taches: List<Tache>): List<Tache> {
         if (cle() == null) return emptyList()
         val consignes = consignes()
         // Une réponse écrite à la main dans la note compte comme un changement : elle est reprise d'abord.
         return taches.filter { t ->
-            val suivi = relireLaNote(t) ?: Suivi(t.cle)
-            if (!suivi.prete) return@filter false
-            val empreinte = empreinte(t, suivi, consignes)
-            (suivi.avis == null || suivi.empreinte != empreinte) && !(doffice && suivi.echec == empreinte && horloge() - suivi.echecLe in 0 until REPOS) &&
-                // Un mail que l'utilisateur est en train de préparer n'est remplacé d'office que si du courrier est arrivé.
-                !(doffice && suivi.avis?.enPreparation == true && suivi.dernierMail <= suivi.avis.quand)
+            aBouge(t, relireLaNote(t) ?: Suivi(t.cle), consignes)
         }
     }
+
+    /** Les tâches dont quelque chose a changé depuis leur dernier point, d'après ce qui est déjà lu. Ne change rien, n'appelle personne. */
+    fun bougees(taches: List<Tache>, suivis: Map<String, Suivi>): Set<String> {
+        if (cle() == null) return emptySet()
+        val consignes = consignes()
+        return taches.filter { t -> suivis[t.cle]?.let { aBouge(t, it, consignes) } == true }.map { it.cle }.toSet()
+    }
+
+    private fun aBouge(tache: Tache, suivi: Suivi, consignes: String): Boolean =
+        suivi.prete && (suivi.avis == null || suivi.empreinte != empreinte(tache, suivi, consignes))
 
     /** Vrai si la note de la tâche porte déjà le bloc attendu : inutile d'interroger le serveur. */
     fun aJour(tache: Tache, suivi: Suivi): Boolean {
@@ -175,13 +177,9 @@ class Assistant(
 
         if (!preferences.compterUnAppel(jour())) return Issue.Rate(PanneIa.LIMITE_DU_JOUR)
         avance(Travail.REFLEXION)
-        fun rate(panne: PanneIa): Issue {
-            if (panne in PAR_TACHE) suivis.changer(tache.cle) { it.copy(echec = empreinte, echecLe = horloge()) }
-            return Issue.Rate(panne)
-        }
         val analyse = when (val r = client.demander(cle, preferences.modele.id, Consignes.systeme(Consignes.SOCLE, consignes), contenu, Consignes.schema())) {
-            is ReponseIa.Echec -> return rate(r.panne)
-            is ReponseIa.Texte -> Analyse.lire(r.json) ?: return rate(PanneIa.REPONSE_INVALIDE)
+            is ReponseIa.Echec -> return Issue.Rate(r.panne)
+            is ReponseIa.Texte -> Analyse.lire(r.json) ?: return Issue.Rate(PanneIa.REPONSE_INVALIDE)
         }
 
         // Règle 6 : un brouillon dont le destinataire n'est pas permis est refusé, et devient une question.
@@ -196,7 +194,7 @@ class Assistant(
         )
         val anciennes = (suivi.avis?.questions.orEmpty().filter { it.reponse != null } + suivi.anciennes).take(ANCIENNES)
         suivi = suivis.changer(tache.cle) { it.copy(
-            avis = avis.avecPiecesDe(it.avis), empreinte = empreinte, anciennes = anciennes, echec = "", echecLe = 0,
+            avis = avis.avecPiecesDe(it.avis), empreinte = empreinte, anciennes = anciennes,
             // Une remarque faite pendant la réflexion n'y est pas : elle attend le point suivant.
             remarques = it.remarques.map { r -> if (vues.any { v -> v.id == r.id }) r.copy(prise = true) else r },
         ) } ?: return Issue.Rate(PanneIa.STOCKAGE)
@@ -512,8 +510,6 @@ class Assistant(
         const val EN_TOUT = 20L * 1024 * 1024
         /** Ce que les pièces jointes d'un mail peuvent peser ensemble : au-delà, beaucoup de boîtes le refusent. */
         const val JOINTES_MAX = 18L * 1024 * 1024
-        /** À l'ouverture de l'app, un point qui vient de rater attend ce temps avant d'être redemandé. */
-        private const val REPOS = 6 * 3600 * 1000L
         /** À augmenter quand la réponse demandée à l'IA dit des choses nouvelles. */
         private const val FORME = 2
         private const val TEXTE_DU_MAIL = 8000

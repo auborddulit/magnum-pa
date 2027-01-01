@@ -16,6 +16,9 @@ import io.github.auborddulit.magnumpa.nextcloud.Fichiers
 import io.github.auborddulit.magnumpa.nextcloud.Nextcloud
 import io.github.auborddulit.magnumpa.taches.Enquete
 import io.github.auborddulit.magnumpa.taches.Tournee
+import io.github.auborddulit.magnumpa.mail.PanneMail
+import io.github.auborddulit.magnumpa.nextcloud.Panne
+import io.github.auborddulit.magnumpa.taches.Pannes
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -48,8 +51,9 @@ class RondeTest {
         client = claude.claude(), imap = boite.connexion(), fichiers = Fichiers(Dav(nuage.client())), nextcloud = nextcloud,
         pagesDe = { 2 }, alleger = { octets, type -> Image(octets, type) },
     )
+    private val enquete = Enquete(coffre, suivis, boite.connexion(), Fichiers(Dav(nuage.client())), { 90 })
     private val ronde = Ronde(
-        Tournee(coffre, stock, nextcloud), Enquete(coffre, suivis, boite.connexion(), Fichiers(Dav(nuage.client())), { 90 }), suivis, assistant, preferences,
+        Tournee(coffre, stock, nextcloud), enquete, suivis, assistant, preferences,
     )
 
     @After fun arreter() { claude.close(); nuage.close(); boite.close(); base.close() }
@@ -145,10 +149,15 @@ class RondeTest {
         claude.habituelle = unPoint()
         coffre.ecrire(CoffreFort.BOITE, boite.compte(motDePasse = "autre").versTexte())
         assertEquals(Fin.Bloque, ronde.passer())
+        // L'app ne relit rien à l'ouverture : c'est ce qui est gardé ici que l'accueil dira.
+        assertEquals(Pannes(boite = PanneMail.IDENTIFIANTS_REFUSES), enquete.pannes())
         coffre.ecrire(CoffreFort.BOITE, boite.compte().versTexte())
         boite.coupure = "LOGIN"
         assertEquals(Fin.PlusTard, ronde.passer())
         assertEquals(0, claude.demandes.size)
+        boite.coupure = null
+        assertEquals(Fin.Fait(2, 1), ronde.passer())
+        assertEquals(Pannes(), enquete.pannes())
     }
 
     @Test fun `un Nextcloud injoignable se retente, un mot de passe refusé bloque`() {
@@ -156,6 +165,7 @@ class RondeTest {
         claude.habituelle = unPoint()
         coffre.ecrire(CoffreFort.COMPTE, nuage.compte.copy(motDePasse = "autre").versTexte())
         assertEquals(Fin.Bloque, ronde.passer())
+        assertEquals(Panne.IDENTIFIANTS_REFUSES, enquete.pannes().taches)
         coffre.ecrire(CoffreFort.COMPTE, nuage.compte.versTexte())
         nuage.close()
         assertEquals(Fin.PlusTard, ronde.passer())

@@ -8,6 +8,7 @@ import io.github.auborddulit.magnumpa.mail.PanneMail
 import io.github.auborddulit.magnumpa.nextcloud.Panne
 import io.github.auborddulit.magnumpa.taches.Bilan
 import io.github.auborddulit.magnumpa.taches.Enquete
+import io.github.auborddulit.magnumpa.taches.Pannes
 import io.github.auborddulit.magnumpa.taches.Suivi
 import io.github.auborddulit.magnumpa.taches.Suivis
 import io.github.auborddulit.magnumpa.taches.Tournee
@@ -59,11 +60,15 @@ class Ronde(
     fun passer(): Fin {
         val taches = when (val bilan = tournee.relire()) {
             Bilan.PasPret -> return Fin.PasPret
-            is Bilan.Rate -> return if (bilan.panne in NEXTCLOUD_BLOQUANTES) Fin.Bloque else Fin.PlusTard
+            is Bilan.Rate -> {
+                enquete.retenir(enquete.pannes().copy(taches = bilan.panne))
+                return if (bilan.panne in NEXTCLOUD_BLOQUANTES) Fin.Bloque else Fin.PlusTard
+            }
             is Bilan.Lu -> bilan.taches
         }
         val constat = enquete.passer(taches)
-        if (constat.mail == null && constat.fichiers == null) enquete.passageFait()
+        // L'app ne relit rien à l'ouverture : ce qui a raté ici est gardé, pour que l'accueil le dise.
+        enquete.retenir(Pannes(null, constat.mail, constat.fichiers, constat.ratees))
         // Comme à la main : si la boîte ou les fichiers n'ont pas pu être lus, aucun point n'est fait (règle 10).
         // Si seules quelques tâches n'ont pas pu être lues, les autres ont leur point.
         val lisibles = taches.filterNot { it.cle in constat.ratees }

@@ -38,15 +38,16 @@ fun decisionsDe(tache: Tache, suivi: Suivi?, boite: Boolean, enPoint: Boolean): 
 
 /**
  * L'état d'une tâche. [occupe] : l'assistant y travaille, ou va le faire dans ce passage. [rate] : ses
- * mails n'ont pas pu être lus, ou son point n'a pas pu se faire. Une décision passe avant tout : elle
+ * mails n'ont pas pu être lus, ou son point n'a pas pu se faire. [bouge] : quelque chose a changé depuis
+ * son point, et rien ne repart tout seul : l'utilisateur doit le savoir. Une décision passe avant tout : elle
  * reste à portée de main pendant que l'assistant travaille ailleurs.
  */
-fun etatDe(decisions: List<Decision>, suivi: Suivi?, occupe: Boolean, rate: Boolean): Etat {
+fun etatDe(decisions: List<Decision>, suivi: Suivi?, occupe: Boolean, rate: Boolean, bouge: Boolean = false): Etat {
     val avis = suivi?.avis
     return when {
         decisions.isNotEmpty() -> Etat.A_TOI
         occupe -> Etat.JE_M_EN_OCCUPE
-        rate || avis == null || suivi.aReprendre -> Etat.PAS_A_JOUR
+        rate || bouge || avis == null || suivi.aReprendre -> Etat.PAS_A_JOUR
         avis.terminee -> Etat.SEMBLE_TERMINEE
         avis.attente.isNotBlank() -> Etat.ON_ATTEND
         else -> Etat.A_SUIVRE

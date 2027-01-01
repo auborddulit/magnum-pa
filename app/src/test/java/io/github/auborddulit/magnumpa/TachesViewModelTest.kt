@@ -56,7 +56,7 @@ class TachesViewModelTest {
     }
 
     @Test
-    fun `a l'ouverture, les taches sont lues sans bandeau`() {
+    fun `la liste choisie est lue une premiere fois, sans bandeau`() {
         brancher()
         val m = modele().apply { ouverture() }
         assertEquals(listOf("Devis toiture de l'atelier"), m.taches?.map { it.titre })
@@ -85,13 +85,22 @@ class TachesViewModelTest {
         modele().ouverture()
         faux.autrement["$LISTES/paperasse/"] = MockResponse(code = 503)
         heure = 2_000L
-        // Un nouveau lancement de l'app, serveur en panne.
+        // Un nouveau lancement de l'app, serveur en panne : rien n'est demandé, rien ne rate.
+        val demandes = faux.recues.size
         val m = modele().apply { ouverture() }
-        assertEquals(Panne.SERVEUR_OCCUPE, m.panne)
+        assertEquals(demandes, faux.recues.size)
+        assertNull(m.panne)
         assertEquals(listOf("Devis toiture de l'atelier"), m.taches?.map { it.titre })
         assertEquals(1_000L, m.luLe)
         m.fairePoint()
+        assertEquals(Panne.SERVEUR_OCCUPE, m.panne)
+        assertEquals(listOf("Devis toiture de l'atelier"), m.taches?.map { it.titre })
+        assertEquals(1_000L, m.luLe)
         assertNull(m.annonce)
+        // L'app rouverte ne relit toujours rien, mais dit encore ce qui a raté.
+        val apres = faux.recues.size
+        assertEquals(Panne.SERVEUR_OCCUPE, modele().apply { ouverture() }.panne)
+        assertEquals(apres, faux.recues.size)
         // Le serveur revient : la panne s'efface.
         faux.autrement.clear()
         m.fairePoint()

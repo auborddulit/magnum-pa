@@ -202,6 +202,9 @@ class ParcoursTest {
         Tournee(coffre, stock, nextcloud).relire()
         coffre.ecrire(CoffreFort.COMPTE, faux.compte.copy(motDePasse = "retiré").versTexte())
         lancer()
+        // Ouvrir l'app ne demande rien au serveur : la panne se voit au premier « Faire le point ».
+        regle.onNodeWithText("Ton serveur refuse la connexion").assertDoesNotExist()
+        regle.onNodeWithContentDescription("Faire le point").performClick()
         regle.onNodeWithText("Ton serveur refuse la connexion").assertIsDisplayed()
         regle.onNodeWithText("Devis toiture de l'atelier").assertExists()
         regle.onNodeWithText("Se reconnecter").performClick()
@@ -264,6 +267,9 @@ class ParcoursTest {
         // Le Nextcloud s'éteint avant l'ouverture de l'app.
         faux.close()
         lancer()
+        // Ouvrir l'app ne demande rien au serveur : la panne se voit au premier « Faire le point ».
+        regle.onNodeWithText("Nextcloud injoignable").assertDoesNotExist()
+        regle.onNodeWithContentDescription("Faire le point").performClick()
         regle.onNodeWithText("Nextcloud injoignable").assertIsDisplayed()
         regle.onNodeWithText("Voici les tâches lues", substring = true).assertIsDisplayed()
         regle.onNodeWithText("Réessayer").assertIsDisplayed()

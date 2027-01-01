@@ -48,8 +48,8 @@ class CoffreFort(contexte: Context, private val cle: () -> SecretKey = ::cleDuTe
         const val ENVOYES = "envoyes"
         /** Le dossier des brouillons de la boîte : trouvé par son rôle, ou choisi par l'utilisateur. */
         const val BROUILLONS = "brouillons"
-        /** Quand le dernier passage complet (fichiers et mails) a réussi. */
-        const val PASSAGE = "passage"
+        /** Ce que le dernier passage n'a pas pu lire, pour que l'accueil le dise encore à l'ouverture suivante. */
+        const val PANNES = "passage"
         /** La clé de l'API Claude. */
         const val CLE_IA = "cle-ia"
         /** Ce que le dernier essai de la boîte a vu : des nombres, des noms de dossiers, aucun mail. */

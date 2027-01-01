@@ -132,7 +132,7 @@ fun EcranTache(modele: TachesViewModel, tache: Tache, boite: Boolean, periode: I
                     if (avecIa) {
                         // L'en-tête coupe un titre trop long : il est redonné ici en entier.
                         if (coupe) Text(titre, style = MaterialTheme.typography.titleMedium, color = Kit.couleurs.texte, modifier = Modifier.padding(start = 10.dp, end = 10.dp, bottom = 8.dp))
-                        AvecAssistant(modele, tache, suivi, mails, boite, sorties, onRelier = { relier = true })
+                        AvecAssistant(modele, tache, suivi, mails, boite, periode, sorties, onRelier = { relier = true })
                     } else {
                         // La marge du bas laisse passer la dernière ligne au-dessus du bouton flottant.
                         SectionNote(modele, tache, suivi, coupe)
@@ -168,7 +168,7 @@ private fun BoxWithConstraintsScope.titreCoupe(titre: String): Boolean {
 
 /** L'écran d'une tâche, avec l'assistant. */
 @Composable
-private fun AvecAssistant(modele: TachesViewModel, tache: Tache, suivi: Suivi, mails: List<Mail>, boite: Boolean, sorties: SortiesTache, onRelier: () -> Unit) {
+private fun AvecAssistant(modele: TachesViewModel, tache: Tache, suivi: Suivi, mails: List<Mail>, boite: Boolean, periode: Int, sorties: SortiesTache, onRelier: () -> Unit) {
     val c = Kit.couleurs
     val contexte = LocalContext.current
     val avis = suivi.avis
@@ -220,6 +220,7 @@ private fun AvecAssistant(modele: TachesViewModel, tache: Tache, suivi: Suivi, m
             if (avis.prochaine.isNotBlank()) Aide(stringResource(R.string.prochaine_action, avis.prochaine))
         }
     }
+    SectionRecherche(modele, tache, suivi, mails, boite, periode, sorties)
     if (avis != null && avis.devis.isNotEmpty()) {
         TitreSection(stringResource(R.string.devis))
         Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
@@ -261,8 +262,6 @@ private fun AvecAssistant(modele: TachesViewModel, tache: Tache, suivi: Suivi, m
 
     TitreSection(stringResource(R.string.details))
     Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
-        LigneReglage(stringResource(R.string.details_mails), valeur = suivi.mails.size.toString(), onClick = { sorties.onVolet(Volet.MAILS) })
-        Separateur()
         LigneReglage(stringResource(R.string.details_fichiers), valeur = (suivi.jointes + suivi.fichiers.size).toString(), onClick = { sorties.onVolet(Volet.FICHIERS) })
         Separateur()
         LigneReglage(stringResource(R.string.liens), valeur = suivi.liens.tous.size.toString(), onClick = { sorties.onVolet(Volet.LIENS) })
@@ -297,8 +296,8 @@ private fun EtatDeLaTache(modele: TachesViewModel, tache: Tache, suivi: Suivi, d
         etat == Etat.JE_M_EN_OCCUPE && tache.cle in modele.enPoint && suivi.aReprendre -> CarteEtat(Ton.DOUX, null, stringResource(R.string.je_reprends_titre), stringResource(R.string.je_reprends_texte))
         etat == Etat.JE_M_EN_OCCUPE -> CarteEtat(Ton.DOUX, null, stringResource(R.string.je_men_occupe), stringResource(R.string.tu_nas_rien_a_faire_instant))
         etat == Etat.PAS_A_JOUR && tache.cle !in modele.nonLues && rate == null -> CarteEtat(
-            // Rien n'a raté : le point n'a simplement pas encore été fait, ou pas avec la dernière remarque.
-            Ton.DOUX, KitIcones.Chercher, stringResource(if (avis == null) R.string.point_a_faire_titre else R.string.remarque_attend), stringResource(R.string.point_a_faire_texte),
+            // Rien n'a raté : le point n'a pas encore été fait, ou pas avec la dernière remarque ou les derniers mails.
+            Ton.DOUX, KitIcones.Chercher, stringResource(if (avis == null) R.string.point_a_faire_titre else if (suivi.aReprendre) R.string.remarque_attend else R.string.a_bouge), stringResource(R.string.point_a_faire_texte),
         ) { PetitBouton(stringResource(R.string.faire_le_point), modele::fairePoint, Modifier.padding(top = 8.dp), actif = !modele.enCours) }
         etat == Etat.PAS_A_JOUR -> {
             val quoi = if (rate != null) stringResource(textes(rate).first) + ". " + stringResource(textes(rate).second) else stringResource(R.string.mails_pas_lus)
@@ -465,53 +464,103 @@ private fun SectionNote(modele: TachesViewModel, tache: Tache, suivi: Suivi, cou
     }
 }
 
+/**
+ * Les mails d'une tâche, sans quitter son écran : ce que je cherche, de quoi l'ajuster, et les
+ * dernières conversations trouvées. Le reste s'ouvre avec « Voir les 6 mails ».
+ */
+@Composable
+private fun SectionRecherche(modele: TachesViewModel, tache: Tache, suivi: Suivi, mails: List<Mail>, boite: Boolean, periode: Int, sorties: SortiesTache) {
+    val c = Kit.couleurs
+    val conversations = remember(mails) { Regles.conversations(mails) }
+    val combien = suivi.mails.size
+    TitreSection(if (combien == 0) stringResource(R.string.details_mails) else pluralStringResource(R.plurals.mails_section, combien, combien))
+    Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (suivi.aRelier) Aide(stringResource(R.string.sans_lien)) else Text(stringResource(R.string.je_cherche_avec), style = MaterialTheme.typography.titleMedium, color = c.texte)
+            // Sans lien, la carte « À toi » propose déjà les mots du titre.
+            PucesDesLiens(modele, tache, suivi, proposer = false, boite)
+            // Des mails affichés se passent de phrase, sauf pendant que j'en cherche d'autres.
+            if (!suivi.aRelier && (conversations.isEmpty() || tache.cle in modele.enRecherche)) Aide(ouEnEstLaRecherche(modele, tache, suivi, boite, periode))
+        }
+        conversations.take(CONVERSATIONS_MONTREES).forEach { conversation ->
+            Separateur()
+            LigneConversation(conversation, sorties)
+        }
+        if (conversations.size > CONVERSATIONS_MONTREES) {
+            Separateur()
+            LigneReglage(pluralStringResource(R.plurals.voir_les_mails, combien, combien), onClick = { sorties.onVolet(Volet.MAILS) })
+        }
+    }
+}
+
+/** Les conversations montrées sur l'écran de la tâche ; les autres sont derrière « Voir les 6 mails ». */
+private const val CONVERSATIONS_MONTREES = 2
+
+@Composable
+private fun LigneConversation(conversation: Conversation, sorties: SortiesTache) = LigneReglage(
+    conversation.objet.ifBlank { stringResource(R.string.mail_sans_objet) },
+    sousTitre = resumeDe(conversation), onClick = { sorties.onConversation(conversation) },
+)
+
+/** Ce que la recherche a donné pour une tâche reliée, ou pourquoi elle n'a rien donné. */
+@Composable
+private fun ouEnEstLaRecherche(modele: TachesViewModel, tache: Tache, suivi: Suivi, boite: Boolean, periode: Int): String = when {
+    !boite -> stringResource(R.string.liens_sans_boite)
+    tache.cle in modele.enRecherche -> stringResource(R.string.je_cherche)
+    suivi.cherche == 0L -> stringResource(R.string.liens_pas_cherche)
+    suivi.mails.isEmpty() -> stringResource(R.string.mails_aucun_sur, nomDeLaPeriode(periode))
+    else -> pluralStringResource(R.plurals.mails_trouves_sur, suivi.mails.size, suivi.mails.size, nomDeLaPeriode(periode))
+}
+
+/**
+ * Les contacts, domaines et mots d'une tâche : toucher pour retirer, « + Ajouter » pour en mettre
+ * d'autres. [proposer] : montrer aussi les mots du titre qui ramènent des mails.
+ */
+@Composable
+private fun PucesDesLiens(modele: TachesViewModel, tache: Tache, suivi: Suivi, proposer: Boolean, boite: Boolean) {
+    var relier by rememberSaveable { mutableStateOf(false) }
+    var retirer by remember { mutableStateOf<Lien?>(null) }
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        suivi.liens.tous.forEach { lien ->
+            val dit = stringResource(R.string.lien_dit, nomDuLien(lien))
+            Puce(
+                when (lien) {
+                    is Lien.Contact -> lien.texte
+                    is Lien.Domaine -> stringResource(R.string.puce_domaine, lien.texte)
+                    is Lien.Mot -> stringResource(R.string.puce_mot, lien.texte)
+                },
+                Modifier.semantics { contentDescription = dit },
+            ) { retirer = lien }
+        }
+        if (proposer) {
+            suivi.mots.filter { it.mails > 0 }.forEach { mot ->
+                val combien = pluralStringResource(R.plurals.mails, mot.mails, mot.mails)
+                val dit = stringResource(R.string.ajouter_le_mot_dit, mot.mot, combien)
+                Puce(stringResource(R.string.ajouter_le_mot, mot.mot, combien), Modifier.semantics { contentDescription = dit }) {
+                    modele.relier(tache.cle, Lien.Mot(mot.mot))
+                }
+            }
+        }
+        val dit = stringResource(R.string.lien_ajouter_dit)
+        PetitBouton(stringResource(R.string.lien_ajouter), { relier = true }, Modifier.semantics { contentDescription = dit })
+    }
+    if (relier) PanneauRelier(modele, tache.cle, suivi, boite, onFermer = { relier = false })
+    retirer?.let { lien -> PanneauLien(lien, onRetirer = { modele.delier(tache.cle, lien) }, onFermer = { retirer = null }) }
+}
+
 /** Où je cherche, qui a écrit là-dessus, et les contacts trouvés sur le Web. */
 @Composable
 private fun SectionLiens(modele: TachesViewModel, tache: Tache, suivi: Suivi, boite: Boolean, periode: Int, sorties: SortiesTache) {
     val c = Kit.couleurs
     val contexte = LocalContext.current
-    val cherche = tache.cle in modele.enRecherche
-    val sur = nomDeLaPeriode(periode)
-    var relier by rememberSaveable { mutableStateOf(false) }
-    var retirer by remember { mutableStateOf<Lien?>(null) }
     TitreSection(stringResource(R.string.liens))
     Carte(espacement = 6.dp) {
         if (suivi.aRelier) {
             Text(stringResource(R.string.ou_chercher), style = MaterialTheme.typography.titleMedium, color = c.texte)
             Text(stringResource(R.string.sans_lien), style = MaterialTheme.typography.bodyMedium, color = c.texteSecondaire)
         }
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            suivi.liens.tous.forEach { lien ->
-                val dit = stringResource(R.string.lien_dit, nomDuLien(lien))
-                Puce(
-                    when (lien) {
-                        is Lien.Contact -> lien.texte
-                        is Lien.Domaine -> stringResource(R.string.puce_domaine, lien.texte)
-                        is Lien.Mot -> stringResource(R.string.puce_mot, lien.texte)
-                    },
-                    Modifier.semantics { contentDescription = dit },
-                ) { retirer = lien }
-            }
-            if (suivi.aRelier && boite) {
-                suivi.mots.filter { it.mails > 0 }.forEach { mot ->
-                    val combien = pluralStringResource(R.plurals.mails, mot.mails, mot.mails)
-                    val dit = stringResource(R.string.ajouter_le_mot_dit, mot.mot, combien)
-                    Puce(stringResource(R.string.ajouter_le_mot, mot.mot, combien), Modifier.semantics { contentDescription = dit }) {
-                        modele.relier(tache.cle, Lien.Mot(mot.mot))
-                    }
-                }
-            }
-            val dit = stringResource(R.string.lien_ajouter_dit)
-            PetitBouton(stringResource(R.string.lien_ajouter), { relier = true }, Modifier.semantics { contentDescription = dit })
-        }
-        when {
-            suivi.aRelier -> Unit
-            !boite -> Aide(stringResource(R.string.liens_sans_boite))
-            cherche -> Aide(stringResource(R.string.je_cherche))
-            suivi.cherche == 0L -> Aide(stringResource(R.string.liens_pas_cherche))
-            suivi.mails.isEmpty() -> Aide(stringResource(R.string.mails_aucun_sur, sur))
-            else -> Aide(pluralStringResource(R.plurals.mails_trouves_sur, suivi.mails.size, suivi.mails.size, sur))
-        }
+        PucesDesLiens(modele, tache, suivi, proposer = suivi.aRelier && boite, boite)
+        if (!suivi.aRelier) Aide(ouEnEstLaRecherche(modele, tache, suivi, boite, periode))
     }
     if (!boite) PetitBouton(stringResource(R.string.boite_ajouter), sorties.onBoite, Modifier.padding(top = 10.dp))
     if (boite && !suivi.aRelier && suivi.autres.isNotEmpty()) {
@@ -535,8 +584,6 @@ private fun SectionLiens(modele: TachesViewModel, tache: Tache, suivi: Suivi, bo
     if (modele.cleIa || suivi.recherche != null) {
         SectionWeb(suivi.recherche, suivi.liens, sorties.onChercher, onRattacher = { modele.rattacher(tache.cle, it) }, onSource = sorties.onSource)
     }
-    if (relier) PanneauRelier(modele, tache.cle, suivi, boite, onFermer = { relier = false })
-    retirer?.let { lien -> PanneauLien(lien, onRetirer = { modele.delier(tache.cle, lien) }, onFermer = { retirer = null }) }
 }
 
 /** Les pièces jointes des mails et les fichiers rangés dans la tâche, avec ce que l'IA en a lu. */
@@ -583,19 +630,11 @@ private fun SectionFichiers(modele: TachesViewModel, tache: Tache, suivi: Suivi,
 private fun SectionMails(modele: TachesViewModel, tache: Tache, suivi: Suivi, mails: List<Mail>, boite: Boolean, periode: Int, sorties: SortiesTache) {
     val c = Kit.couleurs
     val conversations = remember(mails) { Regles.conversations(mails) }
-    val cherche = tache.cle in modele.enRecherche
-    val sur = nomDeLaPeriode(periode)
     TitreSection(stringResource(R.string.mails_lies))
     if (conversations.isEmpty()) {
         Carte {
             Text(
-                when {
-                    suivi.aRelier -> stringResource(R.string.mails_relie_dabord)
-                    !boite -> stringResource(R.string.liens_sans_boite)
-                    cherche -> stringResource(R.string.je_cherche)
-                    suivi.cherche == 0L -> stringResource(R.string.liens_pas_cherche)
-                    else -> stringResource(R.string.mails_aucun_sur, sur)
-                },
+                if (suivi.aRelier) stringResource(R.string.mails_relie_dabord) else ouEnEstLaRecherche(modele, tache, suivi, boite, periode),
                 style = MaterialTheme.typography.bodyMedium, color = c.texteSecondaire,
             )
         }
@@ -603,10 +642,7 @@ private fun SectionMails(modele: TachesViewModel, tache: Tache, suivi: Suivi, ma
         Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
             conversations.forEachIndexed { i, conversation ->
                 if (i > 0) Separateur()
-                LigneReglage(
-                    conversation.objet.ifBlank { stringResource(R.string.mail_sans_objet) },
-                    sousTitre = resumeDe(conversation), onClick = { sorties.onConversation(conversation) },
-                )
+                LigneConversation(conversation, sorties)
             }
         }
     }
