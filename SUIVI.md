@@ -488,9 +488,9 @@ Décidé par l'utilisateur :
 - L'IA se met au travail **à l'ouverture de l'app aussi**, si quelque chose a changé pour une tâche,
   dans la limite d'appels du jour.
 
-- [x] La boîte mail — corrigée le 01/01/2027, **pas encore essayée sur le téléphone**.
+- [x] La boîte mail — corrigée le 01/01/2027, **validée sur le téléphone** (« Ça marche »).
 - [x] Les écrans, l'IA à l'ouverture, la correction de l'assistant et les pièces jointes — maquettes
-  `09-clarte-*` validées, tout est codé le 01/01/2027, **pas encore essayé sur le téléphone**.
+  `09-clarte-*` validées, codés le 01/01/2027, **validés sur le téléphone** (« Ça marche »).
 
 Décidé ensuite par l'utilisateur, sur maquettes :
 - Une barre « Corrige-moi ou précise… » **toujours en bas d'une tâche**, même pendant que l'IA
@@ -529,7 +529,7 @@ La boîte mail, ce qui n'allait pas et ce qui a changé (Claude Code) :
   de classement qui ne s'ouvre pas ou refuse la recherche est sauté sans le dire. Chez Gmail, seul
   « Tous les messages » est regardé en plus. Les dossiers à éviter se reconnaissent à leur rôle,
   sinon à leur nom.
-- Non vérifié : la cause exacte chez l'utilisateur. Rien n'a été essayé face à une vraie boîte.
+- La cause exacte chez l'utilisateur n'est pas connue ; depuis la correction, il dit que ça marche.
 
 ## Écarts avec le kit, signalés à l'utilisateur
 - Le kit demande un ticket et une demande de fusion par changement ; le cahier
@@ -544,6 +544,8 @@ La boîte mail, ce qui n'allait pas et ce qui a changé (Claude Code) :
 
 ## Questions en attente
 - Étapes 2, 3 et 4 : premier essai sur le téléphone fait, voir « Retours du premier essai ».
+- Étape 4 : le passage automatique, sa notification et la recherche sur le Web n'ont pas été
+  confirmés un par un. L'étape reste ouverte jusque-là.
 - La règle du destinataire est stricte : si trop de brouillons deviennent
   « À qui dois-je écrire ? », la revoir avec l'utilisateur.
 - Étape 2 : les liens d'une tâche restent quand on oublie la boîte ou le compte
